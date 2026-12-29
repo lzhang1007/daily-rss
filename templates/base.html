@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1115">
+  <title>{% block title %}{{ site.title }}{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("daily_rss_theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ asset_prefix }}/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    {% block content %}{% endblock %}
+  </div>
+  <script src="{{ asset_prefix }}/app.js" defer></script>
+</body>
+</html>

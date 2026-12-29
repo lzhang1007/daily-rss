@@ -1,0 +1,412 @@
+"""Fetch categorized RSS/Atom feeds, deduplicate, archive JSON, and prune old files."""
+
+from __future__ import annotations
+
+import argparse
+import calendar
+import hashlib
+import html
+import json
+import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date, datetime, timedelta, timezone
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+import feedparser
+import requests
+
+from scripts.config import (
+    DATA_DIR,
+    FEEDS_FILE,
+    RUN_RESULT_FILE,
+    get_timezone,
+    load_config,
+)
+
+DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
+WHITESPACE_RE = re.compile(r"\s+")
+TRACKING_PARAMS = {"spm", "ref", "from", "feature", "fbclid", "gclid"}
+USER_AGENT = (
+    "Mozilla/5.0 (compatible; daily-rss/1.0; +https://github.com/lzhang1007/daily-rss)"
+)
+
+
+class _HTMLTextExtractor(HTMLParser):
+    """Strip HTML tags and ignore script/style content."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._chunks: list[str] = []
+        self._skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag_lower = tag.lower()
+        if tag_lower in ("script", "style"):
+            self._skip_depth += 1
+        elif tag_lower in ("br", "p", "div", "li", "tr", "h1", "h2", "h3", "h4"):
+            self._chunks.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        tag_lower = tag.lower()
+        if tag_lower in ("script", "style") and self._skip_depth > 0:
+            self._skip_depth -= 1
+        elif tag_lower in ("p", "div", "li", "tr", "h1", "h2", "h3", "h4"):
+            self._chunks.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth == 0:
+            self._chunks.append(data)
+
+    def get_text(self) -> str:
+        return "".join(self._chunks)
+
+
+def strip_html(raw: str, max_length: int = 180) -> str:
+    """Convert HTML snippet to clean single-line plain text and truncate cleanly."""
+    if not raw:
+        return ""
+    parser = _HTMLTextExtractor()
+    parser.feed(raw)
+    parser.close()
+    text = html.unescape(parser.get_text())
+    text = WHITESPACE_RE.sub(" ", text).strip()
+    if len(text) <= max_length:
+        return text
+    return text[: max_length - 1].rstrip() + "…"
+
+
+def sanitize_url(url: str) -> str:
+    """Allow only http/https URLs; return empty string for unsafe or invalid links."""
+    if not url:
+        return ""
+    url = url.strip()
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ""
+    if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+        return ""
+    return url
+
+
+def normalize_url(url: str) -> str:
+    """Normalize a URL for stable deduplication across feeds and runs."""
+    safe = sanitize_url(url)
+    if not safe:
+        return ""
+    parts = urlsplit(safe)
+    filtered_query = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=False)
+        if not k.lower().startswith("utm_") and k.lower() not in TRACKING_PARAMS
+    ]
+    filtered_query.sort()
+    path = parts.path.rstrip("/") or ""
+    return urlunsplit(
+        (
+            parts.scheme.lower(),
+            parts.netloc.lower(),
+            path,
+            urlencode(filtered_query),
+            "",
+        )
+    )
+
+
+def make_item_id(feed_url: str, title: str, link: str) -> str:
+    """Generate a deterministic 16-char hex ID for cross-day deduplication."""
+    normalized = normalize_url(link)
+    seed = normalized if normalized else f"{feed_url.strip()}|{title.strip()}"
+    return hashlib.sha256(seed.encode("utf-8")).hexdigest()[:16]
+
+
+def parse_entry_timestamp(entry: Any) -> datetime | None:
+    """Extract entry timestamp as UTC datetime from feedparser struct_time fields."""
+    for field in ("published_parsed", "updated_parsed", "created_parsed"):
+        struct_time = entry.get(field)
+        if struct_time:
+            try:
+                ts = calendar.timegm(struct_time)
+                return datetime.fromtimestamp(ts, tz=timezone.utc)
+            except (TypeError, ValueError, OverflowError):
+                continue
+    return None
+
+
+def extract_entry_summary(entry: Any) -> str:
+    """Pick the best summary/description field from a feed entry and strip HTML."""
+    raw = entry.get("summary") or entry.get("description") or ""
+    if not raw:
+        content = entry.get("content")
+        if isinstance(content, list) and content:
+            first = content[0]
+            if isinstance(first, dict):
+                raw = first.get("value") or ""
+    return strip_html(str(raw), max_length=180)
+
+
+def load_existing_archives(
+    data_dir: Path, target_date: str
+) -> tuple[set[str], list[dict[str, Any]]]:
+    """Load prior-day item IDs for cross-day dedup and existing items for target_date."""
+    seen_prior_ids: set[str] = set()
+    today_items: list[dict[str, Any]] = []
+
+    if not data_dir.exists():
+        return seen_prior_ids, today_items
+
+    for file_path in sorted(data_dir.glob("*.json")):
+        match = DATE_FILE_RE.match(file_path.name)
+        if not match:
+            continue
+        file_date = match.group(1)
+        try:
+            payload = json.loads(file_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        items = payload.get("items") or []
+        if not isinstance(items, list):
+            continue
+        if file_date == target_date:
+            today_items = [item for item in items if isinstance(item, dict) and item.get("id")]
+        else:
+            for item in items:
+                if isinstance(item, dict) and item.get("id"):
+                    seen_prior_ids.add(str(item["id"]))
+
+    return seen_prior_ids, today_items
+
+
+def prune_old_archives(data_dir: Path, target_date: date, retention_days: int) -> list[str]:
+    """Delete data/YYYY-MM-DD.json files older than retention_days relative to target_date."""
+    removed: list[str] = []
+    if not data_dir.exists():
+        return removed
+
+    cutoff = target_date - timedelta(days=retention_days - 1)
+    for file_path in sorted(data_dir.glob("*.json")):
+        match = DATE_FILE_RE.match(file_path.name)
+        if not match:
+            continue
+        try:
+            file_date = date.fromisoformat(match.group(1))
+        except ValueError:
+            continue
+        if file_date < cutoff:
+            file_path.unlink(missing_ok=True)
+            removed.append(file_path.name)
+    return removed
+
+
+def fetch_single_feed(
+    category_name: str,
+    feed: dict[str, Any],
+    now_utc: datetime,
+    cutoff_utc: datetime,
+    local_tz: Any,
+    known_ids: set[str],
+    timeout: int = 15,
+) -> tuple[list[dict[str, Any]], dict[str, str] | None]:
+    """Fetch and parse a single RSS/Atom feed."""
+    feed_name = feed["name"]
+    feed_url = feed["url"]
+    max_items = int(feed["max_items"])
+
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+    }
+    try:
+        resp = requests.get(feed_url, headers=headers, timeout=timeout)
+        resp.raise_for_status()
+        parsed = feedparser.parse(resp.content)
+    except Exception as exc:
+        return [], {"name": feed_name, "url": feed_url, "error": str(exc)[:200]}
+
+    entries = list(parsed.get("entries") or [])
+    if not entries and parsed.get("bozo"):
+        bozo_err = str(parsed.get("bozo_exception") or "RSS 解析失败")
+        return [], {"name": feed_name, "url": feed_url, "error": bozo_err[:200]}
+
+    candidates: list[tuple[datetime, dict[str, Any]]] = []
+    for entry in entries:
+        title = WHITESPACE_RE.sub(" ", html.unescape(str(entry.get("title") or ""))).strip()
+        if not title:
+            continue
+        link = sanitize_url(str(entry.get("link") or ""))
+        item_id = make_item_id(feed_url, title, link)
+
+        published_utc = parse_entry_timestamp(entry)
+        if published_utc is not None:
+            if published_utc < cutoff_utc:
+                continue
+            # Clamp slightly future timestamps to now_utc
+            if published_utc > now_utc + timedelta(minutes=5):
+                published_utc = now_utc
+        else:
+            # Entries lacking timestamp are accepted only when unseen
+            if item_id in known_ids:
+                continue
+            published_utc = now_utc
+
+        local_dt = published_utc.astimezone(local_tz)
+        summary = extract_entry_summary(entry)
+        item = {
+            "id": item_id,
+            "title": title,
+            "link": link,
+            "summary": summary,
+            "source": feed_name,
+            "category": category_name,
+            "published_at": local_dt.isoformat(),
+            "published_display": local_dt.strftime("%H:%M"),
+        }
+        candidates.append((published_utc, item))
+
+    candidates.sort(key=lambda pair: pair[0], reverse=True)
+    return [item for _, item in candidates[:max_items]], None
+
+
+def run_fetch(
+    config_path: Path = FEEDS_FILE,
+    data_dir: Path = DATA_DIR,
+    result_file: Path = RUN_RESULT_FILE,
+    lookback_hours: int | None = None,
+    target_date_str: str | None = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Execute full RSS fetch, deduplication, merge, archive write, and pruning."""
+    cfg = load_config(config_path)
+    site = cfg["site"]
+    local_tz = get_timezone(cfg)
+
+    now = now_utc or datetime.now(timezone.utc)
+    if target_date_str:
+        target_date = date.fromisoformat(target_date_str)
+    else:
+        target_date = now.astimezone(local_tz).date()
+    date_str = target_date.isoformat()
+
+    effective_lookback = lookback_hours if lookback_hours is not None else int(site["lookback_hours"])
+    cutoff_utc = now - timedelta(hours=effective_lookback)
+
+    data_dir.mkdir(parents=True, exist_ok=True)
+    seen_prior_ids, existing_today_items = load_existing_archives(data_dir, date_str)
+    existing_today_ids = {str(item["id"]) for item in existing_today_items}
+    known_ids = seen_prior_ids | existing_today_ids
+
+    tasks: list[tuple[str, dict[str, Any]]] = []
+    category_order: list[str] = []
+    for cat in cfg["categories"]:
+        cat_name = cat["name"]
+        category_order.append(cat_name)
+        for feed in cat["feeds"]:
+            tasks.append((cat_name, feed))
+
+    fetched_items: list[dict[str, Any]] = []
+    failed_feeds: list[dict[str, str]] = []
+
+    if tasks:
+        max_workers = min(8, len(tasks))
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            futures = {
+                executor.submit(
+                    fetch_single_feed,
+                    cat_name,
+                    feed,
+                    now,
+                    cutoff_utc,
+                    local_tz,
+                    known_ids,
+                ): (cat_name, feed)
+                for cat_name, feed in tasks
+            }
+            for future in as_completed(futures):
+                items, err = future.result()
+                if err:
+                    failed_feeds.append(err)
+                if items:
+                    fetched_items.extend(items)
+
+    # Deduplicate fetched items against prior days, existing today items, and each other
+    new_items: list[dict[str, Any]] = []
+    batch_seen: set[str] = set()
+    for item in fetched_items:
+        item_id = item["id"]
+        if item_id in seen_prior_ids or item_id in existing_today_ids or item_id in batch_seen:
+            continue
+        batch_seen.add(item_id)
+        new_items.append(item)
+
+    merged_items = existing_today_items + new_items
+    merged_items.sort(key=lambda it: str(it.get("published_at") or ""), reverse=True)
+    new_items.sort(key=lambda it: str(it.get("published_at") or ""), reverse=True)
+    failed_feeds.sort(key=lambda f: f["name"])
+
+    generated_at = now.astimezone(local_tz).isoformat()
+    archive_payload = {
+        "date": date_str,
+        "generated_at": generated_at,
+        "total_count": len(merged_items),
+        "categories": category_order,
+        "failed_feeds": failed_feeds,
+        "items": merged_items,
+    }
+
+    archive_path = data_dir / f"{date_str}.json"
+    archive_path.write_text(
+        json.dumps(archive_payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    pruned_files = prune_old_archives(data_dir, target_date, int(site["retention_days"]))
+
+    run_result = {
+        "date": date_str,
+        "generated_at": generated_at,
+        "new_count": len(new_items),
+        "total_today_count": len(merged_items),
+        "failed_feeds": failed_feeds,
+        "pruned_files": pruned_files,
+        "new_items": new_items,
+    }
+    result_file.write_text(
+        json.dumps(run_result, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return run_result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="抓取 RSS 并更新每日 JSON 归档")
+    parser.add_argument(
+        "--lookback-hours",
+        type=int,
+        default=None,
+        help="覆盖 feeds.yaml 中的抓取时间窗口（小时）",
+    )
+    parser.add_argument(
+        "--date",
+        type=str,
+        default=None,
+        help="指定归档日期（YYYY-MM-DD），默认为配置时区今日",
+    )
+    args = parser.parse_args()
+
+    result = run_fetch(lookback_hours=args.lookback_hours, target_date_str=args.date)
+    print(
+        f"[{result['date']}] 本次新增 {result['new_count']} 篇，"
+        f"今日共 {result['total_today_count']} 篇，"
+        f"失败源 {len(result['failed_feeds'])} 个"
+    )
+    for err in result["failed_feeds"]:
+        print(f"  [失败] {err['name']} ({err['url']}): {err['error']}")
+    if result["pruned_files"]:
+        print(f"  [清理过期归档] {', '.join(result['pruned_files'])}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,92 @@
+name: Daily RSS Digest
+
+on:
+  schedule:
+    # 每天 UTC 00:00（北京时间 08:00）
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      force_notify:
+        description: "即使没有新文章也强制推送微信"
+        type: boolean
+        required: false
+        default: false
+      lookback_hours:
+        description: "覆盖默认抓取时间窗口（小时），留空使用 feeds.yaml 配置"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  deployments: write
+
+concurrency:
+  group: daily-rss
+  cancel-in-progress: false
+
+jobs:
+  build-deploy-notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch RSS feeds
+        env:
+          LOOKBACK_HOURS: ${{ inputs.lookback_hours }}
+        run: |
+          if [ -n "$LOOKBACK_HOURS" ]; then
+            python -m scripts.fetch --lookback-hours "$LOOKBACK_HOURS"
+          else
+            python -m scripts.fetch
+          fi
+
+      - name: Commit updated archive data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(data): update RSS archive $(date -u +%Y-%m-%d)"
+            git push
+          else
+            echo "data/ 无变更，跳过提交"
+          fi
+
+      - name: Build static site
+        run: python -m scripts.build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME || 'daily-rss' }} --branch=main
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Send WeChat digest notification
+        env:
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.pages.dev', vars.CLOUDFLARE_PROJECT_NAME || 'daily-rss') }}
+          WXPUSHER_APP_TOKEN: ${{ secrets.WXPUSHER_APP_TOKEN }}
+          WXPUSHER_UIDS: ${{ secrets.WXPUSHER_UIDS }}
+          WXPUSHER_TOPIC_IDS: ${{ secrets.WXPUSHER_TOPIC_IDS }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSHPLUS_TOPIC: ${{ secrets.PUSHPLUS_TOPIC }}
+          FORCE_NOTIFY: ${{ inputs.force_notify }}
+        run: |
+          if [ "$FORCE_NOTIFY" = "true" ]; then
+            python -m scripts.notify --force
+          else
+            python -m scripts.notify
+          fi

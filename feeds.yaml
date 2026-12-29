@@ -1,0 +1,47 @@
+site:
+  title: 每日 RSS 日报
+  subtitle: 自动抓取 · 移动端阅读
+  timezone: Asia/Shanghai
+  retention_days: 30
+  lookback_hours: 24
+  default_max_items: 10
+  notify_max_per_category: 3
+  notify_max_total: 12
+  repo_url: https://github.com/lzhang1007/daily-rss
+
+categories:
+  - name: 科技与开发
+    feeds:
+      - name: 阮一峰的网络日志
+        url: https://www.ruanyifeng.com/blog/atom.xml
+        max_items: 5
+      - name: 少数派
+        url: https://sspai.com/feed
+        max_items: 8
+      - name: HelloGitHub
+        url: https://hellogithub.com/rss
+        max_items: 5
+      - name: Hacker News Best
+        url: https://hnrss.org/best
+        max_items: 8
+
+  - name: AI 与前沿
+    feeds:
+      - name: Hugging Face Blog
+        url: https://huggingface.co/blog/feed.xml
+        max_items: 5
+      - name: Simon Willison's Weblog
+        url: https://simonwillison.net/atom/everything/
+        max_items: 6
+      - name: OpenAI News
+        url: https://openai.com/news/rss.xml
+        max_items: 5
+
+  - name: 独立思考
+    feeds:
+      - name: V2EX 热门
+        url: https://www.v2ex.com/index.xml
+        max_items: 8
+      - name: 小众软件
+        url: https://www.appinn.com/feed/
+        max_items: 6

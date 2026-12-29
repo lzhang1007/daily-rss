@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}{{ current_date }} · {{ site.title }}{% endblock %}
+
+{% block content %}
+<header class="site-header">
+  <div class="header-top">
+    <div class="brand">
+      <a href="{{ root_prefix }}index.html" class="brand-title">{{ site.title }}</a>
+      <p class="brand-subtitle">{{ site.subtitle }}</p>
+    </div>
+    <button
+      type="button"
+      id="theme-toggle"
+      class="icon-btn"
+      aria-label="切换深浅色模式"
+      title="切换深浅色模式"
+    >
+      <span class="theme-icon-light" aria-hidden="true">☀️</span>
+      <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+    </button>
+  </div>
+
+  <div class="header-meta">
+    <div class="date-info">
+      <span class="date-pill">{{ current_date }}</span>
+      {% if is_latest %}<span class="latest-badge">最新</span>{% endif %}
+      <span class="count-text" id="total-count-label">共 {{ total_count }} 篇</span>
+    </div>
+
+    {% if archive_index|length > 1 %}
+    <label class="archive-picker">
+      <span class="sr-only">切换历史日期</span>
+      <select id="archive-select" aria-label="切换历史日期">
+        {% for entry in archive_index %}
+        <option
+          value="{{ root_prefix }}{{ entry.url }}"
+          {% if entry.date == current_date %}selected{% endif %}
+        >
+          {{ entry.date }}（{{ entry.total_count }}）
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+  </div>
+</header>
+
+<section class="toolbar" aria-label="筛选与搜索">
+  <div class="category-scroll" role="group" aria-label="按分类筛选">
+    <button
+      type="button"
+      class="pill is-active"
+      data-category-filter=""
+      aria-pressed="true"
+    >
+      全部 <span class="pill-count">{{ total_count }}</span>
+    </button>
+    {% for tab in category_tabs %}
+    <button
+      type="button"
+      class="pill"
+      data-category-filter="{{ tab.name }}"
+      aria-pressed="false"
+    >
+      {{ tab.name }} <span class="pill-count">{{ tab.count }}</span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <div class="toolbar-row">
+    <div class="search-wrap">
+      <input
+        type="search"
+        id="search-input"
+        placeholder="搜索标题、来源或摘要…"
+        autocomplete="off"
+        aria-label="搜索文章"
+      >
+    </div>
+    <button
+      type="button"
+      id="hide-read-toggle"
+      class="chip-btn"
+      aria-pressed="false"
+    >
+      隐藏已读
+    </button>
+  </div>
+
+  <div class="status-line">
+    <span id="visible-count">显示 {{ total_count }} 篇</span>
+    <span id="unread-count">未读 {{ total_count }} 篇</span>
+  </div>
+</section>
+
+<main class="feed-list" id="feed-list">
+  {% if items %}
+    {% for item in items %}
+    <article
+      class="card"
+      data-id="{{ item.id }}"
+      data-category="{{ item.category }}"
+      data-search="{{ item.search_blob }}"
+    >
+      <div class="card-meta">
+        <span class="source-badge">{{ item.source }}</span>
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <span class="category-label">{{ item.category }}</span>
+        {% if item.published_display %}
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <time datetime="{{ item.published_at }}">{{ item.published_display }}</time>
+        {% endif %}
+      </div>
+
+      <h2 class="card-heading">
+        {% if item.link %}
+        <a
+          href="{{ item.link }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="card-title"
+        >{{ item.title }}</a>
+        {% else %}
+        <span class="card-title">{{ item.title }}</span>
+        {% endif %}
+      </h2>
+
+      {% if item.summary %}
+      <details class="card-summary">
+        <summary>查看摘要</summary>
+        <p>{{ item.summary }}</p>
+      </details>
+      {% endif %}
+
+      <div class="card-actions">
+        <button
+          type="button"
+          class="read-btn"
+          data-read-toggle="{{ item.id }}"
+          aria-pressed="false"
+        >
+          标记已读
+        </button>
+      </div>
+    </article>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state" id="initial-empty">
+      <p class="empty-title">这一天暂无新文章</p>
+      <p class="empty-desc">可以切换右上角历史日期，或等待下次定时抓取更新。</p>
+    </div>
+  {% endif %}
+
+  <div class="empty-state" id="filter-empty" hidden>
+    <p class="empty-title">没有匹配的文章</p>
+    <p class="empty-desc">试试清空搜索词、切换分类或取消“隐藏已读”。</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  {% if generated_display %}
+  <p>更新于 {{ generated_display }}（{{ site.timezone }}）</p>
+  {% endif %}
+
+  {% if failed_feeds %}
+  <details class="failed-feeds">
+    <summary>本次有 {{ failed_feeds|length }} 个订阅源抓取失败</summary>
+    <ul>
+      {% for f in failed_feeds %}
+      <li><strong>{{ f.name }}</strong>：{{ f.error }}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  {% if site.repo_url %}
+  <p class="footer-links">
+    <a href="{{ site.repo_url }}" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+    <span aria-hidden="true">·</span>
+    <span>已读记录仅保存于本机浏览器</span>
+  </p>
+  {% else %}
+  <p class="footer-links">已读记录仅保存于本机浏览器</p>
+  {% endif %}
+</footer>
+{% endblock %}
