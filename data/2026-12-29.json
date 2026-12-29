@@ -1,14 +1,150 @@
 {
   "date": "2026-12-29",
-  "generated_at": "2026-12-29T15:55:57.472261+08:00",
-  "total_count": 34,
+  "issue_number": 1,
+  "generated_at": "2026-12-29T16:27:15.778302+08:00",
+  "total_count": 48,
+  "filtered_count": 12,
+  "clustered_count": 0,
+  "editor_pick_count": 0,
   "categories": [
+    "主理人私藏",
     "科技与开发",
     "AI 与前沿",
-    "独立思考"
+    "独立思考",
+    "开源热榜"
   ],
   "failed_feeds": [],
   "items": [
+    {
+      "id": "359808d7ce0b692e",
+      "title": "0x0funky/agent-sprite-forge — Agent skills that turn a request into 2D game art: characters, moves, maps, and now whole…",
+      "link": "https://github.com/0x0funky/agent-sprite-forge",
+      "summary": "[Python · ★ 1,492 today] Agent skills that turn a request into 2D game art: characters, moves, maps, and now whole games you can play in the browser.",
+      "source": "GitHub Trending",
+      "category": "开源热榜",
+      "published_at": "2026-12-29T16:27:15.778302+08:00",
+      "published_display": "16:27"
+    },
+    {
+      "id": "3732e2c296062702",
+      "title": "thisnick/agent-wechat — Open source WeChat client alternative for desktop, CLI, API & AI agents (OpenClaw) · 开源微信客户端",
+      "link": "https://github.com/thisnick/agent-wechat",
+      "summary": "[Rust · ★ 841 today] Open source WeChat client alternative for desktop, CLI, API & AI agents (OpenClaw) · 开源微信客户端",
+      "source": "GitHub Trending",
+      "category": "开源热榜",
+      "published_at": "2026-12-29T16:27:15.778302+08:00",
+      "published_display": "16:27"
+    },
+    {
+      "id": "efb254c603a17927",
+      "title": "NVIDIA/warp — A Python framework for GPU-accelerated simulation, robotics, and machine learning.",
+      "link": "https://github.com/NVIDIA/warp",
+      "summary": "[Python · ★ 680 today] A Python framework for GPU-accelerated simulation, robotics, and machine learning.",
+      "source": "GitHub Trending",
+      "category": "开源热榜",
+      "published_at": "2026-12-29T16:27:15.778302+08:00",
+      "published_display": "16:27"
+    },
+    {
+      "id": "f7ad9fdb0a3bc0b0",
+      "title": "Thysrael/Horizon — 📡 Your personal AI news radar. Less noise, more signal. | 用 AI 构建你专属的新闻雷达",
+      "link": "https://github.com/Thysrael/Horizon",
+      "summary": "[Python · ★ 1,853 today] 📡 Your personal AI news radar. Less noise, more signal. | 用 AI 构建你专属的新闻雷达",
+      "source": "GitHub Trending",
+      "category": "开源热榜",
+      "published_at": "2026-12-29T16:27:15.778302+08:00",
+      "published_display": "16:27"
+    },
+    {
+      "id": "1faaf3ab17673968",
+      "title": "BitterSecurity/Decepticon — Autonomous Hacking Agent for Red Team",
+      "link": "https://github.com/BitterSecurity/Decepticon",
+      "summary": "[Python · ★ 1,546 today] Autonomous Hacking Agent for Red Team",
+      "source": "GitHub Trending",
+      "category": "开源热榜",
+      "published_at": "2026-12-29T16:27:15.778302+08:00",
+      "published_display": "16:27"
+    },
+    {
+      "id": "543ea7e441783251",
+      "title": "[分享发现] 已经进入 AI 贤者时间了",
+      "link": "https://www.v2ex.com/t/1268531#reply1",
+      "summary": "现在就是有需要的时候处理文档，改改代码，但是不知道用来干什么了，做文章/视频？还是用来写小程序/小游戏？ 另外，外模用着烧心，被封号，还得搞手机卡，国模用着糟心，和养孩子一样，得不断来来回回调教 求教有什么好用途吗？研究破甲？",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-29T16:23:57+08:00",
+      "published_display": "16:23"
+    },
+    {
+      "id": "a4df8d5f42df2458",
+      "title": "[OpenAI] [求助]gpt plus 新开，爱沙尼亚接码自动转 WhatsApp 问题",
+      "link": "https://www.v2ex.com/t/1268530#reply1",
+      "summary": "请教各位，用美区账号+礼品卡开了 plus,IOS 端和 WEB 端目前可以正常登录使用， 但是 Win 的客户端弹接码验证，参考之前的帖子买了一个爱沙尼亚的 esim 来接码， GPT 反馈“我们无法向该电话号码发送短信，因此已切换为 WhatsApp。请继续通过 WhatsApp 发送验证码。” 目前猜测可以用接码平台来解决，但是初心是想着如果后续有二…",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-29T16:22:54+08:00",
+      "published_display": "16:22"
+    },
+    {
+      "id": "4772d0b5bb192726",
+      "title": "[Apple] 澳洲买的 iPad Pro（M1 芯片）电池遭不住了 准备 AC+换新",
+      "link": "https://www.v2ex.com/t/1268527#reply0",
+      "summary": "这几年一直按月续费 AC+ 去苹果店问了 368 换新即可 当年还是良心点。。 现在机器换新好像都要六百多",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-29T16:15:02+08:00",
+      "published_display": "16:15"
+    },
+    {
+      "id": "9edcc363aeddb391",
+      "title": "[酷工作] u1s1，在争取自身权益这方面，小红书的集美们比咱们强的多",
+      "link": "https://www.v2ex.com/t/1268526#reply3",
+      "summary": "很多人看不上小红书的集美们，觉得她们天天搞女权、搞动保，各种事情都能上纲上线。 但是这两年我逐渐发现，在微政治上，女性比起男性天然更敏感，也更能争取权益。 比如前几年高铁上买不到卫生巾，一群女性在互联网上讨论、呼吁，当时还有不少人嘲笑这件事。后来部分高铁确实开始提供卫生巾了。 还有搞动保的，北京林业大学几个学生，发现学校的玻璃护栏经常有鸟撞死，统计数据、找…",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-29T16:11:35+08:00",
+      "published_display": "16:11"
+    },
+    {
+      "id": "62bd2fdaa4c03d67",
+      "title": "[AI Agent 智能体] 你们会让 AI 接管你的电脑、浏览器、APP 吗",
+      "link": "https://www.v2ex.com/t/1268525#reply0",
+      "summary": "我总是担心数据安全和隐私的问题 想问下你们是直接放心把自己的机器交给 AI 接管的吗？ 还是专门备了一个机器/虚拟环境做好隔离，然后给他们独立的账号？",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-29T16:11:28+08:00",
+      "published_display": "16:11"
+    },
+    {
+      "id": "b24372bbc7ba5acf",
+      "title": "[分享创造] 数了下自己的书签：1,583 条，118 个空文件夹，140 条放了超过 5 年",
+      "link": "https://www.v2ex.com/t/1268524#reply1",
+      "summary": "数了下自己的书签：1,583 条，118 个空文件夹，140 条放了超过 5 年 [想看看 5 年来收藏了多少网页还没有来得及看网址就挂了] 数完有点意外： 项目 数量 书签 1,583 条 文件夹 358 个（最深 8 层） 空文件夹 118 个（约三分之一） 存了 5 年以上 140 条 http 链接 171 条 重复 26 条 于是做了个小工具：把…",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-29T16:09:19+08:00",
+      "published_display": "16:09"
+    },
+    {
+      "id": "7cc4929c2735cae2",
+      "title": "[问与答] 有桌面机器人推荐么，家庭智能化，想搞只桌面机器人来玩了，接 gpt 语音控制家里的各种物件，有什么桌面机器人推荐么；",
+      "link": "https://www.v2ex.com/t/1268520#reply0",
+      "summary": "现在 AI 这么火，我又在搞机器人二开，有想搞桌面机器人来自个玩的想法了，有玩友能推荐个好玩的桌面机器人么。",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-29T16:00:51+08:00",
+      "published_display": "16:00"
+    },
+    {
+      "id": "2f42d95fcf33ccb0",
+      "title": "[分享创造] 做了个实时换脸工具出海，刚上线就看到同行 6 万用户被停了卡支付…",
+      "link": "https://www.v2ex.com/t/1268519#reply0",
+      "summary": "前阵子看某音上数字人直播挺火，搜了一圈发现海外已经有一堆做云端实时换脸的网站，我就参考着也做了一个免显卡的版本 LiveSwapAI ： https://liveswapai.com （目前还是英文，浏览器打开就能试，Win11 支持虚拟摄像头，送 60 秒免绑卡）。 结果刚上线再去翻同行，发现有个号称 6 万用户的（avatarirl）11 月底刚被原卡…",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-29T15:59:31+08:00",
+      "published_display": "15:59"
+    },
     {
       "id": "fc5dcd5b2cb0ee40",
       "title": "[分享创造] 我把待办管理做成了 Agent Skills，直接让 AI 帮你管理待办事项",
@@ -318,6 +454,16 @@
       "category": "AI 与前沿",
       "published_at": "2026-12-27T20:25:25+08:00",
       "published_display": "20:25"
+    },
+    {
+      "id": "8ebc3a190fa20537",
+      "title": "Obsidian 发布 2026 年度用户调查：本地存储第一，Markdown 第二",
+      "link": "https://www.appinn.com/obsidian-2026/",
+      "summary": "Obsidian 官方发布了2026 年度用户调查结果。 今年 10 月，Obsidian 问了大家平时用什么设备记笔记、装了多少个插件、有没有用上 AI。报告里一共展示了 3785 人的回答。 Ob",
+      "source": "小众软件",
+      "category": "独立思考",
+      "published_at": "2026-12-27T20:17:20+08:00",
+      "published_display": "20:17"
     },
     {
       "id": "e47576676425218a",
