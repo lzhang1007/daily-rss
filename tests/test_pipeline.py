@@ -615,11 +615,13 @@ class TestWeChatMP(unittest.TestCase):
         self.assertLessEqual(len(article["title"]), 30)
         self.assertLessEqual(len(article["author"]), 8)
         self.assertLessEqual(len(article["digest"]), 120)
-        self.assertIn("ISSUE #001 // 2026-12-29", article["content"])
-        self.assertIn("TL;DR // 今日核心信号", article["content"])
+        self.assertIn("#001 · 2026-12-29", article["content"])
+        self.assertIn("今日核心信号", article["content"])
         self.assertIn("★ 今日必读", article["content"])
         self.assertIn("开源项目新突破", article["content"])
-        self.assertIn("NOISE -3", article["content"])
+        self.assertIn("已滤噪 3", article["content"])
+        self.assertNotIn("dispatch", article["content"])
+        self.assertNotIn("$ open", article["content"])
         self.assertNotIn("<script>", article["content"])
         self.assertIn("另有 1 篇可在网页版查看", article["content"])
         self.assertNotIn("A3", article["content"])
@@ -713,7 +715,7 @@ class TestWeChatMP(unittest.TestCase):
             self.assertEqual(post.call_count, 3)
             self.assertIn("/cgi-bin/material/add_material", post.call_args_list[1].args[0])
             sent = json.loads(post.call_args_list[2].kwargs["data"].decode("utf-8"))
-            self.assertIn("WEEKLY 2026-W53", sent["articles"][0]["content"])
+            self.assertIn("周刊 2026-W53", sent["articles"][0]["content"])
             self.assertIn("精选理由", sent["articles"][0]["content"])
 
 
@@ -835,7 +837,7 @@ class TestTop3Upgrades(unittest.TestCase):
         self.assertIn("📌 主理人特别推荐", art["content"])
         self.assertIn("老张点评：今天最值得读的一篇", art["content"])
         self.assertIn("🔥 多源热议 · 2源", art["content"])
-        self.assertIn("MERGED 1", art["content"])
+        self.assertIn("热点聚合 1", art["content"])
         self.assertNotIn("<script>x</script>", art["content"])
 
 

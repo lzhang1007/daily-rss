@@ -9,9 +9,8 @@
       <span class="dot dot-emerald"></span>
       <span class="dot dot-amber"></span>
       <span class="dot dot-cyan"></span>
-      <span class="status-tag">LIVE</span>
     </div>
-    <span class="mono-badge">ISSUE #{{ "%03d"|format(issue_number) }} // {{ current_date }}</span>
+    <span class="mono-badge">#{{ "%03d"|format(issue_number) }} · {{ current_date }}</span>
     <button
       type="button"
       id="theme-toggle"
@@ -25,23 +24,22 @@
   </div>
 
   <div class="hero-body">
-    <p class="terminal-prompt">&gt; ./dispatch --daily --denoised</p>
     <a href="{{ root_prefix }}index.html" class="brand-title">{{ site.title }}</a>
     <p class="brand-subtitle">{{ site.subtitle }}</p>
 
     <div class="telemetry-row">
-      <span class="tel-pill">{{ total_count }} ARTICLES</span>
+      <span class="tel-pill">共 {{ total_count }} 篇</span>
       {% if editor_pick_count > 0 %}
-      <span class="tel-pill tel-cyan">PICKS {{ editor_pick_count }}</span>
+      <span class="tel-pill tel-cyan">主理人推荐 {{ editor_pick_count }}</span>
       {% endif %}
       {% if clustered_count > 0 %}
-      <span class="tel-pill tel-hot">MERGED {{ clustered_count }}</span>
+      <span class="tel-pill tel-hot">热点聚合 {{ clustered_count }}</span>
       {% endif %}
       {% if filtered_count > 0 %}
-      <span class="tel-pill tel-emerald">NOISE -{{ filtered_count }}</span>
+      <span class="tel-pill tel-emerald">已滤噪 {{ filtered_count }}</span>
       {% endif %}
       {% if is_latest %}
-      <span class="tel-pill tel-latest">LATEST</span>
+      <span class="tel-pill tel-latest">最新</span>
       {% endif %}
     </div>
   </div>
@@ -80,7 +78,7 @@
 {% if ai_brief and ai_brief.tldr %}
 <section class="tldr-panel" aria-label="今日核心信号">
   <div class="tldr-head">
-    <span>&gt; TL;DR // 今日核心信号</span>
+    <span>今日核心信号</span>
     {% if ai_brief.model %}
     <span class="tldr-model">{{ ai_brief.model }}</span>
     {% endif %}
@@ -101,7 +99,7 @@
       data-category-filter=""
       aria-pressed="true"
     >
-      // ALL <span class="pill-count">{{ "%02d"|format(total_count) }}</span>
+      全部 <span class="pill-count">{{ "%02d"|format(total_count) }}</span>
     </button>
     {% for tab in category_tabs %}
     <button
@@ -110,7 +108,7 @@
       data-category-filter="{{ tab.name }}"
       aria-pressed="false"
     >
-      // {{ "%02d"|format(loop.index) }} · {{ tab.name }} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
+      {{ "%02d"|format(loop.index) }} · {{ tab.name }} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
     </button>
     {% endfor %}
   </div>
@@ -120,7 +118,7 @@
       <input
         type="search"
         id="search-input"
-        placeholder="$ grep 标题 / 译文 / 来源 / 摘要…"
+        placeholder="搜索标题、译文、来源或摘要…"
         autocomplete="off"
         aria-label="搜索文章"
       >
@@ -155,9 +153,9 @@
   </div>
 
   <div class="status-line">
-    <span id="visible-count">SHOW {{ total_count }}</span>
-    <span id="scope-label">SCOPE: TODAY</span>
-    <span id="unread-count">UNREAD {{ total_count }}</span>
+    <span id="visible-count">显示 {{ total_count }} 篇</span>
+    <span id="scope-label">当前：今日</span>
+    <span id="unread-count">未读 {{ total_count }} 篇</span>
   </div>
 </section>
 
@@ -218,7 +216,7 @@
 
       {% if item.related_sources %}
       <div class="related-sources">
-        <span class="related-label">// 同题报道</span>
+        <span class="related-label">同题报道</span>
         {% for rel in item.related_sources %}
         <a href="{{ rel.link }}" target="_blank" rel="noopener noreferrer" class="related-link">
           {{ rel.source }}
@@ -228,9 +226,6 @@
       {% endif %}
 
       <div class="card-actions">
-        {% if item.link %}
-        <span class="card-open-hint">$ open</span>
-        {% endif %}
         <button
           type="button"
           class="read-btn"
@@ -244,13 +239,13 @@
     {% endfor %}
   {% else %}
     <div class="empty-state" id="initial-empty">
-      <p class="empty-title">// NO SIGNALS TODAY</p>
+      <p class="empty-title">暂无新文章</p>
       <p class="empty-desc">这一天暂无新文章，可切换历史期数或点击“搜30天”查阅往期内容。</p>
     </div>
   {% endif %}
 
   <div class="empty-state" id="filter-empty" hidden>
-    <p class="empty-title">// NO MATCHING BOOKMARKS</p>
+    <p class="empty-title">未找到匹配书签</p>
     <p class="empty-desc">试试清空搜索词、切换分类或开启“搜30天”。</p>
   </div>
 </main>
@@ -258,7 +253,6 @@
 <section class="feed-list" id="global-search-results" hidden aria-label="30天全局搜索结果"></section>
 
 <footer class="site-footer">
-  <p class="footer-mono">// END OF DISPATCH</p>
   {% if generated_display %}
   <p>同步于 {{ generated_display }}（{{ site.timezone }}）</p>
   {% endif %}

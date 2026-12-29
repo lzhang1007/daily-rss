@@ -21,7 +21,7 @@ WEEKLY_RESULT_FILE = ROOT_DIR / ".tmp_weekly_result.json"
 
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "title": "老张的每日书签",
-    "subtitle": "TECH DISPATCH · 科技 / AI / 独立思考",
+    "subtitle": "科技 · AI · 独立思考",
     "url": "https://news.lzhang.tech",
     "timezone": "Asia/Shanghai",
     "retention_days": 30,

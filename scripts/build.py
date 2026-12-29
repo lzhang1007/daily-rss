@@ -277,9 +277,9 @@ def build_site(
         generate_cover(
             assets_dir / "og-cover.png",
             title=str(site.get("title") or "老张的每日书签"),
-            subtitle=str(site.get("subtitle") or "TECH DISPATCH · 科技 / AI / 独立思考"),
-            badge_text=f"ISSUE #{latest_issue:03d} // {latest_date}",
-            stats_text=f"[ {len(latest_day.get('items') or [])} ARTICLES ]  ·  news.lzhang.tech",
+            subtitle=str(site.get("subtitle") or "科技 · AI · 独立思考"),
+            badge_text=f"#{latest_issue:03d} · {latest_date}",
+            stats_text=f"{len(latest_day.get('items') or [])} articles  ·  news.lzhang.tech",
         )
     except Exception:
         fallback = static_dir / "wechat-cover.png"

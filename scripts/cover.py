@@ -71,9 +71,9 @@ def generate_cover(
     output_path: Path,
     *,
     title: str = "老张的每日书签",
-    subtitle: str = "TECH DISPATCH · 科技 / AI / 独立思考",
-    badge_text: str = "ISSUE #001 // 2026-12-29",
-    stats_text: str = "[ DAILY DIGEST ]  ·  news.lzhang.tech",
+    subtitle: str = "科技 · AI · 独立思考",
+    badge_text: str = "#001 · 2026-12-29",
+    stats_text: str = "news.lzhang.tech",
     accent_hex: str = "#38BDF8",
     secondary_hex: str = "#10B981",
 ) -> Path:
@@ -153,11 +153,11 @@ def generate_cover(
         if _has_non_ascii(display_title):
             display_title = "LAOZHANG BOOKMARKS"
         if _has_non_ascii(display_subtitle):
-            display_subtitle = "TECH DISPATCH // TECH · AI · THINKING"
+            display_subtitle = "TECH · AI · THINKING"
         if _has_non_ascii(display_badge):
-            display_badge = "TECH DISPATCH"
+            display_badge = "DAILY"
         if _has_non_ascii(display_stats):
-            display_stats = "[ DAILY DIGEST ]  ·  news.lzhang.tech"
+            display_stats = "news.lzhang.tech"
 
     mono_sm = _load_font(mono_font_path or latin_bold_path, 16)
     mono_xs = _load_font(mono_font_path or latin_bold_path, 15)
@@ -179,18 +179,15 @@ def generate_cover(
     )
     draw.text((bx1 + 14, by1 + 6), display_badge, font=mono_sm, fill=(224, 242, 254, 255))
 
-    # Terminal prompt tag
-    draw.text((54, 108), "> ./dispatch --today", font=mono_sm, fill=(*secondary, 235))
-
     # Main Title
-    draw.text((52, 144), display_title, font=title_font, fill=(248, 250, 252, 255))
+    draw.text((52, 126), display_title, font=title_font, fill=(248, 250, 252, 255))
 
     # Accent underline bar
-    draw.rounded_rectangle((54, 224, 196, 230), radius=3, fill=(*accent, 240))
-    draw.rounded_rectangle((204, 224, 248, 230), radius=3, fill=(*secondary, 240))
+    draw.rounded_rectangle((54, 208, 196, 214), radius=3, fill=(*accent, 240))
+    draw.rounded_rectangle((204, 208, 248, 214), radius=3, fill=(*secondary, 240))
 
     # Subtitle
-    draw.text((54, 248), display_subtitle, font=sub_font, fill=(148, 163, 184, 245))
+    draw.text((54, 234), display_subtitle, font=sub_font, fill=(148, 163, 184, 245))
 
     # Bottom telemetry bar
     draw.line([(52, 304), (COVER_WIDTH - 52, 304)], fill=(148, 163, 184, 48), width=1)
@@ -211,9 +208,9 @@ def main() -> None:
         help="输出 PNG 文件路径",
     )
     parser.add_argument("--title", type=str, default="老张的每日书签")
-    parser.add_argument("--subtitle", type=str, default="TECH DISPATCH · 科技 / AI / 独立思考")
-    parser.add_argument("--badge", type=str, default="ISSUE #001 // 2026-12-29")
-    parser.add_argument("--stats", type=str, default="[ DAILY DIGEST ]  ·  news.lzhang.tech")
+    parser.add_argument("--subtitle", type=str, default="科技 · AI · 独立思考")
+    parser.add_argument("--badge", type=str, default="#001 · 2026-12-29")
+    parser.add_argument("--stats", type=str, default="news.lzhang.tech")
     args = parser.parse_args()
 
     out = generate_cover(

@@ -9,10 +9,9 @@
       <span class="dot dot-emerald"></span>
       <span class="dot dot-amber"></span>
       <span class="dot dot-violet"></span>
-      <span class="status-tag status-violet">WEEKLY</span>
     </div>
     <span class="mono-badge badge-violet">
-      {% if weekly %}WEEKLY {{ weekly.week }} // {{ weekly.date_range }}{% else %}WEEKLY // STANDBY{% endif %}
+      {% if weekly %}周刊 {{ weekly.week }} · {{ weekly.date_range }}{% else %}每周精选 · 待生成{% endif %}
     </span>
     <button
       type="button"
@@ -27,16 +26,15 @@
   </div>
 
   <div class="hero-body">
-    <p class="terminal-prompt">&gt; ./dispatch --weekly --summary</p>
     <a href="{{ root_prefix }}index.html" class="brand-title">{{ site.title }} · 周刊</a>
     <p class="brand-subtitle">
       {% if weekly and weekly_brief.theme_title %}{{ weekly_brief.theme_title }}{% else %}每周日早 9 点自动汇总过去 7 天高价值书签{% endif %}
     </p>
     {% if weekly %}
     <div class="telemetry-row">
-      <span class="tel-pill tel-violet">{{ total_count }} PICKS</span>
-      <span class="tel-pill">{{ weekly.days_covered }} DAYS</span>
-      <span class="tel-pill">POOL {{ weekly.source_total_count }}</span>
+      <span class="tel-pill tel-violet">精选 {{ total_count }} 篇</span>
+      <span class="tel-pill">覆盖 {{ weekly.days_covered }} 天</span>
+      <span class="tel-pill">汇总池 {{ weekly.source_total_count }}</span>
     </div>
     {% endif %}
   </div>
@@ -73,7 +71,7 @@
   {% if weekly_brief.intro or weekly_brief.trends %}
   <section class="tldr-panel is-weekly" aria-label="本周观察">
     <div class="tldr-head">
-      <span>&gt; WEEKLY SIGNALS // 本周观察</span>
+      <span>本周观察</span>
       {% if weekly_brief.model %}
       <span class="tldr-model">{{ weekly_brief.model }}</span>
       {% endif %}
@@ -99,7 +97,7 @@
         data-category-filter=""
         aria-pressed="true"
       >
-        // ALL <span class="pill-count">{{ "%02d"|format(total_count) }}</span>
+        全部 <span class="pill-count">{{ "%02d"|format(total_count) }}</span>
       </button>
       {% for tab in category_tabs %}
       <button
@@ -108,7 +106,7 @@
         data-category-filter="{{ tab.name }}"
         aria-pressed="false"
       >
-        // {{ "%02d"|format(loop.index) }} · {{ tab.name }} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
+        {{ "%02d"|format(loop.index) }} · {{ tab.name }} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
       </button>
       {% endfor %}
     </div>
@@ -117,7 +115,7 @@
         <input
           type="search"
           id="search-input"
-          placeholder="$ grep 周刊精选标题 / 来源 / 摘要…"
+          placeholder="搜索周刊精选标题、来源或摘要…"
           autocomplete="off"
           aria-label="搜索周刊文章"
         >
@@ -132,8 +130,8 @@
       </button>
     </div>
     <div class="status-line">
-      <span id="visible-count">SHOW {{ total_count }}</span>
-      <span id="unread-count">UNREAD {{ total_count }}</span>
+      <span id="visible-count">显示 {{ total_count }} 篇</span>
+      <span id="unread-count">未读 {{ total_count }} 篇</span>
     </div>
   </section>
 
@@ -187,9 +185,6 @@
       {% endif %}
 
       <div class="card-actions">
-        {% if item.link %}
-        <span class="card-open-hint">$ open</span>
-        {% endif %}
         <button
           type="button"
           class="read-btn"
@@ -203,21 +198,20 @@
     {% endfor %}
 
     <div class="empty-state" id="filter-empty" hidden>
-      <p class="empty-title">// NO MATCHING PICKS</p>
+      <p class="empty-title">未找到匹配内容</p>
       <p class="empty-desc">试试清空搜索词或切换分类。</p>
     </div>
   </main>
 {% else %}
   <main class="feed-list">
     <div class="empty-state">
-      <p class="empty-title">// WEEKLY ISSUE PENDING</p>
+      <p class="empty-title">首期周刊待生成</p>
       <p class="empty-desc">首期周刊将在本周日早 9 点（或手动运行 Weekly RSS Digest 工作流）自动生成。</p>
     </div>
   </main>
 {% endif %}
 
 <footer class="site-footer">
-  <p class="footer-mono">// END OF WEEKLY</p>
   {% if generated_display %}
   <p>生成于 {{ generated_display }}（{{ site.timezone }}）</p>
   {% endif %}

@@ -130,14 +130,14 @@
 
       if (searchIndexLoading) {
         var loading = createEl("div", "empty-state");
-        loading.appendChild(createEl("p", "empty-title", "// LOADING 30-DAY INDEX…"));
+        loading.appendChild(createEl("p", "empty-title", "正在加载近 30 天归档…"));
         globalResultsEl.appendChild(loading);
         return;
       }
 
       if (!Array.isArray(searchIndexCache)) {
         var err = createEl("div", "empty-state");
-        err.appendChild(createEl("p", "empty-title", "// INDEX UNAVAILABLE"));
+        err.appendChild(createEl("p", "empty-title", "索引暂不可用"));
         err.appendChild(createEl("p", "empty-desc", "暂无法加载 30 天全局索引，请稍后再试。"));
         globalResultsEl.appendChild(err);
         return;
@@ -157,12 +157,12 @@
         return true;
       });
 
-      if (visibleCountEl) visibleCountEl.textContent = "SHOW " + matches.length;
-      if (scopeLabelEl) scopeLabelEl.textContent = "SCOPE: 30D (" + searchIndexCache.length + ")";
+      if (visibleCountEl) visibleCountEl.textContent = "显示 " + matches.length + " 篇";
+      if (scopeLabelEl) scopeLabelEl.textContent = "当前：近 30 天（" + searchIndexCache.length + "）";
 
       if (matches.length === 0) {
         var empty = createEl("div", "empty-state");
-        empty.appendChild(createEl("p", "empty-title", "// NO 30-DAY MATCHES"));
+        empty.appendChild(createEl("p", "empty-title", "未找到匹配结果"));
         empty.appendChild(createEl("p", "empty-desc", "试试更短的关键词或切换分类。"));
         globalResultsEl.appendChild(empty);
         return;
@@ -220,9 +220,6 @@
         }
 
         var actions = createEl("div", "card-actions");
-        if (isSafeUrl(entry.l)) {
-          actions.appendChild(createEl("span", "card-open-hint", "$ open"));
-        }
         var btn = createEl("button", "read-btn", readSet.has(entry.id) ? "✓ 已读" : "标记已读");
         btn.type = "button";
         btn.setAttribute("aria-pressed", readSet.has(entry.id) ? "true" : "false");
@@ -275,7 +272,7 @@
 
       if (feedListEl) feedListEl.hidden = false;
       if (globalResultsEl) globalResultsEl.hidden = true;
-      if (scopeLabelEl) scopeLabelEl.textContent = "SCOPE: TODAY";
+      if (scopeLabelEl) scopeLabelEl.textContent = "当前：今日";
 
       var visibleCount = 0;
       var unreadTotal = 0;
@@ -299,8 +296,8 @@
         if (show) visibleCount += 1;
       });
 
-      if (visibleCountEl) visibleCountEl.textContent = "SHOW " + visibleCount;
-      if (unreadCountEl) unreadCountEl.textContent = "UNREAD " + unreadTotal;
+      if (visibleCountEl) visibleCountEl.textContent = "显示 " + visibleCount + " 篇";
+      if (unreadCountEl) unreadCountEl.textContent = "未读 " + unreadTotal + " 篇";
       if (filterEmptyEl && cards.length > 0) filterEmptyEl.hidden = visibleCount > 0;
     }
 

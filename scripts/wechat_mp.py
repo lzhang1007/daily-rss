@@ -235,7 +235,6 @@ def _render_masthead(
     site_title: str,
     subtitle: str,
     badge_text: str,
-    prompt_text: str,
     pills: list[str],
     accent_hex: str = "#38bdf8",
     emerald_hex: str = "#10b981",
@@ -262,11 +261,9 @@ def _render_masthead(
         f'font-family:{MONO_STACK};font-size:11px;color:#bae6fd;letter-spacing:0.3px;">'
         f'{html.escape(badge_text)}</span>'
         '</td></tr></table>'
-        f'<p style="margin:0 0 4px 0;font-family:{MONO_STACK};font-size:12px;color:{emerald_hex};">'
-        f'{html.escape(prompt_text)}</p>'
         f'<p style="margin:0;font-size:21px;font-weight:800;color:#f8fafc;letter-spacing:0.2px;line-height:1.3;">'
         f'{html.escape(site_title)}</p>'
-        f'<p style="margin:5px 0 12px 0;font-size:12px;color:#94a3b8;font-family:{MONO_STACK};">'
+        f'<p style="margin:5px 0 12px 0;font-size:12px;color:#94a3b8;">'
         f'{html.escape(subtitle)}</p>'
         f'<section style="margin:0;line-height:1.5;">{pill_html}</section>'
         '</section>'
@@ -387,7 +384,7 @@ def _render_article_card(
         parts.append(
             f'<p style="margin:8px 0 0 0;font-family:{MONO_STACK};font-size:11px;color:#64748b;'
             f'word-break:break-all;background:#f1f5f9;padding:4px 8px;border-radius:5px;">'
-            f'$ open {html.escape(raw_link)}</p>'
+            f'原文：{html.escape(raw_link)}</p>'
         )
     parts.append("</section>")
     return "".join(parts)
@@ -409,8 +406,6 @@ def _render_footer_cta(
     parts = [
         '<section style="margin:22px 0 0 0;padding:15px 16px;background:#0f172a;'
         'border-radius:12px;color:#e2e8f0;line-height:1.7;">',
-        f'<p style="margin:0 0 6px 0;font-family:{MONO_STACK};font-size:11px;color:#38bdf8;">'
-        '// END OF DISPATCH</p>',
         f'<p style="margin:0;font-size:13.5px;color:#f1f5f9;">{html.escape(cta_text)}</p>',
     ]
     if page_url:
@@ -480,11 +475,11 @@ def compose_wechat_article(
 
     est_minutes = max(1, math.ceil(max(1, count) / 5))
     clustered_count = int(payload.get("clustered_count", 0))
-    pills = [f"{count} ARTICLES", f"~{est_minutes} MIN READ"]
+    pills = [f"共 {count} 篇", f"约 {est_minutes} 分钟"]
     if clustered_count > 0:
-        pills.append(f"MERGED {clustered_count}")
+        pills.append(f"热点聚合 {clustered_count}")
     if filtered_count > 0:
-        pills.append(f"NOISE -{filtered_count}")
+        pills.append(f"已滤噪 {filtered_count}")
 
     sections: list[str] = [
         f'<section style="font-family:{SANS_STACK};font-size:15px;line-height:1.72;color:#1f2937;">'
@@ -493,8 +488,7 @@ def compose_wechat_article(
         _render_masthead(
             site_title=site_title,
             subtitle=subtitle,
-            badge_text=f"ISSUE #{issue_number:03d} // {digest_date}",
-            prompt_text="> ./dispatch --daily --denoised",
+            badge_text=f"#{issue_number:03d} · {digest_date}",
             pills=pills,
         )
     )
@@ -509,8 +503,8 @@ def compose_wechat_article(
         sections.append(
             '<section style="background:#ecfdf5;border:1px solid #a7f3d0;'
             'border-left:4px solid #10b981;border-radius:10px;padding:13px 15px;margin:0 0 20px 0;">'
-            f'<p style="margin:0 0 4px 0;font-family:{MONO_STACK};font-size:12px;'
-            'font-weight:700;color:#047857;">&gt; TL;DR // 今日核心信号</p>'
+            '<p style="margin:0 0 4px 0;font-size:12.5px;'
+            'font-weight:700;color:#047857;">今日核心信号</p>'
             + tldr_items_html
             + "</section>"
         )
@@ -523,9 +517,8 @@ def compose_wechat_article(
         sections.append(
             '<section style="margin:22px 0 11px 0;padding-bottom:6px;border-bottom:2px solid #06b6d4;">'
             '<table style="width:100%;border-collapse:collapse;"><tr>'
-            f'<td style="padding:0;font-size:16px;font-weight:800;color:#0e7490;">'
-            f'<span style="font-family:{MONO_STACK};color:#06b6d4;margin-right:6px;">// 00</span>'
-            '· 📌 主理人特别推荐</td>'
+            '<td style="padding:0;font-size:16px;font-weight:800;color:#0e7490;">'
+            '📌 主理人特别推荐</td>'
             f'<td style="padding:0;text-align:right;">'
             f'<span style="display:inline-block;padding:1px 7px;background:#cffafe;border-radius:999px;'
             f'font-family:{MONO_STACK};font-size:11px;font-weight:700;color:#0e7490;">'
@@ -553,7 +546,7 @@ def compose_wechat_article(
             '<section style="margin:24px 0 11px 0;padding-bottom:6px;border-bottom:2px solid #0f172a;">'
             '<table style="width:100%;border-collapse:collapse;"><tr>'
             f'<td style="padding:0;font-size:16px;font-weight:800;color:#0f172a;">'
-            f'<span style="font-family:{MONO_STACK};color:#0284c7;margin-right:6px;">// {cat_index:02d}</span>'
+            f'<span style="font-family:{MONO_STACK};color:#0284c7;margin-right:6px;">{cat_index:02d}</span>'
             f'· {html.escape(cat_name)}</td>'
             f'<td style="padding:0;text-align:right;">'
             f'<span style="display:inline-block;padding:1px 7px;background:#e2e8f0;border-radius:999px;'
@@ -633,9 +626,8 @@ def compose_weekly_wechat_article(
     content_source_url = page_url[:1000]
 
     pills = [
-        f"{len(items)} PICKS",
-        f"{payload.get('days_covered', 0)} DAYS",
-        f"POOL {payload.get('source_total_count', len(items))}",
+        f"精选 {len(items)} 篇",
+        f"覆盖 {payload.get('days_covered', 0)} 天",
     ]
     sections: list[str] = [
         f'<section style="font-family:{SANS_STACK};font-size:15px;line-height:1.72;color:#1f2937;">'
@@ -644,8 +636,7 @@ def compose_weekly_wechat_article(
         _render_masthead(
             site_title=f"{site_title} · 周刊",
             subtitle=theme_title,
-            badge_text=f"WEEKLY {week_label} // {date_range}",
-            prompt_text="> ./dispatch --weekly --summary",
+            badge_text=f"周刊 {week_label} · {date_range}",
             pills=pills,
             accent_hex="#a78bfa",
             emerald_hex="#10b981",
@@ -668,8 +659,8 @@ def compose_weekly_wechat_article(
         sections.append(
             '<section style="background:#f5f3ff;border:1px solid #ddd6fe;'
             'border-left:4px solid #7c3aed;border-radius:10px;padding:13px 15px;margin:0 0 20px 0;">'
-            f'<p style="margin:0 0 4px 0;font-family:{MONO_STACK};font-size:12px;'
-            'font-weight:700;color:#6d28d9;">&gt; WEEKLY SIGNALS // 本周观察</p>'
+            '<p style="margin:0 0 4px 0;font-size:12.5px;'
+            'font-weight:700;color:#6d28d9;">本周观察</p>'
             + intro_html
             + trend_html
             + "</section>"
@@ -686,7 +677,7 @@ def compose_weekly_wechat_article(
             '<section style="margin:24px 0 11px 0;padding-bottom:6px;border-bottom:2px solid #0f172a;">'
             '<table style="width:100%;border-collapse:collapse;"><tr>'
             f'<td style="padding:0;font-size:16px;font-weight:800;color:#0f172a;">'
-            f'<span style="font-family:{MONO_STACK};color:#7c3aed;margin-right:6px;">// {cat_index:02d}</span>'
+            f'<span style="font-family:{MONO_STACK};color:#7c3aed;margin-right:6px;">{cat_index:02d}</span>'
             f'· {html.escape(cat_name)}</td>'
             f'<td style="padding:0;text-align:right;">'
             f'<span style="display:inline-block;padding:1px 7px;background:#e2e8f0;border-radius:999px;'
@@ -869,8 +860,8 @@ def run_publish(
                             dyn_path,
                             title=f"{site_cfg.get('title') or '老张的每日书签'} · 周刊",
                             subtitle=theme,
-                            badge_text=f"WEEKLY {wk} // {dr}",
-                            stats_text=f"[ {item_count} PICKS ]  ·  {host_label}",
+                            badge_text=f"周刊 {wk} · {dr}",
+                            stats_text=f"{item_count} picks  ·  {host_label}",
                             accent_hex="#A78BFA",
                             secondary_hex="#10B981",
                         )
@@ -880,9 +871,9 @@ def run_publish(
                         generate_cover(
                             dyn_path,
                             title=str(site_cfg.get("title") or "老张的每日书签"),
-                            subtitle=str(site_cfg.get("subtitle") or "TECH DISPATCH · 科技 / AI / 独立思考"),
-                            badge_text=f"ISSUE #{issue_no:03d} // {d_str}",
-                            stats_text=f"[ {item_count} ARTICLES ]  ·  {host_label}",
+                            subtitle=str(site_cfg.get("subtitle") or "科技 · AI · 独立思考"),
+                            badge_text=f"#{issue_no:03d} · {d_str}",
+                            stats_text=f"{item_count} articles  ·  {host_label}",
                         )
                     thumb_media_id = upload_permanent_image(
                         access_token,
