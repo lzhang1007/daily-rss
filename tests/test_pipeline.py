@@ -10,7 +10,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts import build, fetch, notify
+from scripts import build, fetch, notify, wechat_mp
 
 
 class TestFetchHelpers(unittest.TestCase):
@@ -326,6 +326,239 @@ class TestNotify(unittest.TestCase):
             ),
             ["wxpusher", "serverchan", "pushplus"],
         )
+
+
+class TestWeChatMP(unittest.TestCase):
+    def setUp(self) -> None:
+        self.site_cfg = {
+            "title": "每日 RSS 科技与前沿精选超长标题测试",
+            "wechat_author": "超长作者名称超过八个字",
+            "wechat_max_per_category": 2,
+            "wechat_max_total": 3,
+        }
+        self.payload = {
+            "date": "2026-12-29",
+            "new_count": 4,
+            "failed_feeds": [{"name": "Broken", "error": "timeout"}],
+            "new_items": [
+                {
+                    "title": "<script>alert(1)</script> A1",
+                    "link": "https://a.example/1",
+                    "summary": "摘要 <b>HTML</b> 内容",
+                    "source": "Src1",
+                    "category": "CatA",
+                    "published_display": "08:00",
+                },
+                {
+                    "title": "A2",
+                    "link": "https://a.example/2",
+                    "summary": "S2",
+                    "source": "Src1",
+                    "category": "CatA",
+                    "published_display": "07:30",
+                },
+                {
+                    "title": "A3",
+                    "link": "https://a.example/3",
+                    "summary": "S3",
+                    "source": "Src1",
+                    "category": "CatA",
+                    "published_display": "07:00",
+                },
+                {
+                    "title": "B1 " + ("长标题" * 30),
+                    "link": "https://b.example/1",
+                    "summary": "S4",
+                    "source": "Src2",
+                    "category": "CatB",
+                    "published_display": "06:30",
+                },
+            ],
+        }
+
+    def test_compose_wechat_article_limits_and_escaping(self) -> None:
+        article = wechat_mp.compose_wechat_article(
+            self.payload,
+            self.site_cfg,
+            site_url="https://news.lzhang.tech/",
+            thumb_media_id="THUMB_1",
+        )
+        self.assertLessEqual(len(article["title"]), 30)
+        self.assertLessEqual(len(article["author"]), 8)
+        self.assertLessEqual(len(article["digest"]), 120)
+        self.assertEqual(
+            article["content_source_url"], "https://news.lzhang.tech/archive/2026-12-29.html"
+        )
+        self.assertEqual(article["thumb_media_id"], "THUMB_1")
+        self.assertNotIn("<script>", article["content"])
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", article["content"])
+        self.assertNotIn("<style", article["content"])
+        self.assertIn("style=\"", article["content"])
+        self.assertIn("A2", article["content"])
+        self.assertNotIn("A3", article["content"])  # per-category cap = 2
+        self.assertIn("B1", article["content"])     # total cap = 3
+        self.assertIn("另有 1 篇未展开", article["content"])
+
+    def test_token_error_hints_and_utf8_json(self) -> None:
+        resp_40164 = MagicMock()
+        resp_40164.json.return_value = {"errcode": 40164, "errmsg": "invalid ip 1.2.3.4"}
+        resp_40164.raise_for_status.return_value = None
+        with patch("scripts.wechat_mp.requests.post", return_value=resp_40164):
+            with self.assertRaises(RuntimeError) as ctx:
+                wechat_mp.get_stable_access_token("id", "sec")
+            self.assertIn("IP 白名单", str(ctx.exception))
+
+        resp_48001 = MagicMock()
+        resp_48001.json.return_value = {"errcode": 48001, "errmsg": "api unauthorized"}
+        resp_48001.raise_for_status.return_value = None
+        with patch("scripts.wechat_mp.requests.post", return_value=resp_48001):
+            with self.assertRaises(RuntimeError) as ctx:
+                wechat_mp.get_stable_access_token("id", "sec")
+            self.assertIn("无此接口权限", str(ctx.exception))
+
+        draft_resp = MagicMock()
+        draft_resp.json.return_value = {"media_id": "DRAFT_ID"}
+        draft_resp.raise_for_status.return_value = None
+        with patch("scripts.wechat_mp.requests.post", return_value=draft_resp) as post:
+            article = wechat_mp.compose_wechat_article(
+                self.payload, self.site_cfg, site_url="https://news.lzhang.tech"
+            )
+            media_id = wechat_mp.create_draft("TOKEN_X", article)
+            self.assertEqual(media_id, "DRAFT_ID")
+            raw_body = post.call_args.kwargs["data"]
+            self.assertIsInstance(raw_body, bytes)
+            decoded = raw_body.decode("utf-8")
+            self.assertIn("每日 RSS", decoded)
+            self.assertNotIn("\\u6bcf\\u65e5", decoded)
+
+    def test_run_publish_modes_proxy_and_skip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg_path = root / "feeds.yaml"
+            result_path = root / ".tmp_run_result.json"
+            cover_path = root / "cover.png"
+            cover_path.write_bytes(b"\x89PNG\r\n\x1a\nfake")
+            cfg_path.write_text("site:\n  title: 日报\ncategories: []\n", encoding="utf-8")
+            result_path.write_text(json.dumps(self.payload, ensure_ascii=False), encoding="utf-8")
+
+            # Missing credentials -> skip gracefully (exit 0)
+            with patch.dict(os.environ, {}, clear=True), patch("scripts.wechat_mp.requests.post") as post:
+                rc = wechat_mp.run_publish(
+                    config_path=cfg_path,
+                    run_result_file=result_path,
+                    data_dir=root,
+                    cover_path=cover_path,
+                )
+            self.assertEqual(rc, 0)
+            post.assert_not_called()
+
+            # Zero new items -> skip gracefully
+            empty_result = root / "empty.json"
+            empty_result.write_text(json.dumps({"date": "2026-12-29", "new_count": 0, "new_items": []}))
+            with patch.dict(
+                os.environ,
+                {"WECHAT_MP_APPID": "wx1", "WECHAT_MP_APPSECRET": "sec1"},
+                clear=True,
+            ), patch("scripts.wechat_mp.requests.post") as post:
+                rc = wechat_mp.run_publish(
+                    config_path=cfg_path,
+                    run_result_file=empty_result,
+                    data_dir=root,
+                    cover_path=cover_path,
+                )
+            self.assertEqual(rc, 0)
+            post.assert_not_called()
+
+            def make_resp(data: dict) -> MagicMock:
+                m = MagicMock()
+                m.json.return_value = data
+                m.raise_for_status.return_value = None
+                return m
+
+            # Test draft + auto cover upload + proxy + custom API base
+            env_draft = {
+                "WECHAT_MP_APPID": "wx1",
+                "WECHAT_MP_APPSECRET": "sec1",
+                "WECHAT_MP_PROXY": "http://u:p@1.2.3.4:8080",
+                "WECHAT_MP_API_BASE": "https://wx-proxy.lzhang.tech/",
+                "SITE_URL": "https://news.lzhang.tech",
+            }
+            with patch.dict(os.environ, env_draft, clear=True), patch(
+                "scripts.wechat_mp.requests.post",
+                side_effect=[
+                    make_resp({"access_token": "TOK1"}),
+                    make_resp({"media_id": "COVER_ID"}),
+                    make_resp({"media_id": "DRAFT_1"}),
+                ],
+            ) as post:
+                rc = wechat_mp.run_publish(
+                    config_path=cfg_path,
+                    run_result_file=result_path,
+                    data_dir=root,
+                    cover_path=cover_path,
+                )
+            self.assertEqual(rc, 0)
+            self.assertEqual(post.call_count, 3)
+            self.assertEqual(post.call_args_list[0].args[0], "https://wx-proxy.lzhang.tech/cgi-bin/stable_token")
+            self.assertEqual(
+                post.call_args_list[0].kwargs["proxies"],
+                {"http": "http://u:p@1.2.3.4:8080", "https": "http://u:p@1.2.3.4:8080"},
+            )
+            self.assertEqual(post.call_args_list[1].args[0], "https://wx-proxy.lzhang.tech/cgi-bin/material/add_material")
+            self.assertEqual(post.call_args_list[2].args[0], "https://wx-proxy.lzhang.tech/cgi-bin/draft/add")
+
+            # Test publish mode (with cached thumb_media_id)
+            env_pub = {
+                "WECHAT_MP_APPID": "wx1",
+                "WECHAT_MP_APPSECRET": "sec1",
+                "WECHAT_MP_MODE": "publish",
+                "WECHAT_MP_THUMB_MEDIA_ID": "CACHED_COVER",
+            }
+            with patch.dict(os.environ, env_pub, clear=True), patch(
+                "scripts.wechat_mp.requests.post",
+                side_effect=[
+                    make_resp({"access_token": "TOK2"}),
+                    make_resp({"media_id": "DRAFT_2"}),
+                    make_resp({"errcode": 0, "publish_id": 999}),
+                ],
+            ) as post:
+                rc = wechat_mp.run_publish(
+                    config_path=cfg_path,
+                    run_result_file=result_path,
+                    data_dir=root,
+                    cover_path=cover_path,
+                )
+            self.assertEqual(rc, 0)
+            self.assertEqual(post.call_count, 3)
+            self.assertTrue(post.call_args_list[2].args[0].endswith("/cgi-bin/freepublish/submit"))
+
+            # Test sendall mode with tag_id
+            env_send = {
+                "WECHAT_MP_APPID": "wx1",
+                "WECHAT_MP_APPSECRET": "sec1",
+                "WECHAT_MP_MODE": "sendall",
+                "WECHAT_MP_THUMB_MEDIA_ID": "CACHED_COVER",
+                "WECHAT_MP_TAG_ID": "102",
+            }
+            with patch.dict(os.environ, env_send, clear=True), patch(
+                "scripts.wechat_mp.requests.post",
+                side_effect=[
+                    make_resp({"access_token": "TOK3"}),
+                    make_resp({"media_id": "DRAFT_3"}),
+                    make_resp({"errcode": 0, "msg_id": 12345}),
+                ],
+            ) as post:
+                rc = wechat_mp.run_publish(
+                    config_path=cfg_path,
+                    run_result_file=result_path,
+                    data_dir=root,
+                    cover_path=cover_path,
+                )
+            self.assertEqual(rc, 0)
+            self.assertTrue(post.call_args_list[2].args[0].endswith("/cgi-bin/message/mass/sendall"))
+            sent_body = json.loads(post.call_args_list[2].kwargs["data"].decode("utf-8"))
+            self.assertEqual(sent_body["filter"], {"is_to_all": False, "tag_id": 102})
+            self.assertEqual(sent_body["mpnews"], {"media_id": "DRAFT_3"})
 
 
 if __name__ == "__main__":

@@ -16,6 +16,16 @@ on:
         type: string
         required: false
         default: ""
+      wechat_mode:
+        description: "覆盖微信公众号发布模式（留空使用变量 WECHAT_MP_MODE 或默认 draft）"
+        type: choice
+        required: false
+        default: ""
+        options:
+          - ""
+          - draft
+          - publish
+          - sendall
 
 permissions:
   contents: write
@@ -73,6 +83,29 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME || 'daily-rss' }} --branch=main
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish to WeChat Official Account
+        env:
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.pages.dev', vars.CLOUDFLARE_PROJECT_NAME || 'daily-rss') }}
+          WECHAT_MP_APPID: ${{ secrets.WECHAT_MP_APPID }}
+          WECHAT_MP_APPSECRET: ${{ secrets.WECHAT_MP_APPSECRET }}
+          WECHAT_MP_PROXY: ${{ secrets.WECHAT_MP_PROXY }}
+          WECHAT_MP_API_BASE: ${{ vars.WECHAT_MP_API_BASE }}
+          WECHAT_MP_MODE: ${{ vars.WECHAT_MP_MODE }}
+          WECHAT_MP_THUMB_MEDIA_ID: ${{ vars.WECHAT_MP_THUMB_MEDIA_ID }}
+          WECHAT_MP_AUTHOR: ${{ vars.WECHAT_MP_AUTHOR }}
+          WECHAT_MP_TAG_ID: ${{ vars.WECHAT_MP_TAG_ID }}
+          FORCE_NOTIFY: ${{ inputs.force_notify }}
+          INPUT_WECHAT_MODE: ${{ inputs.wechat_mode }}
+        run: |
+          args=()
+          if [ -n "$INPUT_WECHAT_MODE" ]; then
+            args+=(--mode "$INPUT_WECHAT_MODE")
+          fi
+          if [ "$FORCE_NOTIFY" = "true" ]; then
+            args+=(--force)
+          fi
+          python -m scripts.wechat_mp "${args[@]}"
 
       - name: Send WeChat digest notification
         env:

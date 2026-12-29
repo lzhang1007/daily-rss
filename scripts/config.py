@@ -25,6 +25,9 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "default_max_items": 10,
     "notify_max_per_category": 3,
     "notify_max_total": 12,
+    "wechat_author": "每日RSS",
+    "wechat_max_per_category": 6,
+    "wechat_max_total": 30,
     "repo_url": "",
 }
 
@@ -50,6 +53,8 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
         "default_max_items",
         "notify_max_per_category",
         "notify_max_total",
+        "wechat_max_per_category",
+        "wechat_max_total",
     ):
         value = int(site[key])
         if value <= 0:
