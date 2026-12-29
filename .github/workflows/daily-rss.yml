@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       force_notify:
-        description: "即使没有新文章也强制推送微信"
+        description: "即使没有新文章也强制推送/发布"
         type: boolean
         required: false
         default: false
@@ -51,6 +51,13 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
+      - name: Ensure CJK fonts for dynamic cover
+        run: |
+          if ! fc-list :lang=zh | grep -qi "noto\|wqy"; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+
       - name: Fetch RSS feeds
         env:
           LOOKBACK_HOURS: ${{ inputs.lookback_hours }}
@@ -60,6 +67,17 @@ jobs:
           else
             python -m scripts.fetch
           fi
+
+      - name: Enrich with AI (optional)
+        env:
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python -m scripts.ai
 
       - name: Commit updated archive data
         run: |
@@ -90,15 +108,16 @@ jobs:
           WECHAT_MP_APPID: ${{ secrets.WECHAT_MP_APPID }}
           WECHAT_MP_APPSECRET: ${{ secrets.WECHAT_MP_APPSECRET }}
           WECHAT_MP_PROXY: ${{ secrets.WECHAT_MP_PROXY }}
-          WECHAT_MP_API_BASE: ${{ vars.WECHAT_MP_API_BASE }}
+          WECHAT_MP_API_BASE: ${{ vars.WECHAT_MP_API_BASE || secrets.WECHAT_MP_API_BASE }}
           WECHAT_MP_MODE: ${{ vars.WECHAT_MP_MODE }}
+          WECHAT_MP_DYNAMIC_COVER: ${{ vars.WECHAT_MP_DYNAMIC_COVER || 'true' }}
           WECHAT_MP_THUMB_MEDIA_ID: ${{ vars.WECHAT_MP_THUMB_MEDIA_ID }}
           WECHAT_MP_AUTHOR: ${{ vars.WECHAT_MP_AUTHOR }}
           WECHAT_MP_TAG_ID: ${{ vars.WECHAT_MP_TAG_ID }}
           FORCE_NOTIFY: ${{ inputs.force_notify }}
           INPUT_WECHAT_MODE: ${{ inputs.wechat_mode }}
         run: |
-          args=()
+          args=(--kind daily)
           if [ -n "$INPUT_WECHAT_MODE" ]; then
             args+=(--mode "$INPUT_WECHAT_MODE")
           fi
@@ -123,3 +142,18 @@ jobs:
           else
             python -m scripts.notify
           fi
+
+      - name: Notify on failure
+        if: failure()
+        env:
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSHPLUS_TOPIC: ${{ secrets.PUSHPLUS_TOPIC }}
+          WXPUSHER_APP_TOKEN: ${{ secrets.WXPUSHER_APP_TOKEN }}
+          WXPUSHER_UIDS: ${{ secrets.WXPUSHER_UIDS }}
+          WXPUSHER_TOPIC_IDS: ${{ secrets.WXPUSHER_TOPIC_IDS }}
+        run: |
+          python -m scripts.alert \
+            --workflow "Daily RSS Digest" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --reason "日报流水线执行失败，请点开链接查看失败步骤"

@@ -1,0 +1,234 @@
+"""Aggregate the past 7 days of daily JSON archives into a weekly Tech Dispatch digest."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from scripts import ai
+from scripts.config import (
+    DATA_DIR,
+    FEEDS_FILE,
+    WEEKLY_DIR,
+    WEEKLY_RESULT_FILE,
+    get_timezone,
+    load_config,
+)
+
+DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
+WEEK_FILE_RE = re.compile(r"^(\d{4})-W(\d{2})\.json$")
+
+
+def _week_sort_key(week_label: str) -> tuple[int, int]:
+    match = re.match(r"^(\d{4})-W(\d{2})$", week_label)
+    if not match:
+        return (0, 0)
+    return int(match.group(1)), int(match.group(2))
+
+
+def prune_old_weeklies(weekly_dir: Path, keep_weeks: int) -> list[str]:
+    """Keep only the most recent keep_weeks weekly JSON files."""
+    if not weekly_dir.exists():
+        return []
+    files = [
+        p for p in weekly_dir.glob("*.json") if WEEK_FILE_RE.match(p.name)
+    ]
+    files.sort(key=lambda p: _week_sort_key(p.stem), reverse=True)
+    removed: list[str] = []
+    for old_file in files[keep_weeks:]:
+        old_file.unlink(missing_ok=True)
+        removed.append(old_file.name)
+    return removed
+
+
+def build_weekly_digest(
+    *,
+    days: int = 7,
+    end_date_str: str | None = None,
+    dry_run: bool = False,
+    config_path: Path = FEEDS_FILE,
+    data_dir: Path = DATA_DIR,
+    weekly_dir: Path = WEEKLY_DIR,
+    result_file: Path = WEEKLY_RESULT_FILE,
+) -> dict[str, Any]:
+    """Aggregate recent daily archives into data/weekly/YYYY-Www.json."""
+    cfg = load_config(config_path)
+    site = cfg["site"]
+    local_tz = get_timezone(cfg)
+    now_local = datetime.now(timezone.utc).astimezone(local_tz)
+    end_date = date.fromisoformat(end_date_str) if end_date_str else now_local.date()
+    start_date = end_date - timedelta(days=max(1, days) - 1)
+
+    iso_year, iso_week, _ = end_date.isocalendar()
+    week_label = f"{iso_year}-W{iso_week:02d}"
+    date_range = f"{start_date.strftime('%m.%d')} – {end_date.strftime('%m.%d')}"
+
+    daily_files_used = 0
+    seen_ids: set[str] = set()
+    highlighted_ids: set[str] = set()
+    all_items: list[dict[str, Any]] = []
+    category_order = [c["name"] for c in cfg["categories"]]
+
+    if data_dir.exists():
+        for file_path in sorted(data_dir.glob("*.json")):
+            match = DATE_FILE_RE.match(file_path.name)
+            if not match:
+                continue
+            try:
+                file_date = date.fromisoformat(match.group(1))
+            except ValueError:
+                continue
+            if not (start_date <= file_date <= end_date):
+                continue
+            try:
+                payload = json.loads(file_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            daily_files_used += 1
+            ai_brief = payload.get("ai_brief") or {}
+            for hid in ai_brief.get("highlight_ids") or []:
+                highlighted_ids.add(str(hid))
+            for item in payload.get("items") or []:
+                if not isinstance(item, dict):
+                    continue
+                iid = str(item.get("id") or "")
+                if not iid or iid in seen_ids:
+                    continue
+                seen_ids.add(iid)
+                enriched = {**item, "source_date": file_date.isoformat()}
+                all_items.append(enriched)
+
+    # Sort highlighted first, then newest published_at
+    all_items.sort(
+        key=lambda it: (
+            1 if str(it.get("id") or "") in highlighted_ids else 0,
+            str(it.get("published_at") or ""),
+        ),
+        reverse=True,
+    )
+
+    # Select balanced pool up to weekly_max_items, prioritizing highlights
+    max_total = int(site.get("weekly_max_items", 20))
+    selected: list[dict[str, Any]] = []
+    selected_ids: set[str] = set()
+
+    # First pass: all highlighted items
+    for it in all_items:
+        if len(selected) >= max_total:
+            break
+        if str(it.get("id") or "") in highlighted_ids:
+            selected.append(it)
+            selected_ids.add(str(it["id"]))
+
+    # Second pass: round-robin across categories for diversity
+    remaining_by_cat: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for it in all_items:
+        if str(it.get("id") or "") not in selected_ids:
+            remaining_by_cat[str(it.get("category") or "未分类")].append(it)
+
+    ordered_cats = list(category_order) + [c for c in remaining_by_cat if c not in category_order]
+    while len(selected) < max_total:
+        added_any = False
+        for cat in ordered_cats:
+            bucket = remaining_by_cat.get(cat)
+            if bucket and len(selected) < max_total:
+                item = bucket.pop(0)
+                selected.append(item)
+                selected_ids.add(str(item["id"]))
+                added_any = True
+        if not added_any:
+            break
+
+    # Final display order: newest first within each day/category
+    selected.sort(
+        key=lambda it: (
+            1 if str(it.get("id") or "") in highlighted_ids else 0,
+            str(it.get("published_at") or ""),
+        ),
+        reverse=True,
+    )
+
+    cat_counts = Counter(str(it.get("category") or "未分类") for it in selected)
+    weekly_brief = ai.synthesize_weekly(selected, week_label, date_range)
+    if not weekly_brief:
+        top_cats = "、".join(f"{name}({cnt})" for name, cnt in cat_counts.most_common(3))
+        weekly_brief = {
+            "theme_title": f"{week_label} 科技与思考精选",
+            "intro": (
+                f"本期汇总 {date_range} 共 {daily_files_used} 天归档、"
+                f"累计收录 {len(all_items)} 篇文章，精选出 {len(selected)} 篇高价值书签。"
+            ),
+            "trends": [
+                f"本周主要分布在：{top_cats}" if top_cats else "本周暂无足够分布数据。",
+                f"共标记 {len([x for x in selected if str(x.get('id')) in highlighted_ids])} 篇每日必读亮点。",
+            ],
+            "top_picks": [
+                {
+                    "id": str(it["id"]),
+                    "reason": f"来自 {it.get('source') or '精选源'} 的热门内容",
+                }
+                for it in selected[:3]
+            ],
+            "model": "rule-based",
+        }
+
+    digest_payload: dict[str, Any] = {
+        "week": week_label,
+        "date_range": date_range,
+        "start_date": start_date.isoformat(),
+        "end_date": end_date.isoformat(),
+        "generated_at": now_local.isoformat(),
+        "days_covered": daily_files_used,
+        "source_total_count": len(all_items),
+        "total_count": len(selected),
+        "categories": ordered_cats,
+        "highlight_ids": sorted(highlighted_ids & selected_ids),
+        "weekly_brief": weekly_brief,
+        "items": selected,
+    }
+
+    if dry_run:
+        print(
+            f"[DRY-RUN] 周刊 {week_label} ({date_range}): 覆盖 {daily_files_used} 天，"
+            f"去重池 {len(all_items)} 篇，精选 {len(selected)} 篇，主题: {weekly_brief['theme_title']}"
+        )
+        return digest_payload
+
+    weekly_dir.mkdir(parents=True, exist_ok=True)
+    out_path = weekly_dir / f"{week_label}.json"
+    out_path.write_text(
+        json.dumps(digest_payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    pruned = prune_old_weeklies(weekly_dir, int(site.get("weekly_retention_weeks", 12)))
+    result_file.write_text(
+        json.dumps(digest_payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        f"[{week_label}] 周刊生成完成 ({date_range}): 精选 {len(selected)} 篇 "
+        f"(原始池 {len(all_items)} 篇 / 覆盖 {daily_files_used} 天) -> {out_path}"
+    )
+    if pruned:
+        print(f"  [清理过期周刊] {', '.join(pruned)}")
+    return digest_payload
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="生成每周 RSS 精选周刊 JSON")
+    parser.add_argument("--days", type=int, default=7, help="汇总最近天数（默认 7）")
+    parser.add_argument("--end-date", type=str, default=None, help="截止日期 YYYY-MM-DD")
+    parser.add_argument("--dry-run", action="store_true", help="仅预览汇总结果，不写文件")
+    args = parser.parse_args()
+
+    build_weekly_digest(days=args.days, end_date_str=args.end_date, dry_run=args.dry_run)
+
+
+if __name__ == "__main__":
+    main()

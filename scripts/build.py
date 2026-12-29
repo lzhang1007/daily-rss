@@ -1,4 +1,4 @@
-"""Build the mobile-first static RSS digest site into dist/."""
+"""Build the Tech Dispatch mobile-first static RSS site (daily + weekly) into dist/."""
 
 from __future__ import annotations
 
@@ -18,14 +18,19 @@ from scripts.config import (
     FEEDS_FILE,
     STATIC_DIR,
     TEMPLATES_DIR,
+    WEEKLY_DIR,
+    compute_issue_number,
     get_timezone,
     load_config,
 )
+from scripts.cover import generate_cover
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
+WEEK_FILE_RE = re.compile(r"^(\d{4})-W(\d{2})\.json$")
 
 
 def _load_all_days(data_dir: Path, cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    site = cfg["site"]
     days: list[dict[str, Any]] = []
     if data_dir.exists():
         for file_path in sorted(data_dir.glob("*.json"), reverse=True):
@@ -36,22 +41,43 @@ def _load_all_days(data_dir: Path, cfg: dict[str, Any]) -> list[dict[str, Any]]:
             except (OSError, json.JSONDecodeError):
                 continue
             if isinstance(payload, dict) and payload.get("date"):
+                if not payload.get("issue_number"):
+                    payload["issue_number"] = compute_issue_number(str(payload["date"]), site)
                 days.append(payload)
 
     if not days:
         local_tz = get_timezone(cfg)
         now_local = datetime.now(timezone.utc).astimezone(local_tz)
+        date_str = now_local.date().isoformat()
         days.append(
             {
-                "date": now_local.date().isoformat(),
+                "date": date_str,
+                "issue_number": compute_issue_number(date_str, site),
                 "generated_at": now_local.isoformat(),
                 "total_count": 0,
+                "filtered_count": 0,
                 "categories": [c["name"] for c in cfg["categories"]],
                 "failed_feeds": [],
                 "items": [],
             }
         )
     return days
+
+
+def _load_all_weeklies(weekly_dir: Path) -> list[dict[str, Any]]:
+    weeklies: list[dict[str, Any]] = []
+    if not weekly_dir.exists():
+        return weeklies
+    files = [p for p in weekly_dir.glob("*.json") if WEEK_FILE_RE.match(p.name)]
+    files.sort(key=lambda p: p.stem, reverse=True)
+    for file_path in files:
+        try:
+            payload = json.loads(file_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(payload, dict) and payload.get("week"):
+            weeklies.append(payload)
+    return weeklies
 
 
 def _format_generated_at(iso_str: str, local_tz: Any) -> str:
@@ -64,12 +90,15 @@ def _format_generated_at(iso_str: str, local_tz: Any) -> str:
         return iso_str
 
 
-def _build_category_tabs(day: dict[str, Any], cfg_categories: list[str]) -> list[dict[str, Any]]:
-    items = day.get("items") or []
+def _build_category_tabs(
+    items: list[dict[str, Any]],
+    day_categories: list[str],
+    cfg_categories: list[str],
+) -> list[dict[str, Any]]:
     counts = Counter(str(it.get("category") or "未分类") for it in items)
 
     ordered_names: list[str] = []
-    for name in list(day.get("categories") or []) + cfg_categories:
+    for name in list(day_categories or []) + cfg_categories:
         if name and name not in ordered_names:
             ordered_names.append(name)
     for name in counts:
@@ -86,34 +115,56 @@ def _build_category_tabs(day: dict[str, Any], cfg_categories: list[str]) -> list
 def build_site(
     config_path: Path = FEEDS_FILE,
     data_dir: Path = DATA_DIR,
+    weekly_dir: Path | None = None,
     dist_dir: Path = DIST_DIR,
     templates_dir: Path = TEMPLATES_DIR,
     static_dir: Path = STATIC_DIR,
 ) -> dict[str, Any]:
-    """Generate dist/index.html, dist/archive/<date>.html, dist/archive.json, and assets."""
+    """Generate dist/ daily pages, weekly pages, archive JSONs, and Tech Dispatch assets."""
     cfg = load_config(config_path)
     site = cfg["site"]
     local_tz = get_timezone(cfg)
     cfg_categories = [c["name"] for c in cfg["categories"]]
+    resolved_weekly_dir = weekly_dir if weekly_dir is not None else (data_dir / "weekly")
 
     days = _load_all_days(data_dir, cfg)
-    latest_date = str(days[0]["date"])
+    weeklies = _load_all_weeklies(resolved_weekly_dir)
+    latest_day = days[0]
+    latest_date = str(latest_day["date"])
+    latest_issue = int(latest_day.get("issue_number") or compute_issue_number(latest_date, site))
 
     if dist_dir.exists():
         shutil.rmtree(dist_dir)
     assets_dir = dist_dir / "assets"
     archive_dir = dist_dir / "archive"
+    weekly_out_dir = dist_dir / "weekly"
     assets_dir.mkdir(parents=True, exist_ok=True)
     archive_dir.mkdir(parents=True, exist_ok=True)
+    weekly_out_dir.mkdir(parents=True, exist_ok=True)
 
     for filename in ("style.css", "app.js"):
         src = static_dir / filename
         if src.exists():
             shutil.copy2(src, assets_dir / filename)
 
+    # Generate fresh og-cover.png for social/WeChat link previews
+    try:
+        generate_cover(
+            assets_dir / "og-cover.png",
+            title=str(site.get("title") or "老张的每日书签"),
+            subtitle=str(site.get("subtitle") or "TECH DISPATCH · 科技 / AI / 独立思考"),
+            badge_text=f"ISSUE #{latest_issue:03d} // {latest_date}",
+            stats_text=f"[ {len(latest_day.get('items') or [])} ARTICLES ]  ·  news.lzhang.tech",
+        )
+    except Exception:
+        fallback = static_dir / "wechat-cover.png"
+        if fallback.exists():
+            shutil.copy2(fallback, assets_dir / "og-cover.png")
+
     archive_index = [
         {
             "date": str(d["date"]),
+            "issue_number": int(d.get("issue_number") or compute_issue_number(str(d["date"]), site)),
             "total_count": int(d.get("total_count", len(d.get("items") or []))),
             "url": f"archive/{d['date']}.html",
         }
@@ -124,50 +175,148 @@ def build_site(
         encoding="utf-8",
     )
 
+    weekly_index = [
+        {
+            "week": str(w["week"]),
+            "date_range": str(w.get("date_range") or ""),
+            "theme_title": str((w.get("weekly_brief") or {}).get("theme_title") or ""),
+            "total_count": int(w.get("total_count", len(w.get("items") or []))),
+            "url": f"weekly/{w['week']}.html",
+        }
+        for w in weeklies
+    ]
+    (dist_dir / "weekly.json").write_text(
+        json.dumps(weekly_index, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
     env = Environment(
         loader=FileSystemLoader(str(templates_dir)),
         autoescape=select_autoescape(["html", "xml"]),
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    template = env.get_template("day.html")
+    day_template = env.get_template("day.html")
+    weekly_template = env.get_template("weekly.html")
+
+    def prepare_items(raw_items: list[dict[str, Any]], highlight_ids: set[str]) -> list[dict[str, Any]]:
+        prepared = []
+        for it in raw_items:
+            iid = str(it.get("id") or "")
+            raw_title = str(it.get("title") or "")
+            title_zh = str(it.get("title_zh") or "")
+            raw_summary = str(it.get("summary") or "")
+            summary_zh = str(it.get("summary_zh") or "")
+            search_blob = " ".join(
+                (raw_title, title_zh, str(it.get("source") or ""), str(it.get("category") or ""), raw_summary, summary_zh)
+            ).lower()
+            prepared.append(
+                {
+                    **it,
+                    "display_title": title_zh or raw_title,
+                    "original_title": raw_title if (title_zh and title_zh != raw_title) else "",
+                    "display_summary": summary_zh or raw_summary,
+                    "is_highlight": iid in highlight_ids,
+                    "search_blob": search_blob,
+                }
+            )
+        return prepared
 
     def render_day(day: dict[str, Any], *, is_index: bool) -> str:
-        items = day.get("items") or []
-        prepared_items = []
-        for it in items:
-            search_blob = " ".join(
-                str(it.get(k) or "") for k in ("title", "source", "category", "summary")
-            ).lower()
-            prepared_items.append({**it, "search_blob": search_blob})
+        ai_brief = day.get("ai_brief") or {}
+        highlight_ids = {str(x) for x in (ai_brief.get("highlight_ids") or [])}
+        prepared_items = prepare_items(day.get("items") or [], highlight_ids)
+        issue_number = int(day.get("issue_number") or compute_issue_number(str(day["date"]), site))
 
-        return template.render(
+        return day_template.render(
             site=site,
             day=day,
+            issue_number=issue_number,
+            ai_brief=ai_brief,
+            has_highlights=any(it["is_highlight"] for it in prepared_items),
+            filtered_count=int(day.get("filtered_count", 0)),
             items=prepared_items,
             total_count=len(prepared_items),
-            category_tabs=_build_category_tabs(day, cfg_categories),
+            category_tabs=_build_category_tabs(
+                prepared_items, list(day.get("categories") or []), cfg_categories
+            ),
             failed_feeds=day.get("failed_feeds") or [],
             generated_display=_format_generated_at(str(day.get("generated_at") or ""), local_tz),
             archive_index=archive_index,
+            has_weekly=bool(weeklies),
+            active_nav="daily",
             current_date=str(day["date"]),
             is_latest=(str(day["date"]) == latest_date),
             asset_prefix="assets" if is_index else "../assets",
             root_prefix="" if is_index else "../",
         )
 
-    # Latest day as index.html
-    (dist_dir / "index.html").write_text(render_day(days[0], is_index=True), encoding="utf-8")
-
-    # Every archived day under archive/YYYY-MM-DD.html
+    (dist_dir / "index.html").write_text(render_day(latest_day, is_index=True), encoding="utf-8")
     for day in days:
-        out_path = archive_dir / f"{day['date']}.html"
-        out_path.write_text(render_day(day, is_index=False), encoding="utf-8")
+        (archive_dir / f"{day['date']}.html").write_text(
+            render_day(day, is_index=False), encoding="utf-8"
+        )
+
+    def render_weekly(weekly: dict[str, Any] | None) -> str:
+        if weekly is None:
+            return weekly_template.render(
+                site=site,
+                weekly=None,
+                weekly_brief={},
+                pick_reasons={},
+                items=[],
+                total_count=0,
+                category_tabs=[],
+                generated_display="",
+                weekly_index=weekly_index,
+                current_week="",
+                has_weekly=False,
+                active_nav="weekly",
+                asset_prefix="../assets",
+                root_prefix="../",
+            )
+        brief = weekly.get("weekly_brief") or {}
+        top_picks = list(brief.get("top_picks") or [])
+        pick_reasons = {
+            str(p.get("id") or ""): str(p.get("reason") or "")
+            for p in top_picks
+            if isinstance(p, dict)
+        }
+        highlight_ids = {str(x) for x in (weekly.get("highlight_ids") or [])} | set(pick_reasons.keys())
+        prepared_items = prepare_items(weekly.get("items") or [], highlight_ids)
+        return weekly_template.render(
+            site=site,
+            weekly=weekly,
+            weekly_brief=brief,
+            pick_reasons=pick_reasons,
+            items=prepared_items,
+            total_count=len(prepared_items),
+            category_tabs=_build_category_tabs(
+                prepared_items, list(weekly.get("categories") or []), cfg_categories
+            ),
+            generated_display=_format_generated_at(str(weekly.get("generated_at") or ""), local_tz),
+            weekly_index=weekly_index,
+            current_week=str(weekly["week"]),
+            has_weekly=True,
+            active_nav="weekly",
+            asset_prefix="../assets",
+            root_prefix="../",
+        )
+
+    if weeklies:
+        (weekly_out_dir / "index.html").write_text(render_weekly(weeklies[0]), encoding="utf-8")
+        for wk in weeklies:
+            (weekly_out_dir / f"{wk['week']}.html").write_text(
+                render_weekly(wk), encoding="utf-8"
+            )
+    else:
+        (weekly_out_dir / "index.html").write_text(render_weekly(None), encoding="utf-8")
 
     return {
         "latest_date": latest_date,
         "days_built": len(days),
-        "latest_count": len(days[0].get("items") or []),
+        "weeklies_built": len(weeklies),
+        "latest_count": len(latest_day.get("items") or []),
     }
 
 
@@ -175,7 +324,8 @@ def main() -> None:
     stats = build_site()
     print(
         f"静态站点构建完成: 最新日期 {stats['latest_date']} "
-        f"({stats['latest_count']} 篇)，共生成 {stats['days_built']} 天归档页 -> {DIST_DIR}"
+        f"({stats['latest_count']} 篇)，日报 {stats['days_built']} 天，"
+        f"周刊 {stats['weeklies_built']} 期 -> {DIST_DIR}"
     )
 
 

@@ -1,13 +1,17 @@
 {% extends "base.html" %}
-{% block title %}{{ current_date }} · {{ site.title }}{% endblock %}
+{% block title %}#{{ "%03d"|format(issue_number) }} · {{ current_date }} · {{ site.title }}{% endblock %}
+{% block og_title %}{{ site.title }} #{{ "%03d"|format(issue_number) }}｜{{ current_date }}{% endblock %}
 
 {% block content %}
-<header class="site-header">
-  <div class="header-top">
-    <div class="brand">
-      <a href="{{ root_prefix }}index.html" class="brand-title">{{ site.title }}</a>
-      <p class="brand-subtitle">{{ site.subtitle }}</p>
+<header class="dispatch-header">
+  <div class="terminal-bar">
+    <div class="terminal-dots" aria-hidden="true">
+      <span class="dot dot-emerald"></span>
+      <span class="dot dot-amber"></span>
+      <span class="dot dot-cyan"></span>
+      <span class="status-tag">LIVE</span>
     </div>
+    <span class="mono-badge">ISSUE #{{ "%03d"|format(issue_number) }} // {{ current_date }}</span>
     <button
       type="button"
       id="theme-toggle"
@@ -20,11 +24,30 @@
     </button>
   </div>
 
-  <div class="header-meta">
-    <div class="date-info">
-      <span class="date-pill">{{ current_date }}</span>
-      {% if is_latest %}<span class="latest-badge">最新</span>{% endif %}
-      <span class="count-text" id="total-count-label">共 {{ total_count }} 篇</span>
+  <div class="hero-body">
+    <p class="terminal-prompt">&gt; ./dispatch --daily --denoised</p>
+    <a href="{{ root_prefix }}index.html" class="brand-title">{{ site.title }}</a>
+    <p class="brand-subtitle">{{ site.subtitle }}</p>
+
+    <div class="telemetry-row">
+      <span class="tel-pill">{{ total_count }} ARTICLES</span>
+      {% if filtered_count > 0 %}
+      <span class="tel-pill tel-emerald">NOISE -{{ filtered_count }}</span>
+      {% endif %}
+      {% if is_latest %}
+      <span class="tel-pill tel-latest">LATEST</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <nav class="nav-row" aria-label="视图切换">
+    <div class="nav-tabs">
+      <a href="{{ root_prefix }}index.html" class="nav-tab {% if active_nav == 'daily' %}is-active{% endif %}">
+        今日书签
+      </a>
+      <a href="{{ root_prefix }}weekly/index.html" class="nav-tab {% if active_nav == 'weekly' %}is-active{% endif %}">
+        每周精选
+      </a>
     </div>
 
     {% if archive_index|length > 1 %}
@@ -36,14 +59,30 @@
           value="{{ root_prefix }}{{ entry.url }}"
           {% if entry.date == current_date %}selected{% endif %}
         >
-          {{ entry.date }}（{{ entry.total_count }}）
+          #{{ "%03d"|format(entry.issue_number) }} · {{ entry.date }}（{{ entry.total_count }}）
         </option>
         {% endfor %}
       </select>
     </label>
     {% endif %}
-  </div>
+  </nav>
 </header>
+
+{% if ai_brief and ai_brief.tldr %}
+<section class="tldr-panel" aria-label="今日核心信号">
+  <div class="tldr-head">
+    <span>&gt; TL;DR // 今日核心信号</span>
+    {% if ai_brief.model %}
+    <span class="tldr-model">{{ ai_brief.model }}</span>
+    {% endif %}
+  </div>
+  <ol class="tldr-list">
+    {% for line in ai_brief.tldr %}
+    <li><span class="tldr-idx">{{ "%02d"|format(loop.index) }}.</span><span>{{ line }}</span></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
 
 <section class="toolbar" aria-label="筛选与搜索">
   <div class="category-scroll" role="group" aria-label="按分类筛选">
@@ -53,7 +92,7 @@
       data-category-filter=""
       aria-pressed="true"
     >
-      全部 <span class="pill-count">{{ total_count }}</span>
+      // ALL <span class="pill-count">{{ "%02d"|format(total_count) }}</span>
     </button>
     {% for tab in category_tabs %}
     <button
@@ -62,7 +101,7 @@
       data-category-filter="{{ tab.name }}"
       aria-pressed="false"
     >
-      {{ tab.name }} <span class="pill-count">{{ tab.count }}</span>
+      // {{ "%02d"|format(loop.index) }} · {{ tab.name }} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
     </button>
     {% endfor %}
   </div>
@@ -72,11 +111,21 @@
       <input
         type="search"
         id="search-input"
-        placeholder="搜索标题、来源或摘要…"
+        placeholder="$ grep 标题 / 译文 / 来源 / 摘要…"
         autocomplete="off"
         aria-label="搜索文章"
       >
     </div>
+    {% if has_highlights %}
+    <button
+      type="button"
+      id="highlight-only-toggle"
+      class="chip-btn chip-amber"
+      aria-pressed="false"
+    >
+      ★ 必读
+    </button>
+    {% endif %}
     <button
       type="button"
       id="hide-read-toggle"
@@ -88,8 +137,8 @@
   </div>
 
   <div class="status-line">
-    <span id="visible-count">显示 {{ total_count }} 篇</span>
-    <span id="unread-count">未读 {{ total_count }} 篇</span>
+    <span id="visible-count">SHOW {{ total_count }}</span>
+    <span id="unread-count">UNREAD {{ total_count }}</span>
   </div>
 </section>
 
@@ -97,17 +146,20 @@
   {% if items %}
     {% for item in items %}
     <article
-      class="card"
+      class="card{% if item.is_highlight %} is-highlight{% endif %}"
       data-id="{{ item.id }}"
       data-category="{{ item.category }}"
+      data-highlight="{{ '1' if item.is_highlight else '0' }}"
       data-search="{{ item.search_blob }}"
     >
       <div class="card-meta">
+        <span class="card-idx">{{ "%02d"|format(loop.index) }}</span>
+        {% if item.is_highlight %}
+        <span class="highlight-badge">★ 今日必读</span>
+        {% endif %}
         <span class="source-badge">{{ item.source }}</span>
-        <span class="meta-dot" aria-hidden="true">·</span>
         <span class="category-label">{{ item.category }}</span>
         {% if item.published_display %}
-        <span class="meta-dot" aria-hidden="true">·</span>
         <time datetime="{{ item.published_at }}">{{ item.published_display }}</time>
         {% endif %}
       </div>
@@ -119,20 +171,27 @@
           target="_blank"
           rel="noopener noreferrer"
           class="card-title"
-        >{{ item.title }}</a>
+        >{{ item.display_title }}</a>
         {% else %}
-        <span class="card-title">{{ item.title }}</span>
+        <span class="card-title">{{ item.display_title }}</span>
         {% endif %}
       </h2>
 
-      {% if item.summary %}
+      {% if item.original_title %}
+      <p class="card-en-title">EN: {{ item.original_title }}</p>
+      {% endif %}
+
+      {% if item.display_summary %}
       <details class="card-summary">
-        <summary>查看摘要</summary>
-        <p>{{ item.summary }}</p>
+        <summary>展开摘要</summary>
+        <p>{{ item.display_summary }}</p>
       </details>
       {% endif %}
 
       <div class="card-actions">
+        {% if item.link %}
+        <span class="card-open-hint">$ open</span>
+        {% endif %}
         <button
           type="button"
           class="read-btn"
@@ -146,25 +205,26 @@
     {% endfor %}
   {% else %}
     <div class="empty-state" id="initial-empty">
-      <p class="empty-title">这一天暂无新文章</p>
-      <p class="empty-desc">可以切换右上角历史日期，或等待下次定时抓取更新。</p>
+      <p class="empty-title">// NO SIGNALS TODAY</p>
+      <p class="empty-desc">这一天暂无新文章，可切换历史期数或等待下次定时抓取。</p>
     </div>
   {% endif %}
 
   <div class="empty-state" id="filter-empty" hidden>
-    <p class="empty-title">没有匹配的文章</p>
-    <p class="empty-desc">试试清空搜索词、切换分类或取消“隐藏已读”。</p>
+    <p class="empty-title">// NO MATCHING BOOKMARKS</p>
+    <p class="empty-desc">试试清空搜索词、切换分类或取消筛选条件。</p>
   </div>
 </main>
 
 <footer class="site-footer">
+  <p class="footer-mono">// END OF DISPATCH</p>
   {% if generated_display %}
-  <p>更新于 {{ generated_display }}（{{ site.timezone }}）</p>
+  <p>同步于 {{ generated_display }}（{{ site.timezone }}）</p>
   {% endif %}
 
   {% if failed_feeds %}
   <details class="failed-feeds">
-    <summary>本次有 {{ failed_feeds|length }} 个订阅源抓取失败</summary>
+    <summary>本次有 {{ failed_feeds|length }} 个订阅源暂时未响应</summary>
     <ul>
       {% for f in failed_feeds %}
       <li><strong>{{ f.name }}</strong>：{{ f.error }}</li>
@@ -173,14 +233,14 @@
   </details>
   {% endif %}
 
-  {% if site.repo_url %}
   <p class="footer-links">
+    {% if site.repo_url %}
     <a href="{{ site.repo_url }}" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
     <span aria-hidden="true">·</span>
-    <span>已读记录仅保存于本机浏览器</span>
+    {% endif %}
+    <a href="{{ root_prefix }}weekly/index.html">每周精选</a>
+    <span aria-hidden="true">·</span>
+    <span>已读仅存于本机浏览器</span>
   </p>
-  {% else %}
-  <p class="footer-links">已读记录仅保存于本机浏览器</p>
-  {% endif %}
 </footer>
 {% endblock %}

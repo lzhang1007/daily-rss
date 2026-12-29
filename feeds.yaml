@@ -1,16 +1,32 @@
 site:
-  title: 每日 RSS 日报
-  subtitle: 自动抓取 · 移动端阅读
+  title: 老张的每日书签
+  subtitle: TECH DISPATCH · 科技 / AI / 独立思考
   timezone: Asia/Shanghai
   retention_days: 30
   lookback_hours: 24
   default_max_items: 10
   notify_max_per_category: 3
   notify_max_total: 12
-  wechat_author: 每日RSS
+  wechat_author: 老张
   wechat_max_per_category: 6
   wechat_max_total: 30
+  issue_start_date: "2026-12-29"
+  wechat_footer_cta: "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8 点「老张的每日书签」继续为你降噪。"
+  weekly_retention_weeks: 12
+  weekly_max_items: 20
   repo_url: https://github.com/lzhang1007/daily-rss
+
+# 全局关键词过滤（大小写不敏感，匹配标题 + 摘要）
+# 可在单个分类或单个订阅源下同样配置 include_keywords / exclude_keywords
+filters:
+  exclude_keywords:
+    - 广告
+    - 推广
+    - 抽奖
+    - 赞助
+    - 买一送一
+    - 招聘启事
+  include_keywords: []
 
 categories:
   - name: 科技与开发

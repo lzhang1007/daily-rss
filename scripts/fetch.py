@@ -1,4 +1,4 @@
-"""Fetch categorized RSS/Atom feeds, deduplicate, archive JSON, and prune old files."""
+"""Fetch categorized RSS/Atom feeds, filter keywords, deduplicate, archive JSON, and prune."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from scripts.config import (
     DATA_DIR,
     FEEDS_FILE,
     RUN_RESULT_FILE,
+    compute_issue_number,
     get_timezone,
     load_config,
 )
@@ -123,6 +124,23 @@ def make_item_id(feed_url: str, title: str, link: str) -> str:
     return hashlib.sha256(seed.encode("utf-8")).hexdigest()[:16]
 
 
+def matches_filters(
+    title: str,
+    summary: str,
+    include_keywords: list[str] | None = None,
+    exclude_keywords: list[str] | None = None,
+) -> bool:
+    """Return True if an entry passes case-insensitive include/exclude keyword filters."""
+    haystack = f"{title} {summary}".lower()
+    if exclude_keywords:
+        for kw in exclude_keywords:
+            if kw and kw.lower() in haystack:
+                return False
+    if include_keywords:
+        return any(kw and kw.lower() in haystack for kw in include_keywords)
+    return True
+
+
 def parse_entry_timestamp(entry: Any) -> datetime | None:
     """Extract entry timestamp as UTC datetime from feedparser struct_time fields."""
     for field in ("published_parsed", "updated_parsed", "created_parsed"):
@@ -150,13 +168,14 @@ def extract_entry_summary(entry: Any) -> str:
 
 def load_existing_archives(
     data_dir: Path, target_date: str
-) -> tuple[set[str], list[dict[str, Any]]]:
-    """Load prior-day item IDs for cross-day dedup and existing items for target_date."""
+) -> tuple[set[str], list[dict[str, Any]], dict[str, Any] | None]:
+    """Load prior-day item IDs, existing items for target_date, and existing ai_brief."""
     seen_prior_ids: set[str] = set()
     today_items: list[dict[str, Any]] = []
+    today_ai_brief: dict[str, Any] | None = None
 
     if not data_dir.exists():
-        return seen_prior_ids, today_items
+        return seen_prior_ids, today_items, today_ai_brief
 
     for file_path in sorted(data_dir.glob("*.json")):
         match = DATE_FILE_RE.match(file_path.name)
@@ -172,12 +191,14 @@ def load_existing_archives(
             continue
         if file_date == target_date:
             today_items = [item for item in items if isinstance(item, dict) and item.get("id")]
+            if isinstance(payload.get("ai_brief"), dict):
+                today_ai_brief = payload["ai_brief"]
         else:
             for item in items:
                 if isinstance(item, dict) and item.get("id"):
                     seen_prior_ids.add(str(item["id"]))
 
-    return seen_prior_ids, today_items
+    return seen_prior_ids, today_items, today_ai_brief
 
 
 def prune_old_archives(data_dir: Path, target_date: date, retention_days: int) -> list[str]:
@@ -208,9 +229,11 @@ def fetch_single_feed(
     cutoff_utc: datetime,
     local_tz: Any,
     known_ids: set[str],
+    include_keywords: list[str] | None = None,
+    exclude_keywords: list[str] | None = None,
     timeout: int = 15,
-) -> tuple[list[dict[str, Any]], dict[str, str] | None]:
-    """Fetch and parse a single RSS/Atom feed."""
+) -> tuple[list[dict[str, Any]], int, dict[str, str] | None]:
+    """Fetch, parse, and filter a single RSS/Atom feed."""
     feed_name = feed["name"]
     feed_url = feed["url"]
     max_items = int(feed["max_items"])
@@ -224,13 +247,14 @@ def fetch_single_feed(
         resp.raise_for_status()
         parsed = feedparser.parse(resp.content)
     except Exception as exc:
-        return [], {"name": feed_name, "url": feed_url, "error": str(exc)[:200]}
+        return [], 0, {"name": feed_name, "url": feed_url, "error": str(exc)[:200]}
 
     entries = list(parsed.get("entries") or [])
     if not entries and parsed.get("bozo"):
         bozo_err = str(parsed.get("bozo_exception") or "RSS 解析失败")
-        return [], {"name": feed_name, "url": feed_url, "error": bozo_err[:200]}
+        return [], 0, {"name": feed_name, "url": feed_url, "error": bozo_err[:200]}
 
+    filtered_count = 0
     candidates: list[tuple[datetime, dict[str, Any]]] = []
     for entry in entries:
         title = WHITESPACE_RE.sub(" ", html.unescape(str(entry.get("title") or ""))).strip()
@@ -243,17 +267,19 @@ def fetch_single_feed(
         if published_utc is not None:
             if published_utc < cutoff_utc:
                 continue
-            # Clamp slightly future timestamps to now_utc
             if published_utc > now_utc + timedelta(minutes=5):
                 published_utc = now_utc
         else:
-            # Entries lacking timestamp are accepted only when unseen
             if item_id in known_ids:
                 continue
             published_utc = now_utc
 
-        local_dt = published_utc.astimezone(local_tz)
         summary = extract_entry_summary(entry)
+        if not matches_filters(title, summary, include_keywords, exclude_keywords):
+            filtered_count += 1
+            continue
+
+        local_dt = published_utc.astimezone(local_tz)
         item = {
             "id": item_id,
             "title": title,
@@ -267,7 +293,7 @@ def fetch_single_feed(
         candidates.append((published_utc, item))
 
     candidates.sort(key=lambda pair: pair[0], reverse=True)
-    return [item for _, item in candidates[:max_items]], None
+    return [item for _, item in candidates[:max_items]], filtered_count, None
 
 
 def run_fetch(
@@ -278,9 +304,10 @@ def run_fetch(
     target_date_str: str | None = None,
     now_utc: datetime | None = None,
 ) -> dict[str, Any]:
-    """Execute full RSS fetch, deduplication, merge, archive write, and pruning."""
+    """Execute full RSS fetch, keyword filter, deduplication, merge, archive write, and pruning."""
     cfg = load_config(config_path)
     site = cfg["site"]
+    global_filters = cfg.get("filters") or {"include_keywords": [], "exclude_keywords": []}
     local_tz = get_timezone(cfg)
 
     now = now_utc or datetime.now(timezone.utc)
@@ -289,25 +316,41 @@ def run_fetch(
     else:
         target_date = now.astimezone(local_tz).date()
     date_str = target_date.isoformat()
+    issue_number = compute_issue_number(date_str, site)
 
     effective_lookback = lookback_hours if lookback_hours is not None else int(site["lookback_hours"])
     cutoff_utc = now - timedelta(hours=effective_lookback)
 
     data_dir.mkdir(parents=True, exist_ok=True)
-    seen_prior_ids, existing_today_items = load_existing_archives(data_dir, date_str)
+    seen_prior_ids, existing_today_items, existing_ai_brief = load_existing_archives(
+        data_dir, date_str
+    )
     existing_today_ids = {str(item["id"]) for item in existing_today_items}
     known_ids = seen_prior_ids | existing_today_ids
 
-    tasks: list[tuple[str, dict[str, Any]]] = []
+    tasks: list[tuple[str, dict[str, Any], list[str], list[str]]] = []
     category_order: list[str] = []
     for cat in cfg["categories"]:
         cat_name = cat["name"]
         category_order.append(cat_name)
+        cat_inc = cat.get("include_keywords") or []
+        cat_exc = cat.get("exclude_keywords") or []
         for feed in cat["feeds"]:
-            tasks.append((cat_name, feed))
+            feed_inc = feed.get("include_keywords") or []
+            feed_exc = feed.get("exclude_keywords") or []
+            # Feed include overrides category include overrides global include
+            eff_inc = feed_inc or cat_inc or list(global_filters.get("include_keywords") or [])
+            # Exclude lists are combined (union)
+            eff_exc = list(
+                dict.fromkeys(
+                    list(global_filters.get("exclude_keywords") or []) + cat_exc + feed_exc
+                )
+            )
+            tasks.append((cat_name, feed, eff_inc, eff_exc))
 
     fetched_items: list[dict[str, Any]] = []
     failed_feeds: list[dict[str, str]] = []
+    total_filtered = 0
 
     if tasks:
         max_workers = min(8, len(tasks))
@@ -321,11 +364,14 @@ def run_fetch(
                     cutoff_utc,
                     local_tz,
                     known_ids,
+                    eff_inc,
+                    eff_exc,
                 ): (cat_name, feed)
-                for cat_name, feed in tasks
+                for cat_name, feed, eff_inc, eff_exc in tasks
             }
             for future in as_completed(futures):
-                items, err = future.result()
+                items, filtered_n, err = future.result()
+                total_filtered += filtered_n
                 if err:
                     failed_feeds.append(err)
                 if items:
@@ -347,14 +393,18 @@ def run_fetch(
     failed_feeds.sort(key=lambda f: f["name"])
 
     generated_at = now.astimezone(local_tz).isoformat()
-    archive_payload = {
+    archive_payload: dict[str, Any] = {
         "date": date_str,
+        "issue_number": issue_number,
         "generated_at": generated_at,
         "total_count": len(merged_items),
+        "filtered_count": total_filtered,
         "categories": category_order,
         "failed_feeds": failed_feeds,
         "items": merged_items,
     }
+    if existing_ai_brief:
+        archive_payload["ai_brief"] = existing_ai_brief
 
     archive_path = data_dir / f"{date_str}.json"
     archive_path.write_text(
@@ -364,15 +414,20 @@ def run_fetch(
 
     pruned_files = prune_old_archives(data_dir, target_date, int(site["retention_days"]))
 
-    run_result = {
+    run_result: dict[str, Any] = {
         "date": date_str,
+        "issue_number": issue_number,
         "generated_at": generated_at,
         "new_count": len(new_items),
         "total_today_count": len(merged_items),
+        "filtered_count": total_filtered,
         "failed_feeds": failed_feeds,
         "pruned_files": pruned_files,
         "new_items": new_items,
     }
+    if existing_ai_brief:
+        run_result["ai_brief"] = existing_ai_brief
+
     result_file.write_text(
         json.dumps(run_result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -398,8 +453,9 @@ def main() -> None:
 
     result = run_fetch(lookback_hours=args.lookback_hours, target_date_str=args.date)
     print(
-        f"[{result['date']}] 本次新增 {result['new_count']} 篇，"
+        f"[{result['date']} · #{result['issue_number']:03d}] 本次新增 {result['new_count']} 篇，"
         f"今日共 {result['total_today_count']} 篇，"
+        f"关键词过滤 {result['filtered_count']} 篇，"
         f"失败源 {len(result['failed_feeds'])} 个"
     )
     for err in result["failed_feeds"]:

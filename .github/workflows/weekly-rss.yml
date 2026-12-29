@@ -1,0 +1,133 @@
+name: Weekly RSS Digest
+
+on:
+  schedule:
+    # 每周日 UTC 01:00（北京时间 09:00）
+    - cron: "0 1 * * 0"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "汇总最近天数（默认 7）"
+        type: string
+        required: false
+        default: "7"
+      wechat_mode:
+        description: "覆盖微信公众号发布模式（留空使用变量 WECHAT_MP_MODE 或默认 draft）"
+        type: choice
+        required: false
+        default: ""
+        options:
+          - ""
+          - draft
+          - publish
+          - sendall
+      force_notify:
+        description: "即使本周文章为空也强制执行"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  deployments: write
+
+concurrency:
+  group: daily-rss
+  cancel-in-progress: false
+
+jobs:
+  weekly-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Ensure CJK fonts for dynamic cover
+        run: |
+          if ! fc-list :lang=zh | grep -qi "noto\|wqy"; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+
+      - name: Generate weekly digest
+        env:
+          DAYS: ${{ inputs.days || '7' }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python -m scripts.weekly --days "$DAYS"
+
+      - name: Commit weekly archive data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/weekly/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(weekly): update weekly digest $(date -u +%Y-%m-%d)"
+            git push
+          else
+            echo "data/weekly/ 无变更，跳过提交"
+          fi
+
+      - name: Build static site
+        run: python -m scripts.build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME || 'daily-rss' }} --branch=main
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish weekly digest to WeChat Official Account
+        env:
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.pages.dev', vars.CLOUDFLARE_PROJECT_NAME || 'daily-rss') }}
+          WECHAT_MP_APPID: ${{ secrets.WECHAT_MP_APPID }}
+          WECHAT_MP_APPSECRET: ${{ secrets.WECHAT_MP_APPSECRET }}
+          WECHAT_MP_PROXY: ${{ secrets.WECHAT_MP_PROXY }}
+          WECHAT_MP_API_BASE: ${{ vars.WECHAT_MP_API_BASE || secrets.WECHAT_MP_API_BASE }}
+          WECHAT_MP_MODE: ${{ vars.WECHAT_MP_MODE }}
+          WECHAT_MP_DYNAMIC_COVER: ${{ vars.WECHAT_MP_DYNAMIC_COVER || 'true' }}
+          WECHAT_MP_THUMB_MEDIA_ID: ${{ vars.WECHAT_MP_THUMB_MEDIA_ID }}
+          WECHAT_MP_AUTHOR: ${{ vars.WECHAT_MP_AUTHOR }}
+          WECHAT_MP_TAG_ID: ${{ vars.WECHAT_MP_TAG_ID }}
+          FORCE_NOTIFY: ${{ inputs.force_notify }}
+          INPUT_WECHAT_MODE: ${{ inputs.wechat_mode }}
+        run: |
+          args=(--kind weekly)
+          if [ -n "$INPUT_WECHAT_MODE" ]; then
+            args+=(--mode "$INPUT_WECHAT_MODE")
+          fi
+          if [ "$FORCE_NOTIFY" = "true" ]; then
+            args+=(--force)
+          fi
+          python -m scripts.wechat_mp "${args[@]}"
+
+      - name: Notify on failure
+        if: failure()
+        env:
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSHPLUS_TOPIC: ${{ secrets.PUSHPLUS_TOPIC }}
+          WXPUSHER_APP_TOKEN: ${{ secrets.WXPUSHER_APP_TOKEN }}
+          WXPUSHER_UIDS: ${{ secrets.WXPUSHER_UIDS }}
+          WXPUSHER_TOPIC_IDS: ${{ secrets.WXPUSHER_TOPIC_IDS }}
+        run: |
+          python -m scripts.alert \
+            --workflow "Weekly RSS Digest" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --reason "周刊流水线执行失败，请点开链接查看失败步骤"

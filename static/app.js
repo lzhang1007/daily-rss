@@ -61,6 +61,7 @@
     );
     var searchInput = document.getElementById("search-input");
     var hideReadBtn = document.getElementById("hide-read-toggle");
+    var highlightOnlyBtn = document.getElementById("highlight-only-toggle");
     var visibleCountEl = document.getElementById("visible-count");
     var unreadCountEl = document.getElementById("unread-count");
     var filterEmptyEl = document.getElementById("filter-empty");
@@ -70,6 +71,7 @@
     var activeCategory = "";
     var searchQuery = "";
     var hideRead = false;
+    var highlightOnly = false;
 
     function syncCardState(card) {
       var id = card.getAttribute("data-id");
@@ -78,7 +80,7 @@
       var btn = card.querySelector("[data-read-toggle]");
       if (btn) {
         btn.setAttribute("aria-pressed", isRead ? "true" : "false");
-        btn.textContent = isRead ? "已读" : "标记已读";
+        btn.textContent = isRead ? "✓ 已读" : "标记已读";
       }
     }
 
@@ -109,6 +111,7 @@
         var id = card.getAttribute("data-id");
         var cat = card.getAttribute("data-category") || "";
         var searchBlob = card.getAttribute("data-search") || "";
+        var isHighlight = card.getAttribute("data-highlight") === "1";
         var isRead = readSet.has(id);
 
         if (!isRead) unreadTotal += 1;
@@ -116,17 +119,18 @@
         var matchCategory = !activeCategory || cat === activeCategory;
         var matchSearch = !searchQuery || searchBlob.indexOf(searchQuery) !== -1;
         var matchRead = !hideRead || !isRead;
+        var matchHighlight = !highlightOnly || isHighlight;
 
-        var show = matchCategory && matchSearch && matchRead;
+        var show = matchCategory && matchSearch && matchRead && matchHighlight;
         card.hidden = !show;
         if (show) visibleCount += 1;
       });
 
       if (visibleCountEl) {
-        visibleCountEl.textContent = "显示 " + visibleCount + " 篇";
+        visibleCountEl.textContent = "SHOW " + visibleCount;
       }
       if (unreadCountEl) {
-        unreadCountEl.textContent = "未读 " + unreadTotal + " 篇";
+        unreadCountEl.textContent = "UNREAD " + unreadTotal;
       }
       if (filterEmptyEl && cards.length > 0) {
         filterEmptyEl.hidden = visibleCount > 0;
@@ -178,6 +182,15 @@
           searchQuery = searchInput.value.trim().toLowerCase();
           applyFilters();
         }, 80);
+      });
+    }
+
+    if (highlightOnlyBtn) {
+      highlightOnlyBtn.addEventListener("click", function () {
+        highlightOnly = !highlightOnly;
+        highlightOnlyBtn.classList.toggle("is-active", highlightOnly);
+        highlightOnlyBtn.setAttribute("aria-pressed", highlightOnly ? "true" : "false");
+        applyFilters();
       });
     }
 

@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}{% if current_week %}周刊 {{ current_week }} · {% else %}每周精选 · {% endif %}{{ site.title }}{% endblock %}
+{% block og_title %}{{ site.title }} · 每周精选{% if current_week %} {{ current_week }}{% endif %}{% endblock %}
+
+{% block content %}
+<header class="dispatch-header is-weekly">
+  <div class="terminal-bar">
+    <div class="terminal-dots" aria-hidden="true">
+      <span class="dot dot-emerald"></span>
+      <span class="dot dot-amber"></span>
+      <span class="dot dot-violet"></span>
+      <span class="status-tag status-violet">WEEKLY</span>
+    </div>
+    <span class="mono-badge badge-violet">
+      {% if weekly %}WEEKLY {{ weekly.week }} // {{ weekly.date_range }}{% else %}WEEKLY // STANDBY{% endif %}
+    </span>
+    <button
+      type="button"
+      id="theme-toggle"
+      class="icon-btn"
+      aria-label="切换深浅色模式"
+      title="切换深浅色模式"
+    >
+      <span class="theme-icon-light" aria-hidden="true">☀️</span>
+      <span class="theme-icon-dark" aria-hidden="true">🌙</span>
+    </button>
+  </div>
+
+  <div class="hero-body">
+    <p class="terminal-prompt">&gt; ./dispatch --weekly --summary</p>
+    <a href="{{ root_prefix }}index.html" class="brand-title">{{ site.title }} · 周刊</a>
+    <p class="brand-subtitle">
+      {% if weekly and weekly_brief.theme_title %}{{ weekly_brief.theme_title }}{% else %}每周日早 9 点自动汇总过去 7 天高价值书签{% endif %}
+    </p>
+    {% if weekly %}
+    <div class="telemetry-row">
+      <span class="tel-pill tel-violet">{{ total_count }} PICKS</span>
+      <span class="tel-pill">{{ weekly.days_covered }} DAYS</span>
+      <span class="tel-pill">POOL {{ weekly.source_total_count }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <nav class="nav-row" aria-label="视图切换">
+    <div class="nav-tabs">
+      <a href="{{ root_prefix }}index.html" class="nav-tab {% if active_nav == 'daily' %}is-active{% endif %}">
+        今日书签
+      </a>
+      <a href="{{ root_prefix }}weekly/index.html" class="nav-tab {% if active_nav == 'weekly' %}is-active{% endif %}">
+        每周精选
+      </a>
+    </div>
+
+    {% if weekly_index|length > 1 %}
+    <label class="archive-picker">
+      <span class="sr-only">切换历史周刊</span>
+      <select id="archive-select" aria-label="切换历史周刊">
+        {% for entry in weekly_index %}
+        <option
+          value="{{ root_prefix }}{{ entry.url }}"
+          {% if entry.week == current_week %}selected{% endif %}
+        >
+          {{ entry.week }}（{{ entry.date_range }}）
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+  </nav>
+</header>
+
+{% if weekly %}
+  {% if weekly_brief.intro or weekly_brief.trends %}
+  <section class="tldr-panel is-weekly" aria-label="本周观察">
+    <div class="tldr-head">
+      <span>&gt; WEEKLY SIGNALS // 本周观察</span>
+      {% if weekly_brief.model %}
+      <span class="tldr-model">{{ weekly_brief.model }}</span>
+      {% endif %}
+    </div>
+    {% if weekly_brief.intro %}
+    <p class="weekly-intro">{{ weekly_brief.intro }}</p>
+    {% endif %}
+    {% if weekly_brief.trends %}
+    <ol class="tldr-list">
+      {% for t in weekly_brief.trends %}
+      <li><span class="tldr-idx">{{ "%02d"|format(loop.index) }}.</span><span>{{ t }}</span></li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="toolbar" aria-label="筛选与搜索">
+    <div class="category-scroll" role="group" aria-label="按分类筛选">
+      <button
+        type="button"
+        class="pill is-active"
+        data-category-filter=""
+        aria-pressed="true"
+      >
+        // ALL <span class="pill-count">{{ "%02d"|format(total_count) }}</span>
+      </button>
+      {% for tab in category_tabs %}
+      <button
+        type="button"
+        class="pill"
+        data-category-filter="{{ tab.name }}"
+        aria-pressed="false"
+      >
+        // {{ "%02d"|format(loop.index) }} · {{ tab.name }} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <div class="toolbar-row">
+      <div class="search-wrap">
+        <input
+          type="search"
+          id="search-input"
+          placeholder="$ grep 周刊精选标题 / 来源 / 摘要…"
+          autocomplete="off"
+          aria-label="搜索周刊文章"
+        >
+      </div>
+      <button
+        type="button"
+        id="hide-read-toggle"
+        class="chip-btn"
+        aria-pressed="false"
+      >
+        隐藏已读
+      </button>
+    </div>
+    <div class="status-line">
+      <span id="visible-count">SHOW {{ total_count }}</span>
+      <span id="unread-count">UNREAD {{ total_count }}</span>
+    </div>
+  </section>
+
+  <main class="feed-list" id="feed-list">
+    {% for item in items %}
+    <article
+      class="card{% if item.is_highlight %} is-highlight{% endif %}"
+      data-id="{{ item.id }}"
+      data-category="{{ item.category }}"
+      data-highlight="{{ '1' if item.is_highlight else '0' }}"
+      data-search="{{ item.search_blob }}"
+    >
+      <div class="card-meta">
+        <span class="card-idx">{{ "%02d"|format(loop.index) }}</span>
+        {% if item.is_highlight %}
+        <span class="highlight-badge">★ 本周亮点</span>
+        {% endif %}
+        <span class="source-badge">{{ item.source }}</span>
+        <span class="category-label">{{ item.category }}</span>
+        {% if item.source_date %}
+        <time datetime="{{ item.source_date }}">{{ item.source_date }}</time>
+        {% endif %}
+      </div>
+
+      <h2 class="card-heading">
+        {% if item.link %}
+        <a
+          href="{{ item.link }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="card-title"
+        >{{ item.display_title }}</a>
+        {% else %}
+        <span class="card-title">{{ item.display_title }}</span>
+        {% endif %}
+      </h2>
+
+      {% if item.original_title %}
+      <p class="card-en-title">EN: {{ item.original_title }}</p>
+      {% endif %}
+
+      {% if pick_reasons.get(item.id) %}
+      <p class="pick-reason">💡 推荐理由：{{ pick_reasons.get(item.id) }}</p>
+      {% endif %}
+
+      {% if item.display_summary %}
+      <details class="card-summary">
+        <summary>展开摘要</summary>
+        <p>{{ item.display_summary }}</p>
+      </details>
+      {% endif %}
+
+      <div class="card-actions">
+        {% if item.link %}
+        <span class="card-open-hint">$ open</span>
+        {% endif %}
+        <button
+          type="button"
+          class="read-btn"
+          data-read-toggle="{{ item.id }}"
+          aria-pressed="false"
+        >
+          标记已读
+        </button>
+      </div>
+    </article>
+    {% endfor %}
+
+    <div class="empty-state" id="filter-empty" hidden>
+      <p class="empty-title">// NO MATCHING PICKS</p>
+      <p class="empty-desc">试试清空搜索词或切换分类。</p>
+    </div>
+  </main>
+{% else %}
+  <main class="feed-list">
+    <div class="empty-state">
+      <p class="empty-title">// WEEKLY ISSUE PENDING</p>
+      <p class="empty-desc">首期周刊将在本周日早 9 点（或手动运行 Weekly RSS Digest 工作流）自动生成。</p>
+    </div>
+  </main>
+{% endif %}
+
+<footer class="site-footer">
+  <p class="footer-mono">// END OF WEEKLY</p>
+  {% if generated_display %}
+  <p>生成于 {{ generated_display }}（{{ site.timezone }}）</p>
+  {% endif %}
+  <p class="footer-links">
+    <a href="{{ root_prefix }}index.html">返回今日书签</a>
+    {% if site.repo_url %}
+    <span aria-hidden="true">·</span>
+    <a href="{{ site.repo_url }}" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+    {% endif %}
+  </p>
+</footer>
+{% endblock %}

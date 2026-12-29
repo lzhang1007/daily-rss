@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -10,26 +11,56 @@ import yaml
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
+WEEKLY_DIR = DATA_DIR / "weekly"
 DIST_DIR = ROOT_DIR / "dist"
 TEMPLATES_DIR = ROOT_DIR / "templates"
 STATIC_DIR = ROOT_DIR / "static"
 FEEDS_FILE = ROOT_DIR / "feeds.yaml"
 RUN_RESULT_FILE = ROOT_DIR / ".tmp_run_result.json"
+WEEKLY_RESULT_FILE = ROOT_DIR / ".tmp_weekly_result.json"
 
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
-    "title": "每日 RSS 日报",
-    "subtitle": "自动抓取 · 移动端阅读",
+    "title": "老张的每日书签",
+    "subtitle": "TECH DISPATCH · 科技 / AI / 独立思考",
     "timezone": "Asia/Shanghai",
     "retention_days": 30,
     "lookback_hours": 24,
     "default_max_items": 10,
     "notify_max_per_category": 3,
     "notify_max_total": 12,
-    "wechat_author": "每日RSS",
+    "wechat_author": "老张",
     "wechat_max_per_category": 6,
     "wechat_max_total": 30,
+    "issue_start_date": "2026-12-29",
+    "wechat_footer_cta": "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8 点「老张的每日书签」继续为你降噪。",
+    "weekly_retention_weeks": 12,
+    "weekly_max_items": 20,
     "repo_url": "",
 }
+
+
+def _normalize_keywords(raw: Any) -> list[str]:
+    if not raw:
+        return []
+    if not isinstance(raw, list):
+        raise ValueError(f"关键词配置必须为列表: {raw!r}")
+    result: list[str] = []
+    for item in raw:
+        kw = str(item or "").strip().lower()
+        if kw and kw not in result:
+            result.append(kw)
+    return result
+
+
+def compute_issue_number(target_date_str: str, site_cfg: dict[str, Any]) -> int:
+    """Compute sequential issue number starting from site.issue_start_date."""
+    start_str = str(site_cfg.get("issue_start_date") or "2026-12-29").strip()
+    try:
+        start_d = date.fromisoformat(start_str)
+        target_d = date.fromisoformat(target_date_str)
+        return max(1, (target_d - start_d).days + 1)
+    except ValueError:
+        return 1
 
 
 def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
@@ -55,11 +86,21 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
         "notify_max_total",
         "wechat_max_per_category",
         "wechat_max_total",
+        "weekly_retention_weeks",
+        "weekly_max_items",
     ):
         value = int(site[key])
         if value <= 0:
             raise ValueError(f"site.{key} 必须为正整数，当前为: {value}")
         site[key] = value
+
+    filters_raw = raw.get("filters") or {}
+    if not isinstance(filters_raw, dict):
+        raise ValueError("feeds.yaml 中的 filters 必须为字典结构")
+    global_filters = {
+        "include_keywords": _normalize_keywords(filters_raw.get("include_keywords")),
+        "exclude_keywords": _normalize_keywords(filters_raw.get("exclude_keywords")),
+    }
 
     categories_raw = raw.get("categories") or []
     if not isinstance(categories_raw, list):
@@ -72,6 +113,8 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
         cat_name = str(cat.get("name") or "").strip()
         if not cat_name:
             raise ValueError("分类配置缺少 name 字段")
+        cat_include = _normalize_keywords(cat.get("include_keywords"))
+        cat_exclude = _normalize_keywords(cat.get("exclude_keywords"))
         feeds_raw = cat.get("feeds") or []
         if not isinstance(feeds_raw, list):
             raise ValueError(f"分类 {cat_name!r} 的 feeds 必须为列表")
@@ -86,10 +129,25 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
             max_items = int(feed.get("max_items") or site["default_max_items"])
             if max_items <= 0:
                 max_items = site["default_max_items"]
-            feeds.append({"name": name, "url": url, "max_items": max_items})
-        categories.append({"name": cat_name, "feeds": feeds})
+            feeds.append(
+                {
+                    "name": name,
+                    "url": url,
+                    "max_items": max_items,
+                    "include_keywords": _normalize_keywords(feed.get("include_keywords")),
+                    "exclude_keywords": _normalize_keywords(feed.get("exclude_keywords")),
+                }
+            )
+        categories.append(
+            {
+                "name": cat_name,
+                "include_keywords": cat_include,
+                "exclude_keywords": cat_exclude,
+                "feeds": feeds,
+            }
+        )
 
-    return {"site": site, "categories": categories}
+    return {"site": site, "filters": global_filters, "categories": categories}
 
 
 def get_timezone(cfg: dict[str, Any]) -> ZoneInfo:
