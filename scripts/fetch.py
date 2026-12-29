@@ -1,4 +1,4 @@
-"""Fetch categorized RSS/Atom feeds, filter keywords, deduplicate, archive JSON, and prune."""
+"""Fetch RSS/Atom feeds, GitHub Trending, and editor picks; filter, cluster, deduplicate, and archive."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import calendar
 import hashlib
 import html
 import json
+import os
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
@@ -18,6 +19,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import feedparser
 import requests
 
+from scripts import picks, trending
 from scripts.config import (
     DATA_DIR,
     FEEDS_FILE,
@@ -33,6 +35,18 @@ TRACKING_PARAMS = {"spm", "ref", "from", "feature", "fbclid", "gclid"}
 USER_AGENT = (
     "Mozilla/5.0 (compatible; daily-rss/1.0; +https://github.com/lzhang1007/daily-rss)"
 )
+
+GITHUB_REPO_RE = re.compile(r"github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", re.IGNORECASE)
+EN_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9+.-]{2,}")
+CJK_RUN_RE = re.compile(r"[\u4e00-\u9fff]{2,}")
+STOP_WORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "into", "over", "under",
+    "your", "our", "are", "was", "were", "have", "has", "had", "not", "but", "all",
+    "how", "why", "what", "when", "where", "who", "new", "now", "out", "you", "can",
+    "will", "use", "using", "used", "about", "more", "than", "just", "one", "two",
+    "http", "https", "www", "com", "org", "net", "blog", "post", "show", "ask",
+    "release", "released", "launch", "launched", "update", "updated", "guide",
+}
 
 
 class _HTMLTextExtractor(HTMLParser):
@@ -141,6 +155,107 @@ def matches_filters(
     return True
 
 
+def _extract_repo_slug(item: dict[str, Any]) -> str:
+    for field in (str(item.get("link") or ""), str(item.get("title") or "")):
+        match = GITHUB_REPO_RE.search(field)
+        if match:
+            slug = match.group(1).lower().rstrip("/.")
+            if slug.endswith(".git"):
+                slug = slug[:-4]
+            parts = slug.split("/")
+            if len(parts) == 2 and parts[0] not in ("topics", "features", "trending", "explore"):
+                return slug
+    return ""
+
+
+def _topic_tokens(item: dict[str, Any]) -> set[str]:
+    text = f"{item.get('title_zh') or ''} {item.get('title') or ''}".lower()
+    tokens: set[str] = set()
+    for tok in EN_TOKEN_RE.findall(text):
+        if tok not in STOP_WORDS:
+            tokens.add(tok)
+    for run in CJK_RUN_RE.findall(text):
+        if len(run) == 2:
+            tokens.add(run)
+        else:
+            for i in range(len(run) - 1):
+                tokens.add(run[i : i + 2])
+    return tokens
+
+
+def cluster_hot_topics(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    """Merge duplicate/same-topic coverage from DIFFERENT sources into hot-topic clusters."""
+    if len(items) < 2:
+        return items, 0
+
+    editor_items: list[dict[str, Any]] = []
+    regular: list[dict[str, Any]] = []
+    for it in items:
+        if it.get("is_editor_pick"):
+            editor_items.append(it)
+        else:
+            regular.append(it)
+
+    # Sort best primary candidates first: richer summary + newer published_at
+    regular.sort(
+        key=lambda it: (
+            len(str(it.get("summary") or "")) > 20,
+            len(str(it.get("summary") or "")),
+            str(it.get("published_at") or ""),
+        ),
+        reverse=True,
+    )
+
+    clusters: list[dict[str, Any]] = []
+    cluster_meta: list[tuple[set[str], set[str], str]] = []  # (sources, tokens, repo_slug)
+    merged_count = 0
+
+    for item in regular:
+        src = str(item.get("source") or "").strip().lower()
+        toks = _topic_tokens(item)
+        slug = _extract_repo_slug(item)
+
+        matched_idx = -1
+        for idx, (c_sources, c_tokens, c_slug) in enumerate(cluster_meta):
+            if src and src in c_sources:
+                continue
+            if slug and c_slug and slug == c_slug:
+                matched_idx = idx
+                break
+            if toks and c_tokens:
+                shared = len(toks & c_tokens)
+                union = len(toks | c_tokens)
+                if shared >= 2 and union > 0 and (shared / union) >= 0.42:
+                    matched_idx = idx
+                    break
+
+        if matched_idx >= 0:
+            primary = clusters[matched_idx]
+            related = list(primary.get("related_sources") or [])
+            related.append(
+                {
+                    "source": str(item.get("source") or ""),
+                    "title": str(item.get("title_zh") or item.get("title") or ""),
+                    "link": str(item.get("link") or ""),
+                }
+            )
+            primary["related_sources"] = related
+            primary["is_hot_topic"] = True
+            c_sources, c_tokens, c_slug = cluster_meta[matched_idx]
+            if src:
+                c_sources.add(src)
+            c_tokens |= toks
+            if not c_slug and slug:
+                cluster_meta[matched_idx] = (c_sources, c_tokens, slug)
+            merged_count += 1
+        else:
+            copy_item = dict(item)
+            clusters.append(copy_item)
+            cluster_meta.append(({src} if src else set(), set(toks), slug))
+
+    return editor_items + clusters, merged_count
+
+
 def parse_entry_timestamp(entry: Any) -> datetime | None:
     """Extract entry timestamp as UTC datetime from feedparser struct_time fields."""
     for field in ("published_parsed", "updated_parsed", "created_parsed"):
@@ -197,6 +312,9 @@ def load_existing_archives(
             for item in items:
                 if isinstance(item, dict) and item.get("id"):
                     seen_prior_ids.add(str(item["id"]))
+                    for rel in item.get("related_sources") or []:
+                        if isinstance(rel, dict) and rel.get("link"):
+                            seen_prior_ids.add(make_item_id("", rel.get("title", ""), rel["link"]))
 
     return seen_prior_ids, today_items, today_ai_brief
 
@@ -296,6 +414,18 @@ def fetch_single_feed(
     return [item for _, item in candidates[:max_items]], filtered_count, None
 
 
+def _sort_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(
+        items,
+        key=lambda it: (
+            1 if it.get("is_editor_pick") else 0,
+            1 if it.get("is_hot_topic") else 0,
+            str(it.get("published_at") or ""),
+        ),
+        reverse=True,
+    )
+
+
 def run_fetch(
     config_path: Path = FEEDS_FILE,
     data_dir: Path = DATA_DIR,
@@ -303,8 +433,9 @@ def run_fetch(
     lookback_hours: int | None = None,
     target_date_str: str | None = None,
     now_utc: datetime | None = None,
+    close_consumed_picks: bool = False,
 ) -> dict[str, Any]:
-    """Execute full RSS fetch, keyword filter, deduplication, merge, archive write, and pruning."""
+    """Execute full RSS/Trending/Picks fetch, filter, cluster, deduplicate, and archive."""
     cfg = load_config(config_path)
     site = cfg["site"]
     global_filters = cfg.get("filters") or {"include_keywords": [], "exclude_keywords": []}
@@ -330,17 +461,22 @@ def run_fetch(
 
     tasks: list[tuple[str, dict[str, Any], list[str], list[str]]] = []
     category_order: list[str] = []
+    ep_cfg = cfg.get("editor_picks") or {}
+    if ep_cfg.get("enabled", True):
+        ep_cat = str(ep_cfg.get("category") or "主理人私藏")
+        if ep_cat not in category_order:
+            category_order.append(ep_cat)
+
     for cat in cfg["categories"]:
         cat_name = cat["name"]
-        category_order.append(cat_name)
+        if cat_name not in category_order:
+            category_order.append(cat_name)
         cat_inc = cat.get("include_keywords") or []
         cat_exc = cat.get("exclude_keywords") or []
         for feed in cat["feeds"]:
             feed_inc = feed.get("include_keywords") or []
             feed_exc = feed.get("exclude_keywords") or []
-            # Feed include overrides category include overrides global include
             eff_inc = feed_inc or cat_inc or list(global_filters.get("include_keywords") or [])
-            # Exclude lists are combined (union)
             eff_exc = list(
                 dict.fromkeys(
                     list(global_filters.get("exclude_keywords") or []) + cat_exc + feed_exc
@@ -348,10 +484,17 @@ def run_fetch(
             )
             tasks.append((cat_name, feed, eff_inc, eff_exc))
 
+    gt_cfg = cfg.get("github_trending") or {}
+    if gt_cfg.get("enabled", True):
+        gt_cat = str(gt_cfg.get("category") or "开源热榜")
+        if gt_cat not in category_order:
+            category_order.append(gt_cat)
+
     fetched_items: list[dict[str, Any]] = []
     failed_feeds: list[dict[str, str]] = []
     total_filtered = 0
 
+    # 1. Fetch RSS/Atom feeds concurrently
     if tasks:
         max_workers = min(8, len(tasks))
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -377,9 +520,33 @@ def run_fetch(
                 if items:
                     fetched_items.extend(items)
 
-    # Deduplicate fetched items against prior days, existing today items, and each other
+    # 2. Fetch GitHub Trending (optional)
+    if gt_cfg.get("enabled", True):
+        gt_items, gt_err = trending.fetch_github_trending(cfg, now, local_tz)
+        if gt_err:
+            failed_feeds.append(gt_err)
+        if gt_items:
+            fetched_items.extend(gt_items)
+
+    # 3. Fetch Editor Picks from GitHub Issues (optional)
+    pick_items, consumed_issue_nums, pick_err = picks.fetch_editor_picks(cfg, now, local_tz)
+    if pick_err:
+        failed_feeds.append(pick_err)
+
+    # Deduplicate picks & fetched items against prior days and existing today items
     new_items: list[dict[str, Any]] = []
     batch_seen: set[str] = set()
+    new_pick_issue_nums: list[int] = []
+
+    for item in pick_items:
+        item_id = item["id"]
+        if item_id in existing_today_ids or item_id in batch_seen:
+            continue
+        batch_seen.add(item_id)
+        new_items.append(item)
+        if item.get("issue_number_ref"):
+            new_pick_issue_nums.append(int(item["issue_number_ref"]))
+
     for item in fetched_items:
         item_id = item["id"]
         if item_id in seen_prior_ids or item_id in existing_today_ids or item_id in batch_seen:
@@ -387,11 +554,14 @@ def run_fetch(
         batch_seen.add(item_id)
         new_items.append(item)
 
-    merged_items = existing_today_items + new_items
-    merged_items.sort(key=lambda it: str(it.get("published_at") or ""), reverse=True)
-    new_items.sort(key=lambda it: str(it.get("published_at") or ""), reverse=True)
+    # 4. Cross-source hot topic clustering
+    merged_raw = existing_today_items + new_items
+    merged_items, clustered_count = cluster_hot_topics(merged_raw)
+    merged_items = _sort_items(merged_items)
+    new_items = _sort_items(new_items)
     failed_feeds.sort(key=lambda f: f["name"])
 
+    editor_pick_count = sum(1 for it in merged_items if it.get("is_editor_pick"))
     generated_at = now.astimezone(local_tz).isoformat()
     archive_payload: dict[str, Any] = {
         "date": date_str,
@@ -399,6 +569,8 @@ def run_fetch(
         "generated_at": generated_at,
         "total_count": len(merged_items),
         "filtered_count": total_filtered,
+        "clustered_count": clustered_count,
+        "editor_pick_count": editor_pick_count,
         "categories": category_order,
         "failed_feeds": failed_feeds,
         "items": merged_items,
@@ -414,6 +586,20 @@ def run_fetch(
 
     pruned_files = prune_old_archives(data_dir, target_date, int(site["retention_days"]))
 
+    # 5. Optionally close consumed GitHub Issue picks after archive is safely written
+    closed_picks: list[int] = []
+    gh_token = (os.getenv("GITHUB_TOKEN") or "").strip()
+    if close_consumed_picks and gh_token and new_pick_issue_nums:
+        repo_slug = picks.parse_repo_slug(str(site.get("repo_url") or ""))
+        closed_picks = picks.close_consumed_picks(
+            repo_slug,
+            new_pick_issue_nums,
+            issue_number,
+            date_str,
+            gh_token,
+            site_title=str(site.get("title") or "老张的每日书签"),
+        )
+
     run_result: dict[str, Any] = {
         "date": date_str,
         "issue_number": issue_number,
@@ -421,6 +607,9 @@ def run_fetch(
         "new_count": len(new_items),
         "total_today_count": len(merged_items),
         "filtered_count": total_filtered,
+        "clustered_count": clustered_count,
+        "editor_pick_count": editor_pick_count,
+        "closed_picks": closed_picks,
         "failed_feeds": failed_feeds,
         "pruned_files": pruned_files,
         "new_items": new_items,
@@ -436,7 +625,7 @@ def run_fetch(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="抓取 RSS 并更新每日 JSON 归档")
+    parser = argparse.ArgumentParser(description="抓取 RSS/Trending/特别推荐并更新每日 JSON 归档")
     parser.add_argument(
         "--lookback-hours",
         type=int,
@@ -449,15 +638,26 @@ def main() -> None:
         default=None,
         help="指定归档日期（YYYY-MM-DD），默认为配置时区今日",
     )
+    parser.add_argument(
+        "--close-consumed-picks",
+        action="store_true",
+        help="收录主理人特别推荐 Issue 后自动留言并关闭",
+    )
     args = parser.parse_args()
 
-    result = run_fetch(lookback_hours=args.lookback_hours, target_date_str=args.date)
+    result = run_fetch(
+        lookback_hours=args.lookback_hours,
+        target_date_str=args.date,
+        close_consumed_picks=args.close_consumed_picks,
+    )
     print(
         f"[{result['date']} · #{result['issue_number']:03d}] 本次新增 {result['new_count']} 篇，"
-        f"今日共 {result['total_today_count']} 篇，"
-        f"关键词过滤 {result['filtered_count']} 篇，"
+        f"今日共 {result['total_today_count']} 篇（推荐 {result['editor_pick_count']} / "
+        f"聚类合并 {result['clustered_count']} / 关键词过滤 {result['filtered_count']}），"
         f"失败源 {len(result['failed_feeds'])} 个"
     )
+    if result["closed_picks"]:
+        print(f"  [已关闭推荐 Issue] {', '.join(f'#{n}' for n in result['closed_picks'])}")
     for err in result["failed_feeds"]:
         print(f"  [失败] {err['name']} ({err['url']}): {err['error']}")
     if result["pruned_files"]:

@@ -23,6 +23,10 @@
     } catch (e) {}
   }
 
+  function isSafeUrl(url) {
+    return typeof url === "string" && /^https?:\/\//i.test(url.trim());
+  }
+
   function getEffectiveTheme() {
     var attr = document.documentElement.getAttribute("data-theme");
     if (attr === "light" || attr === "dark") return attr;
@@ -54,17 +58,29 @@
     });
   }
 
+  function createEl(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+
   function initFeedInteractions() {
-    var cards = Array.prototype.slice.call(document.querySelectorAll(".card[data-id]"));
+    var feedListEl = document.getElementById("feed-list");
+    var globalResultsEl = document.getElementById("global-search-results");
+    var cards = Array.prototype.slice.call(document.querySelectorAll("#feed-list .card[data-id]"));
     var categoryButtons = Array.prototype.slice.call(
       document.querySelectorAll("[data-category-filter]")
     );
     var searchInput = document.getElementById("search-input");
     var hideReadBtn = document.getElementById("hide-read-toggle");
     var highlightOnlyBtn = document.getElementById("highlight-only-toggle");
+    var globalSearchBtn = document.getElementById("global-search-toggle");
     var visibleCountEl = document.getElementById("visible-count");
     var unreadCountEl = document.getElementById("unread-count");
+    var scopeLabelEl = document.getElementById("scope-label");
     var filterEmptyEl = document.getElementById("filter-empty");
+    var rootPrefix = (document.body && document.body.getAttribute("data-root-prefix")) || "";
 
     var readList = loadReadIds();
     var readSet = new Set(readList);
@@ -72,6 +88,9 @@
     var searchQuery = "";
     var hideRead = false;
     var highlightOnly = false;
+    var globalMode = false;
+    var searchIndexCache = null;
+    var searchIndexLoading = false;
 
     function syncCardState(card) {
       var id = card.getAttribute("data-id");
@@ -103,7 +122,161 @@
       }
     }
 
+    function renderGlobalResults() {
+      if (!globalResultsEl) return;
+      while (globalResultsEl.firstChild) {
+        globalResultsEl.removeChild(globalResultsEl.firstChild);
+      }
+
+      if (searchIndexLoading) {
+        var loading = createEl("div", "empty-state");
+        loading.appendChild(createEl("p", "empty-title", "// LOADING 30-DAY INDEX…"));
+        globalResultsEl.appendChild(loading);
+        return;
+      }
+
+      if (!Array.isArray(searchIndexCache)) {
+        var err = createEl("div", "empty-state");
+        err.appendChild(createEl("p", "empty-title", "// INDEX UNAVAILABLE"));
+        err.appendChild(createEl("p", "empty-desc", "暂无法加载 30 天全局索引，请稍后再试。"));
+        globalResultsEl.appendChild(err);
+        return;
+      }
+
+      var matches = searchIndexCache.filter(function (entry) {
+        var isRead = readSet.has(entry.id);
+        if (activeCategory && entry.cat !== activeCategory) return false;
+        if (highlightOnly && !entry.hl && !entry.ep) return false;
+        if (hideRead && isRead) return false;
+        if (searchQuery) {
+          var blob = [entry.t, entry.ot, entry.s, entry.src, entry.cat, entry.note, entry.d]
+            .join(" ")
+            .toLowerCase();
+          if (blob.indexOf(searchQuery) === -1) return false;
+        }
+        return true;
+      });
+
+      if (visibleCountEl) visibleCountEl.textContent = "SHOW " + matches.length;
+      if (scopeLabelEl) scopeLabelEl.textContent = "SCOPE: 30D (" + searchIndexCache.length + ")";
+
+      if (matches.length === 0) {
+        var empty = createEl("div", "empty-state");
+        empty.appendChild(createEl("p", "empty-title", "// NO 30-DAY MATCHES"));
+        empty.appendChild(createEl("p", "empty-desc", "试试更短的关键词或切换分类。"));
+        globalResultsEl.appendChild(empty);
+        return;
+      }
+
+      matches.slice(0, 120).forEach(function (entry, idx) {
+        var card = createEl(
+          "article",
+          "card" + (entry.ep ? " is-editor-pick" : entry.hl ? " is-highlight" : "") + (readSet.has(entry.id) ? " is-read" : "")
+        );
+        card.setAttribute("data-id", entry.id);
+
+        var meta = createEl("div", "card-meta");
+        meta.appendChild(createEl("span", "card-idx", (idx + 1 < 10 ? "0" : "") + (idx + 1)));
+        if (entry.ep) meta.appendChild(createEl("span", "pick-badge", "📌 主理人推荐"));
+        else if (entry.hl) meta.appendChild(createEl("span", "highlight-badge", "★ 必读"));
+        if (entry.ht) meta.appendChild(createEl("span", "hot-badge", "🔥 多源热议"));
+        if (entry.src) meta.appendChild(createEl("span", "source-badge", entry.src));
+        if (entry.cat) meta.appendChild(createEl("span", "category-label", entry.cat));
+        if (entry.d) meta.appendChild(createEl("time", "", entry.d));
+        card.appendChild(meta);
+
+        var h2 = createEl("h2", "card-heading");
+        if (isSafeUrl(entry.l)) {
+          var a = createEl("a", "card-title", entry.t || "无标题");
+          a.href = entry.l;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.addEventListener("click", function () {
+            setRead(entry.id, true);
+            card.classList.add("is-read");
+            var b = card.querySelector(".read-btn");
+            if (b) {
+              b.setAttribute("aria-pressed", "true");
+              b.textContent = "✓ 已读";
+            }
+          });
+          h2.appendChild(a);
+        } else {
+          h2.appendChild(createEl("span", "card-title", entry.t || "无标题"));
+        }
+        card.appendChild(h2);
+
+        if (entry.ot) {
+          card.appendChild(createEl("p", "card-en-title", "EN: " + entry.ot));
+        }
+        if (entry.note) {
+          card.appendChild(createEl("p", "editor-note-box", "💬 老张点评：" + entry.note));
+        }
+        if (entry.s && entry.s !== entry.note) {
+          var details = createEl("details", "card-summary");
+          details.appendChild(createEl("summary", "", "展开摘要"));
+          details.appendChild(createEl("p", "", entry.s));
+          card.appendChild(details);
+        }
+
+        var actions = createEl("div", "card-actions");
+        if (isSafeUrl(entry.l)) {
+          actions.appendChild(createEl("span", "card-open-hint", "$ open"));
+        }
+        var btn = createEl("button", "read-btn", readSet.has(entry.id) ? "✓ 已读" : "标记已读");
+        btn.type = "button";
+        btn.setAttribute("aria-pressed", readSet.has(entry.id) ? "true" : "false");
+        btn.addEventListener("click", function () {
+          var next = !readSet.has(entry.id);
+          setRead(entry.id, next);
+          card.classList.toggle("is-read", next);
+          btn.setAttribute("aria-pressed", next ? "true" : "false");
+          btn.textContent = next ? "✓ 已读" : "标记已读";
+        });
+        actions.appendChild(btn);
+        card.appendChild(actions);
+
+        globalResultsEl.appendChild(card);
+      });
+    }
+
+    function ensureSearchIndexLoaded(cb) {
+      if (Array.isArray(searchIndexCache)) {
+        cb();
+        return;
+      }
+      if (searchIndexLoading) return;
+      searchIndexLoading = true;
+      renderGlobalResults();
+      fetch(rootPrefix + "search-index.json")
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          searchIndexCache = Array.isArray(data) ? data : [];
+          searchIndexLoading = false;
+          cb();
+        })
+        .catch(function () {
+          searchIndexCache = null;
+          searchIndexLoading = false;
+          cb();
+        });
+    }
+
     function applyFilters() {
+      if (globalMode && globalResultsEl) {
+        if (feedListEl) feedListEl.hidden = true;
+        globalResultsEl.hidden = false;
+        ensureSearchIndexLoaded(renderGlobalResults);
+        return;
+      }
+
+      if (feedListEl) feedListEl.hidden = false;
+      if (globalResultsEl) globalResultsEl.hidden = true;
+      if (scopeLabelEl) scopeLabelEl.textContent = "SCOPE: TODAY";
+
       var visibleCount = 0;
       var unreadTotal = 0;
 
@@ -126,15 +299,9 @@
         if (show) visibleCount += 1;
       });
 
-      if (visibleCountEl) {
-        visibleCountEl.textContent = "SHOW " + visibleCount;
-      }
-      if (unreadCountEl) {
-        unreadCountEl.textContent = "UNREAD " + unreadTotal;
-      }
-      if (filterEmptyEl && cards.length > 0) {
-        filterEmptyEl.hidden = visibleCount > 0;
-      }
+      if (visibleCountEl) visibleCountEl.textContent = "SHOW " + visibleCount;
+      if (unreadCountEl) unreadCountEl.textContent = "UNREAD " + unreadTotal;
+      if (filterEmptyEl && cards.length > 0) filterEmptyEl.hidden = visibleCount > 0;
     }
 
     cards.forEach(function (card) {
@@ -182,6 +349,15 @@
           searchQuery = searchInput.value.trim().toLowerCase();
           applyFilters();
         }, 80);
+      });
+    }
+
+    if (globalSearchBtn && globalResultsEl) {
+      globalSearchBtn.addEventListener("click", function () {
+        globalMode = !globalMode;
+        globalSearchBtn.classList.toggle("is-active", globalMode);
+        globalSearchBtn.setAttribute("aria-pressed", globalMode ? "true" : "false");
+        applyFilters();
       });
     }
 

@@ -31,6 +31,12 @@
 
     <div class="telemetry-row">
       <span class="tel-pill">{{ total_count }} ARTICLES</span>
+      {% if editor_pick_count > 0 %}
+      <span class="tel-pill tel-cyan">PICKS {{ editor_pick_count }}</span>
+      {% endif %}
+      {% if clustered_count > 0 %}
+      <span class="tel-pill tel-hot">MERGED {{ clustered_count }}</span>
+      {% endif %}
       {% if filtered_count > 0 %}
       <span class="tel-pill tel-emerald">NOISE -{{ filtered_count }}</span>
       {% endif %}
@@ -47,6 +53,9 @@
       </a>
       <a href="{{ root_prefix }}weekly/index.html" class="nav-tab {% if active_nav == 'weekly' %}is-active{% endif %}">
         每周精选
+      </a>
+      <a href="{{ root_prefix }}rss.xml" class="nav-tab nav-rss" target="_blank" rel="noopener noreferrer">
+        RSS
       </a>
     </div>
 
@@ -116,6 +125,15 @@
         aria-label="搜索文章"
       >
     </div>
+    <button
+      type="button"
+      id="global-search-toggle"
+      class="chip-btn chip-cyan"
+      aria-pressed="false"
+      title="在最近 30 天全部书签中搜索"
+    >
+      搜30天
+    </button>
     {% if has_highlights %}
     <button
       type="button"
@@ -138,6 +156,7 @@
 
   <div class="status-line">
     <span id="visible-count">SHOW {{ total_count }}</span>
+    <span id="scope-label">SCOPE: TODAY</span>
     <span id="unread-count">UNREAD {{ total_count }}</span>
   </div>
 </section>
@@ -146,16 +165,21 @@
   {% if items %}
     {% for item in items %}
     <article
-      class="card{% if item.is_highlight %} is-highlight{% endif %}"
+      class="card{% if item.is_editor_pick %} is-editor-pick{% elif item.is_highlight %} is-highlight{% endif %}"
       data-id="{{ item.id }}"
       data-category="{{ item.category }}"
-      data-highlight="{{ '1' if item.is_highlight else '0' }}"
+      data-highlight="{{ '1' if (item.is_highlight or item.is_editor_pick) else '0' }}"
       data-search="{{ item.search_blob }}"
     >
       <div class="card-meta">
         <span class="card-idx">{{ "%02d"|format(loop.index) }}</span>
-        {% if item.is_highlight %}
+        {% if item.is_editor_pick %}
+        <span class="pick-badge">📌 主理人推荐</span>
+        {% elif item.is_highlight %}
         <span class="highlight-badge">★ 今日必读</span>
+        {% endif %}
+        {% if item.is_hot_topic %}
+        <span class="hot-badge">🔥 多源热议 · {{ (item.related_sources|length) + 1 }}源</span>
         {% endif %}
         <span class="source-badge">{{ item.source }}</span>
         <span class="category-label">{{ item.category }}</span>
@@ -181,11 +205,26 @@
       <p class="card-en-title">EN: {{ item.original_title }}</p>
       {% endif %}
 
-      {% if item.display_summary %}
+      {% if item.editor_note %}
+      <p class="editor-note-box">💬 老张点评：{{ item.editor_note }}</p>
+      {% endif %}
+
+      {% if item.display_summary and item.display_summary != item.editor_note %}
       <details class="card-summary">
         <summary>展开摘要</summary>
         <p>{{ item.display_summary }}</p>
       </details>
+      {% endif %}
+
+      {% if item.related_sources %}
+      <div class="related-sources">
+        <span class="related-label">// 同题报道</span>
+        {% for rel in item.related_sources %}
+        <a href="{{ rel.link }}" target="_blank" rel="noopener noreferrer" class="related-link">
+          {{ rel.source }}
+        </a>
+        {% endfor %}
+      </div>
       {% endif %}
 
       <div class="card-actions">
@@ -206,15 +245,17 @@
   {% else %}
     <div class="empty-state" id="initial-empty">
       <p class="empty-title">// NO SIGNALS TODAY</p>
-      <p class="empty-desc">这一天暂无新文章，可切换历史期数或等待下次定时抓取。</p>
+      <p class="empty-desc">这一天暂无新文章，可切换历史期数或点击“搜30天”查阅往期内容。</p>
     </div>
   {% endif %}
 
   <div class="empty-state" id="filter-empty" hidden>
     <p class="empty-title">// NO MATCHING BOOKMARKS</p>
-    <p class="empty-desc">试试清空搜索词、切换分类或取消筛选条件。</p>
+    <p class="empty-desc">试试清空搜索词、切换分类或开启“搜30天”。</p>
   </div>
 </main>
+
+<section class="feed-list" id="global-search-results" hidden aria-label="30天全局搜索结果"></section>
 
 <footer class="site-footer">
   <p class="footer-mono">// END OF DISPATCH</p>
@@ -239,6 +280,8 @@
     <span aria-hidden="true">·</span>
     {% endif %}
     <a href="{{ root_prefix }}weekly/index.html">每周精选</a>
+    <span aria-hidden="true">·</span>
+    <a href="{{ root_prefix }}rss.xml" target="_blank" rel="noopener noreferrer">RSS 订阅</a>
     <span aria-hidden="true">·</span>
     <span>已读仅存于本机浏览器</span>
   </p>

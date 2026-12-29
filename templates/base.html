@@ -9,6 +9,7 @@
   <meta property="og:title" content="{% block og_title %}{{ site.title }}{% endblock %}">
   <meta property="og:description" content="{{ site.subtitle }}">
   <meta property="og:image" content="{{ asset_prefix }}/og-cover.png">
+  <link rel="alternate" type="application/rss+xml" title="{{ site.title }}" href="{{ root_prefix }}rss.xml">
   <title>{% block title %}{{ site.title }}{% endblock %}</title>
   <script>
     (function () {
@@ -22,7 +23,7 @@
   </script>
   <link rel="stylesheet" href="{{ asset_prefix }}/style.css">
 </head>
-<body>
+<body data-root-prefix="{{ root_prefix }}">
   <div class="app-shell">
     {% block content %}{% endblock %}
   </div>

@@ -30,6 +30,7 @@ on:
 permissions:
   contents: write
   deployments: write
+  issues: write
 
 concurrency:
   group: daily-rss
@@ -61,11 +62,12 @@ jobs:
       - name: Fetch RSS feeds
         env:
           LOOKBACK_HOURS: ${{ inputs.lookback_hours }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -n "$LOOKBACK_HOURS" ]; then
-            python -m scripts.fetch --lookback-hours "$LOOKBACK_HOURS"
+            python -m scripts.fetch --lookback-hours "$LOOKBACK_HOURS" --close-consumed-picks
           else
-            python -m scripts.fetch
+            python -m scripts.fetch --close-consumed-picks
           fi
 
       - name: Enrich with AI (optional)
@@ -92,6 +94,8 @@ jobs:
           fi
 
       - name: Build static site
+        env:
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.pages.dev', vars.CLOUDFLARE_PROJECT_NAME || 'daily-rss') }}
         run: python -m scripts.build
 
       - name: Deploy to Cloudflare Pages

@@ -1,0 +1,43 @@
+name: "📌 投递主理人特别推荐"
+description: "随手投递一篇文章链接，明天早 8 点自动作为「主理人特别推荐」置顶出现在老张的每日书签与公众号"
+title: "[Pick] "
+labels:
+  - pick
+body:
+  - type: markdown
+    attributes:
+      value: |
+        手机端刷到好文章？填入链接（标题可简单写，留空也能自动识别），提交后下次定时抓取会自动收录、置顶发布并关闭本 Issue。
+
+  - type: input
+    id: url
+    attributes:
+      label: 文章链接
+      description: 粘贴完整的 http(s):// 文章或开源项目链接
+      placeholder: https://example.com/awesome-article
+    validations:
+      required: true
+
+  - type: textarea
+    id: note
+    attributes:
+      label: 老张点评
+      description: 选填：一两句话写下推荐理由，会直接展示在网页与公众号的「老张点评」卡片里
+      placeholder: 这篇讲清了为什么……非常值得花 5 分钟读完。
+    validations:
+      required: false
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 推荐分类
+      description: 默认放入「主理人私藏」
+      options:
+        - 主理人私藏
+        - 科技与开发
+        - AI 与前沿
+        - 独立思考
+        - 开源热榜
+      default: 0
+    validations:
+      required: false

@@ -1,12 +1,15 @@
-"""Build the Tech Dispatch mobile-first static RSS site (daily + weekly) into dist/."""
+"""Build the Tech Dispatch mobile-first static RSS site (daily, weekly, search index, rss.xml)."""
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import datetime, timezone
+from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +21,6 @@ from scripts.config import (
     FEEDS_FILE,
     STATIC_DIR,
     TEMPLATES_DIR,
-    WEEKLY_DIR,
     compute_issue_number,
     get_timezone,
     load_config,
@@ -27,6 +29,7 @@ from scripts.cover import generate_cover
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 WEEK_FILE_RE = re.compile(r"^(\d{4})-W(\d{2})\.json$")
+ATOM_NS = "http://www.w3.org/2005/Atom"
 
 
 def _load_all_days(data_dir: Path, cfg: dict[str, Any]) -> list[dict[str, Any]]:
@@ -56,6 +59,8 @@ def _load_all_days(data_dir: Path, cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 "generated_at": now_local.isoformat(),
                 "total_count": 0,
                 "filtered_count": 0,
+                "clustered_count": 0,
+                "editor_pick_count": 0,
                 "categories": [c["name"] for c in cfg["categories"]],
                 "failed_feeds": [],
                 "items": [],
@@ -112,6 +117,123 @@ def _build_category_tabs(
     ]
 
 
+def build_search_index(days: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Build compact deduplicated 30-day search index (newest date wins)."""
+    seen: set[str] = set()
+    index: list[dict[str, Any]] = []
+    for day in days:
+        d_str = str(day.get("date") or "")
+        highlight_ids = {str(x) for x in ((day.get("ai_brief") or {}).get("highlight_ids") or [])}
+        for it in day.get("items") or []:
+            iid = str(it.get("id") or "")
+            if not iid or iid in seen:
+                continue
+            seen.add(iid)
+            raw_title = str(it.get("title") or "")
+            title_zh = str(it.get("title_zh") or "")
+            summary = str(it.get("summary_zh") or it.get("summary") or "")
+            entry: dict[str, Any] = {
+                "id": iid,
+                "d": d_str,
+                "t": title_zh or raw_title,
+                "src": str(it.get("source") or ""),
+                "cat": str(it.get("category") or ""),
+                "l": str(it.get("link") or ""),
+            }
+            if title_zh and title_zh != raw_title:
+                entry["ot"] = raw_title
+            if summary:
+                entry["s"] = summary[:160]
+            if it.get("is_editor_pick"):
+                entry["ep"] = 1
+                if it.get("editor_note"):
+                    entry["note"] = str(it["editor_note"])[:140]
+            if it.get("is_hot_topic"):
+                entry["ht"] = 1
+            if iid in highlight_ids:
+                entry["hl"] = 1
+            index.append(entry)
+    return index
+
+
+def build_rss_feed(
+    days: list[dict[str, Any]],
+    site_cfg: dict[str, Any],
+    site_url: str,
+    max_items: int = 50,
+) -> str:
+    """Generate standards-compliant RSS 2.0 XML with Atom self-link."""
+    ET.register_namespace("atom", ATOM_NS)
+    base_url = (site_url or str(site_cfg.get("url") or "https://news.lzhang.tech")).strip().rstrip("/")
+    rss_url = f"{base_url}/rss.xml"
+
+    rss = ET.Element("rss", {"version": "2.0"})
+    channel = ET.SubElement(rss, "channel")
+    ET.SubElement(channel, "title").text = str(site_cfg.get("title") or "老张的每日书签")
+    ET.SubElement(channel, "link").text = base_url
+    ET.SubElement(channel, "description").text = str(
+        site_cfg.get("subtitle") or "TECH DISPATCH · 科技 / AI / 独立思考"
+    )
+    ET.SubElement(channel, "language").text = "zh-CN"
+    ET.SubElement(
+        channel,
+        f"{{{ATOM_NS}}}link",
+        {"href": rss_url, "rel": "self", "type": "application/rss+xml"},
+    )
+    now_dt = datetime.now(timezone.utc)
+    ET.SubElement(channel, "lastBuildDate").text = format_datetime(now_dt)
+
+    seen: set[str] = set()
+    emitted = 0
+    for day in days:
+        if emitted >= max_items:
+            break
+        d_str = str(day.get("date") or "")
+        for it in day.get("items") or []:
+            if emitted >= max_items:
+                break
+            iid = str(it.get("id") or "")
+            if not iid or iid in seen:
+                continue
+            seen.add(iid)
+
+            title = str(it.get("title_zh") or it.get("title") or "无标题")
+            prefix = "📌 " if it.get("is_editor_pick") else ("🔥 " if it.get("is_hot_topic") else "")
+            link = str(it.get("link") or f"{base_url}/archive/{d_str}.html")
+            source = str(it.get("source") or "")
+            summary = str(it.get("summary_zh") or it.get("summary") or "")
+            note = str(it.get("editor_note") or "")
+            desc_parts = []
+            if note:
+                desc_parts.append(f"【老张点评】{note}")
+            if summary and summary != note:
+                desc_parts.append(summary)
+            if source:
+                desc_parts.append(f"来源：{source} · 收录于 {d_str}")
+            description = "\n\n".join(desc_parts)
+
+            item_el = ET.SubElement(channel, "item")
+            ET.SubElement(item_el, "title").text = f"{prefix}{title}"
+            ET.SubElement(item_el, "link").text = link
+            ET.SubElement(item_el, "guid", {"isPermaLink": "false"}).text = f"daily-rss:{iid}"
+            if it.get("category"):
+                ET.SubElement(item_el, "category").text = str(it["category"])
+            if description:
+                ET.SubElement(item_el, "description").text = description
+
+            pub_iso = str(it.get("published_at") or day.get("generated_at") or "")
+            if pub_iso:
+                try:
+                    pub_dt = datetime.fromisoformat(pub_iso.replace("Z", "+00:00"))
+                    ET.SubElement(item_el, "pubDate").text = format_datetime(pub_dt)
+                except ValueError:
+                    pass
+            emitted += 1
+
+    ET.indent(rss, space="  ")
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(rss, encoding="unicode") + "\n"
+
+
 def build_site(
     config_path: Path = FEEDS_FILE,
     data_dir: Path = DATA_DIR,
@@ -119,13 +241,17 @@ def build_site(
     dist_dir: Path = DIST_DIR,
     templates_dir: Path = TEMPLATES_DIR,
     static_dir: Path = STATIC_DIR,
+    site_url: str = "",
 ) -> dict[str, Any]:
-    """Generate dist/ daily pages, weekly pages, archive JSONs, and Tech Dispatch assets."""
+    """Generate dist/ daily pages, weekly pages, search-index.json, rss.xml, and assets."""
     cfg = load_config(config_path)
     site = cfg["site"]
     local_tz = get_timezone(cfg)
     cfg_categories = [c["name"] for c in cfg["categories"]]
     resolved_weekly_dir = weekly_dir if weekly_dir is not None else (data_dir / "weekly")
+    resolved_site_url = (
+        site_url or os.getenv("SITE_URL") or str(site.get("url") or "https://news.lzhang.tech")
+    ).strip().rstrip("/")
 
     days = _load_all_days(data_dir, cfg)
     weeklies = _load_all_weeklies(resolved_weekly_dir)
@@ -147,7 +273,6 @@ def build_site(
         if src.exists():
             shutil.copy2(src, assets_dir / filename)
 
-    # Generate fresh og-cover.png for social/WeChat link previews
     try:
         generate_cover(
             assets_dir / "og-cover.png",
@@ -174,6 +299,17 @@ def build_site(
         json.dumps(archive_index, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+
+    # 30-day global search index
+    search_index = build_search_index(days)
+    (dist_dir / "search-index.json").write_text(
+        json.dumps(search_index, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+
+    # Outbound RSS 2.0 feed
+    rss_xml = build_rss_feed(days, site, site_url=resolved_site_url, max_items=50)
+    (dist_dir / "rss.xml").write_text(rss_xml, encoding="utf-8")
 
     weekly_index = [
         {
@@ -207,8 +343,18 @@ def build_site(
             title_zh = str(it.get("title_zh") or "")
             raw_summary = str(it.get("summary") or "")
             summary_zh = str(it.get("summary_zh") or "")
+            note = str(it.get("editor_note") or "")
+            related = list(it.get("related_sources") or [])
             search_blob = " ".join(
-                (raw_title, title_zh, str(it.get("source") or ""), str(it.get("category") or ""), raw_summary, summary_zh)
+                (
+                    raw_title,
+                    title_zh,
+                    str(it.get("source") or ""),
+                    str(it.get("category") or ""),
+                    raw_summary,
+                    summary_zh,
+                    note,
+                )
             ).lower()
             prepared.append(
                 {
@@ -217,6 +363,9 @@ def build_site(
                     "original_title": raw_title if (title_zh and title_zh != raw_title) else "",
                     "display_summary": summary_zh or raw_summary,
                     "is_highlight": iid in highlight_ids,
+                    "is_editor_pick": bool(it.get("is_editor_pick")),
+                    "is_hot_topic": bool(it.get("is_hot_topic") or related),
+                    "related_sources": related,
                     "search_blob": search_blob,
                 }
             )
@@ -233,8 +382,10 @@ def build_site(
             day=day,
             issue_number=issue_number,
             ai_brief=ai_brief,
-            has_highlights=any(it["is_highlight"] for it in prepared_items),
+            has_highlights=any(it["is_highlight"] or it["is_editor_pick"] for it in prepared_items),
             filtered_count=int(day.get("filtered_count", 0)),
+            clustered_count=int(day.get("clustered_count", 0)),
+            editor_pick_count=sum(1 for it in prepared_items if it["is_editor_pick"]),
             items=prepared_items,
             total_count=len(prepared_items),
             category_tabs=_build_category_tabs(
@@ -316,6 +467,7 @@ def build_site(
         "latest_date": latest_date,
         "days_built": len(days),
         "weeklies_built": len(weeklies),
+        "search_index_count": len(search_index),
         "latest_count": len(latest_day.get("items") or []),
     }
 
@@ -325,7 +477,7 @@ def main() -> None:
     print(
         f"静态站点构建完成: 最新日期 {stats['latest_date']} "
         f"({stats['latest_count']} 篇)，日报 {stats['days_built']} 天，"
-        f"周刊 {stats['weeklies_built']} 期 -> {DIST_DIR}"
+        f"周刊 {stats['weeklies_built']} 期，全局索引 {stats['search_index_count']} 条 -> {DIST_DIR}"
     )
 
 

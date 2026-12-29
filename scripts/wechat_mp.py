@@ -292,10 +292,23 @@ def _render_article_card(
     source = str(it.get("source") or "").strip()
     pub_time = str(it.get("published_display") or it.get("source_date") or "").strip()
     raw_link = str(it.get("link") or "").strip()
+    editor_note = str(it.get("editor_note") or "").strip()
+    is_editor_pick = bool(it.get("is_editor_pick"))
+    related_sources = list(it.get("related_sources") or [])
+    is_hot_topic = bool(it.get("is_hot_topic") or related_sources)
 
-    border_color = "#f59e0b" if is_highlight else "#e2e8f0"
-    bg_color = "#fffbeb" if is_highlight else "#f8fafc"
-    left_bar = "border-left:4px solid #f59e0b;" if is_highlight else ""
+    if is_editor_pick:
+        border_color = "#06b6d4"
+        bg_color = "#ecfeff"
+        left_bar = "border-left:4px solid #06b6d4;"
+    elif is_highlight:
+        border_color = "#f59e0b"
+        bg_color = "#fffbeb"
+        left_bar = "border-left:4px solid #f59e0b;"
+    else:
+        border_color = "#e2e8f0"
+        bg_color = "#f8fafc"
+        left_bar = ""
 
     parts = [
         f'<section style="margin:0 0 14px 0;padding:13px 14px;background:{bg_color};'
@@ -303,11 +316,24 @@ def _render_article_card(
     ]
 
     meta_badges: list[str] = []
-    if is_highlight:
+    if is_editor_pick:
+        meta_badges.append(
+            '<span style="display:inline-block;padding:1px 7px;margin-right:6px;'
+            'background:#cffafe;border:1px solid #06b6d4;border-radius:4px;'
+            'font-size:11px;font-weight:700;color:#0e7490;">📌 主理人推荐</span>'
+        )
+    elif is_highlight:
         meta_badges.append(
             '<span style="display:inline-block;padding:1px 7px;margin-right:6px;'
             'background:#fef3c7;border:1px solid #f59e0b;border-radius:4px;'
             'font-size:11px;font-weight:700;color:#b45309;">★ 今日必读</span>'
+        )
+    if is_hot_topic:
+        n_src = len(related_sources) + 1
+        meta_badges.append(
+            '<span style="display:inline-block;padding:1px 7px;margin-right:6px;'
+            'background:#ffe4e6;border:1px solid #fb7185;border-radius:4px;'
+            f'font-size:11px;font-weight:700;color:#be123c;">🔥 多源热议 · {n_src}源</span>'
         )
     if source:
         meta_badges.append(
@@ -333,16 +359,30 @@ def _render_article_card(
             f'<p style="margin:3px 0 0 0;font-size:12px;color:#64748b;line-height:1.45;">'
             f'EN: {html.escape(raw_title)}</p>'
         )
+    if editor_note:
+        parts.append(
+            f'<p style="margin:7px 0 0 0;padding:7px 10px;background:#cffafe;border-radius:6px;'
+            f'font-size:13px;color:#155e75;line-height:1.6;">💬 老张点评：{html.escape(editor_note)}</p>'
+        )
     if pick_reason:
         parts.append(
             f'<p style="margin:7px 0 0 0;padding:6px 9px;background:#fef3c7;border-radius:6px;'
             f'font-size:12.5px;color:#92400e;line-height:1.55;">💡 推荐理由：{html.escape(pick_reason)}</p>'
         )
-    if display_summary:
+    if display_summary and display_summary != editor_note:
         parts.append(
             f'<p style="margin:8px 0 0 0;font-size:13.5px;color:#334155;line-height:1.68;">'
             f'{html.escape(display_summary)}</p>'
         )
+    if related_sources:
+        rel_names = " · ".join(
+            html.escape(str(r.get("source") or "")) for r in related_sources if isinstance(r, dict) and r.get("source")
+        )
+        if rel_names:
+            parts.append(
+                f'<p style="margin:6px 0 0 0;font-size:11.5px;color:#9f1239;">'
+                f'相关报道：{rel_names}</p>'
+            )
     if raw_link:
         parts.append(
             f'<p style="margin:8px 0 0 0;font-family:{MONO_STACK};font-size:11px;color:#64748b;'
@@ -439,7 +479,10 @@ def compose_wechat_article(
             digest = _truncate(f"#{issue_number:03d} {digest_date} 共 {count} 篇更新。", 120)
 
     est_minutes = max(1, math.ceil(max(1, count) / 5))
+    clustered_count = int(payload.get("clustered_count", 0))
     pills = [f"{count} ARTICLES", f"~{est_minutes} MIN READ"]
+    if clustered_count > 0:
+        pills.append(f"MERGED {clustered_count}")
     if filtered_count > 0:
         pills.append(f"NOISE -{filtered_count}")
 
@@ -472,11 +515,31 @@ def compose_wechat_article(
             + "</section>"
         )
 
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for item in items:
-        grouped[str(item.get("category") or "未分类")].append(item)
+    editor_picks = [it for it in items if it.get("is_editor_pick")]
+    regular_items = [it for it in items if not it.get("is_editor_pick")]
 
     shown = 0
+    if editor_picks:
+        sections.append(
+            '<section style="margin:22px 0 11px 0;padding-bottom:6px;border-bottom:2px solid #06b6d4;">'
+            '<table style="width:100%;border-collapse:collapse;"><tr>'
+            f'<td style="padding:0;font-size:16px;font-weight:800;color:#0e7490;">'
+            f'<span style="font-family:{MONO_STACK};color:#06b6d4;margin-right:6px;">// 00</span>'
+            '· 📌 主理人特别推荐</td>'
+            f'<td style="padding:0;text-align:right;">'
+            f'<span style="display:inline-block;padding:1px 7px;background:#cffafe;border-radius:999px;'
+            f'font-family:{MONO_STACK};font-size:11px;font-weight:700;color:#0e7490;">'
+            f'{len(editor_picks):02d}</span></td>'
+            '</tr></table></section>'
+        )
+        for idx, it in enumerate(editor_picks, start=1):
+            sections.append(_render_article_card(idx, it))
+            shown += 1
+
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for item in regular_items:
+        grouped[str(item.get("category") or "未分类")].append(item)
+
     cat_index = 0
     for cat_name, cat_items in grouped.items():
         if shown >= max_total:

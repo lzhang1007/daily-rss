@@ -1,6 +1,7 @@
 site:
   title: 老张的每日书签
   subtitle: TECH DISPATCH · 科技 / AI / 独立思考
+  url: https://news.lzhang.tech
   timezone: Asia/Shanghai
   retention_days: 30
   lookback_hours: 24
@@ -15,6 +16,22 @@ site:
   weekly_retention_weeks: 12
   weekly_max_items: 20
   repo_url: https://github.com/lzhang1007/daily-rss
+
+# 主理人特别推荐（在 GitHub 新建带 pick 标签的 Issue，自动置顶并归档）
+editor_picks:
+  enabled: true
+  label: pick
+  category: 主理人私藏
+  source_name: 主理人推荐
+
+# GitHub Trending 每日热门开源项目
+github_trending:
+  enabled: true
+  category: 开源热榜
+  since: daily
+  max_items: 5
+  languages:
+    - ""
 
 # 全局关键词过滤（大小写不敏感，匹配标题 + 摘要）
 # 可在单个分类或单个订阅源下同样配置 include_keywords / exclude_keywords

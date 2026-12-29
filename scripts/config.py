@@ -22,6 +22,7 @@ WEEKLY_RESULT_FILE = ROOT_DIR / ".tmp_weekly_result.json"
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "title": "老张的每日书签",
     "subtitle": "TECH DISPATCH · 科技 / AI / 独立思考",
+    "url": "https://news.lzhang.tech",
     "timezone": "Asia/Shanghai",
     "retention_days": 30,
     "lookback_hours": 24,
@@ -36,6 +37,21 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "weekly_retention_weeks": 12,
     "weekly_max_items": 20,
     "repo_url": "",
+}
+
+DEFAULT_EDITOR_PICKS: dict[str, Any] = {
+    "enabled": True,
+    "label": "pick",
+    "category": "主理人私藏",
+    "source_name": "主理人推荐",
+}
+
+DEFAULT_GITHUB_TRENDING: dict[str, Any] = {
+    "enabled": True,
+    "category": "开源热榜",
+    "since": "daily",
+    "max_items": 5,
+    "languages": [""],
 }
 
 
@@ -94,6 +110,32 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
             raise ValueError(f"site.{key} 必须为正整数，当前为: {value}")
         site[key] = value
 
+    ep_raw = raw.get("editor_picks") or {}
+    if not isinstance(ep_raw, dict):
+        raise ValueError("feeds.yaml 中的 editor_picks 必须为字典结构")
+    editor_picks = {**DEFAULT_EDITOR_PICKS, **ep_raw}
+    editor_picks["enabled"] = bool(editor_picks["enabled"])
+    editor_picks["label"] = str(editor_picks["label"] or "pick").strip()
+    editor_picks["category"] = str(editor_picks["category"] or "主理人私藏").strip()
+    editor_picks["source_name"] = str(editor_picks["source_name"] or "主理人推荐").strip()
+
+    gt_raw = raw.get("github_trending") or {}
+    if not isinstance(gt_raw, dict):
+        raise ValueError("feeds.yaml 中的 github_trending 必须为字典结构")
+    github_trending = {**DEFAULT_GITHUB_TRENDING, **gt_raw}
+    github_trending["enabled"] = bool(github_trending["enabled"])
+    github_trending["category"] = str(github_trending["category"] or "开源热榜").strip()
+    since_val = str(github_trending["since"] or "daily").strip().lower()
+    if since_val not in ("daily", "weekly", "monthly"):
+        since_val = "daily"
+    github_trending["since"] = since_val
+    github_trending["max_items"] = max(1, int(github_trending["max_items"]))
+    langs_raw = github_trending.get("languages")
+    if isinstance(langs_raw, list) and langs_raw:
+        github_trending["languages"] = [str(x or "").strip().lower() for x in langs_raw]
+    else:
+        github_trending["languages"] = [""]
+
     filters_raw = raw.get("filters") or {}
     if not isinstance(filters_raw, dict):
         raise ValueError("feeds.yaml 中的 filters 必须为字典结构")
@@ -147,7 +189,13 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
             }
         )
 
-    return {"site": site, "filters": global_filters, "categories": categories}
+    return {
+        "site": site,
+        "editor_picks": editor_picks,
+        "github_trending": github_trending,
+        "filters": global_filters,
+        "categories": categories,
+    }
 
 
 def get_timezone(cfg: dict[str, Any]) -> ZoneInfo:

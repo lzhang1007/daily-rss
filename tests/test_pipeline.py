@@ -7,11 +7,12 @@ import os
 import struct
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts import ai, alert, build, cover, fetch, notify, wechat_mp, weekly
+from scripts import ai, alert, build, cover, fetch, notify, picks, trending, wechat_mp, weekly
 
 
 class TestFetchHelpers(unittest.TestCase):
@@ -445,6 +446,18 @@ categories:
             self.assertTrue((dist_dir / "weekly" / "index.html").exists())
             self.assertTrue((dist_dir / "weekly" / "2026-W53.html").exists())
             self.assertTrue((dist_dir / "assets" / "og-cover.png").exists())
+            self.assertTrue((dist_dir / "search-index.json").exists())
+            self.assertTrue((dist_dir / "rss.xml").exists())
+
+            search_idx = json.loads((dist_dir / "search-index.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(search_idx), 1)
+            self.assertEqual(search_idx[0]["t"], "中文安全标题")
+
+            rss_root = ET.fromstring((dist_dir / "rss.xml").read_text(encoding="utf-8"))
+            self.assertEqual(rss_root.tag, "rss")
+            rss_items = rss_root.findall("./channel/item")
+            self.assertEqual(len(rss_items), 1)
+            self.assertEqual(rss_items[0].findtext("title"), "中文安全标题")
 
             index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
             self.assertNotIn("<script>alert('xss')</script>", index_html)
@@ -702,6 +715,128 @@ class TestWeChatMP(unittest.TestCase):
             sent = json.loads(post.call_args_list[2].kwargs["data"].decode("utf-8"))
             self.assertIn("WEEKLY 2026-W53", sent["articles"][0]["content"])
             self.assertIn("精选理由", sent["articles"][0]["content"])
+
+
+class TestTop3Upgrades(unittest.TestCase):
+    def test_editor_picks_parse_form_plain_and_skip_pr(self) -> None:
+        self.assertEqual(picks.parse_repo_slug("https://github.com/lzhang1007/daily-rss"), "lzhang1007/daily-rss")
+        now = datetime(2026, 12, 29, 0, 0, tzinfo=timezone.utc)
+
+        # Skip PR
+        self.assertIsNone(picks.parse_issue_pick({"number": 1, "pull_request": {}, "body": "https://a.com"}))
+
+        # Parse GitHub Issue Form
+        form_issue = {
+            "number": 7,
+            "title": "[Pick] 超棒的架构文章",
+            "body": "### 文章链接\nhttps://example.com/arch?utm_source=x\n\n### 老张点评\n讲透了缓存失效。\n\n### 推荐分类\n科技与开发",
+        }
+        parsed = picks.parse_issue_pick(form_issue, now_utc=now)
+        self.assertIsNotNone(parsed)
+        self.assertTrue(parsed["is_editor_pick"])
+        self.assertEqual(parsed["title"], "超棒的架构文章")
+        self.assertEqual(parsed["editor_note"], "讲透了缓存失效。")
+        self.assertEqual(parsed["category"], "科技与开发")
+        self.assertEqual(parsed["issue_number_ref"], 7)
+
+        # Close consumed picks calls comment + patch
+        ok_resp = MagicMock()
+        ok_resp.raise_for_status.return_value = None
+        with patch("scripts.picks.requests.post", return_value=ok_resp) as post, patch(
+            "scripts.picks.requests.patch", return_value=ok_resp
+        ) as patch_req:
+            closed = picks.close_consumed_picks("lzhang1007/daily-rss", [7], 1, "2026-12-29", "tok")
+        self.assertEqual(closed, [7])
+        post.assert_called_once()
+        patch_req.assert_called_once()
+
+    def test_github_trending_html_parser(self) -> None:
+        sample_html = """
+        <article class="Box-row">
+          <h2 class="h3 lh-condensed">
+            <a href="/coolorg/awesome-ai">coolorg / awesome-ai</a>
+          </h2>
+          <p class="col-9 color-fg-muted my-1 pr-4">Fast local LLM runtime in Rust.</p>
+          <span itemprop="programmingLanguage">Rust</span>
+          <span class="d-inline-block float-sm-right">1,234 stars today</span>
+        </article>
+        """
+        repos = trending.parse_trending_html(sample_html, max_items=5)
+        self.assertEqual(len(repos), 1)
+        self.assertEqual(repos[0]["repo"], "coolorg/awesome-ai")
+        self.assertEqual(repos[0]["language"], "Rust")
+        self.assertEqual(repos[0]["stars_today"], "1,234")
+
+    def test_hot_topic_clustering_preserves_editor_picks(self) -> None:
+        items = [
+            {
+                "id": "ep1",
+                "title": "coolorg/awesome-ai review",
+                "link": "https://github.com/coolorg/awesome-ai",
+                "summary": "My personal pick",
+                "source": "主理人推荐",
+                "is_editor_pick": True,
+                "published_at": "2026-12-29T07:00:00+08:00",
+            },
+            {
+                "id": "hn1",
+                "title": "coolorg/awesome-ai — Fast Rust LLM",
+                "link": "https://github.com/coolorg/awesome-ai",
+                "summary": "Very detailed benchmark summary from HN discussion.",
+                "source": "Hacker News Best",
+                "published_at": "2026-12-29T06:00:00+08:00",
+            },
+            {
+                "id": "gt1",
+                "title": "coolorg/awesome-ai",
+                "link": "https://github.com/coolorg/awesome-ai",
+                "summary": "Short",
+                "source": "GitHub Trending",
+                "published_at": "2026-12-29T07:30:00+08:00",
+            },
+        ]
+        clustered, merged = fetch.cluster_hot_topics(items)
+        self.assertEqual(merged, 1)
+        self.assertEqual(len(clustered), 2)
+        self.assertTrue(clustered[0]["is_editor_pick"])
+        self.assertTrue(clustered[1]["is_hot_topic"])
+        self.assertEqual(clustered[1]["related_sources"][0]["source"], "GitHub Trending")
+
+    def test_wechat_renders_editor_pick_and_hot_topic(self) -> None:
+        site_cfg = {"title": "老张的每日书签", "wechat_author": "老张", "issue_start_date": "2026-12-29"}
+        payload = {
+            "date": "2026-12-29",
+            "issue_number": 1,
+            "new_count": 2,
+            "clustered_count": 1,
+            "new_items": [
+                {
+                    "id": "ep1",
+                    "title": "主理人精选 <script>x</script>",
+                    "link": "https://example.com/pick",
+                    "editor_note": "今天最值得读的一篇",
+                    "source": "主理人推荐",
+                    "category": "主理人私藏",
+                    "is_editor_pick": True,
+                },
+                {
+                    "id": "ht1",
+                    "title": "Hot Release",
+                    "link": "https://example.com/hot",
+                    "summary": "Big news",
+                    "source": "Hacker News Best",
+                    "category": "开源热榜",
+                    "is_hot_topic": True,
+                    "related_sources": [{"source": "GitHub Trending", "title": "Hot", "link": "https://github.com/a/b"}],
+                },
+            ],
+        }
+        art = wechat_mp.compose_wechat_article(payload, site_cfg, site_url="https://news.lzhang.tech")
+        self.assertIn("📌 主理人特别推荐", art["content"])
+        self.assertIn("老张点评：今天最值得读的一篇", art["content"])
+        self.assertIn("🔥 多源热议 · 2源", art["content"])
+        self.assertIn("MERGED 1", art["content"])
+        self.assertNotIn("<script>x</script>", art["content"])
 
 
 if __name__ == "__main__":
