@@ -1,4 +1,4 @@
-"""Optional AI enrichment: English->Chinese translation, daily TL;DR, highlights, and weekly synthesis."""
+"""Free & configurable AI enrichment: Chinese titles, concise summaries, TL;DR, highlights, and weekly synthesis."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 LATIN_RE = re.compile(r"[A-Za-z]")
 CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
+BATCH_SIZE = 10
 
 
 def is_mostly_english(text: str) -> bool:
@@ -33,7 +34,7 @@ def is_mostly_english(text: str) -> bool:
 
 
 def detect_ai_provider(env: dict[str, str] | None = None) -> dict[str, str] | None:
-    """Auto-detect OpenAI-compatible or native Gemini credentials from environment."""
+    """Auto-detect AI provider (custom OpenAI-compat, DeepSeek, Gemini, Groq, SiliconFlow, or free GitHub Models)."""
     src = env if env is not None else os.environ
 
     ai_key = (src.get("AI_API_KEY") or "").strip()
@@ -46,6 +47,7 @@ def detect_ai_provider(env: dict[str, str] | None = None) -> dict[str, str] | No
             "api_key": ai_key,
             "base_url": base_url,
             "model": model,
+            "label": model,
         }
 
     deepseek_key = (src.get("DEEPSEEK_API_KEY") or "").strip()
@@ -56,6 +58,7 @@ def detect_ai_provider(env: dict[str, str] | None = None) -> dict[str, str] | No
             "api_key": deepseek_key,
             "base_url": "https://api.deepseek.com/v1",
             "model": model,
+            "label": model,
         }
 
     gemini_key = (src.get("GEMINI_API_KEY") or "").strip()
@@ -66,6 +69,42 @@ def detect_ai_provider(env: dict[str, str] | None = None) -> dict[str, str] | No
             "api_key": gemini_key,
             "base_url": "https://generativelanguage.googleapis.com/v1beta",
             "model": model,
+            "label": model,
+        }
+
+    groq_key = (src.get("GROQ_API_KEY") or "").strip()
+    if groq_key:
+        model = (src.get("GROQ_MODEL") or "llama-3.3-70b-versatile").strip()
+        return {
+            "provider": "openai_compat",
+            "api_key": groq_key,
+            "base_url": "https://api.groq.com/openai/v1",
+            "model": model,
+            "label": f"groq/{model}",
+        }
+
+    sf_key = (src.get("SILICONFLOW_API_KEY") or "").strip()
+    if sf_key:
+        model = (src.get("SILICONFLOW_MODEL") or "Qwen/Qwen2.5-7B-Instruct").strip()
+        return {
+            "provider": "openai_compat",
+            "api_key": sf_key,
+            "base_url": "https://api.siliconflow.cn/v1",
+            "model": model,
+            "label": f"siliconflow/{model}",
+        }
+
+    # Zero-config free tier inside GitHub Actions using built-in GITHUB_TOKEN + models: read
+    enable_gh_models = (src.get("ENABLE_GITHUB_MODELS") or "true").strip().lower()
+    gh_token = (src.get("GITHUB_TOKEN") or "").strip()
+    if gh_token and enable_gh_models not in ("0", "false", "no", "off"):
+        model = (src.get("GITHUB_MODELS_MODEL") or "openai/gpt-4o-mini").strip()
+        return {
+            "provider": "openai_compat",
+            "api_key": gh_token,
+            "base_url": "https://models.github.ai/inference",
+            "model": model,
+            "label": f"github-models/{model}",
         }
 
     return None
@@ -74,7 +113,6 @@ def detect_ai_provider(env: dict[str, str] | None = None) -> dict[str, str] | No
 def _parse_json_response(raw_text: str) -> dict[str, Any]:
     cleaned = raw_text.strip()
     cleaned = CODE_FENCE_RE.sub("", cleaned).strip()
-    # If model wrapped JSON with stray text, extract outermost {...}
     if not cleaned.startswith("{"):
         start = cleaned.find("{")
         end = cleaned.rfind("}")
@@ -89,17 +127,21 @@ def _parse_json_response(raw_text: str) -> dict[str, Any]:
 def call_ai_json(
     prompt: str,
     *,
-    system_prompt: str = "你是资深科技编辑，精通中英文技术内容翻译与信息提炼。请严格只返回合法 JSON。",
+    system_prompt: str = (
+        "你是资深中文科技、财经与国际新闻编辑。请用信息密度高、克制客观的简体中文"
+        "提炼新闻核心事实、关键数据与影响，绝不空泛套话。严格只返回合法 JSON。"
+    ),
     provider_cfg: dict[str, str] | None = None,
     timeout: int = 60,
 ) -> tuple[dict[str, Any], str]:
-    """Call configured AI provider and return (parsed_json, model_name)."""
+    """Call configured AI provider and return (parsed_json, model_label)."""
     cfg = provider_cfg or detect_ai_provider()
     if not cfg:
         raise RuntimeError("未配置 AI API Key")
 
     provider = cfg["provider"]
     model = cfg["model"]
+    label = cfg.get("label") or model
 
     if provider == "openai_compat":
         url = f"{cfg['base_url'].rstrip('/')}/chat/completions"
@@ -109,7 +151,7 @@ def call_ai_json(
         }
         body: dict[str, Any] = {
             "model": model,
-            "temperature": 0.3,
+            "temperature": 0.25,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -123,7 +165,7 @@ def call_ai_json(
         if not choices:
             raise RuntimeError("OpenAI 兼容接口未返回 choices")
         content = str((choices[0].get("message") or {}).get("content") or "")
-        return _parse_json_response(content), model
+        return _parse_json_response(content), label
 
     if provider == "gemini":
         url = f"{cfg['base_url'].rstrip('/')}/models/{model}:generateContent"
@@ -135,7 +177,7 @@ def call_ai_json(
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
-                "temperature": 0.3,
+                "temperature": 0.25,
                 "responseMimeType": "application/json",
             },
         }
@@ -147,7 +189,7 @@ def call_ai_json(
             raise RuntimeError("Gemini 接口未返回 candidates")
         parts = ((candidates[0].get("content") or {}).get("parts")) or []
         content = "".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
-        return _parse_json_response(content), model
+        return _parse_json_response(content), label
 
     raise ValueError(f"不支持的 AI provider: {provider!r}")
 
@@ -172,9 +214,9 @@ def enrich_daily(
     dry_run: bool = False,
     data_dir: Path = DATA_DIR,
     run_result_file: Path = RUN_RESULT_FILE,
-    max_items: int = 35,
+    max_items: int = 30,
 ) -> int:
-    """Enrich a daily archive with Chinese translations, TL;DR points, and highlight IDs."""
+    """Enrich daily items in safe batches with Chinese headlines, 45-85 char summaries, TL;DR & highlights."""
     archive_path = _find_target_archive(data_dir, target_date)
     if not archive_path:
         print("跳过 AI 增强: 未找到每日归档 JSON。")
@@ -187,93 +229,126 @@ def enrich_daily(
         return 0
 
     provider_cfg = detect_ai_provider()
-    sample = items[:max_items]
-    translate_ids: list[str] = []
-    compact_entries: list[dict[str, Any]] = []
-    for it in sample:
-        item_id = str(it.get("id") or "")
-        title = str(it.get("title") or "")
-        summary = str(it.get("summary") or "")
-        need_trans = (
-            (is_mostly_english(title) or is_mostly_english(summary))
-            and (force or not it.get("title_zh"))
-        )
-        if need_trans and item_id:
-            translate_ids.append(item_id)
-        compact_entries.append(
-            {
-                "id": item_id,
-                "category": it.get("category", ""),
-                "source": it.get("source", ""),
-                "title": title[:160],
-                "summary": summary[:180],
-                "translate": need_trans,
-            }
-        )
+    pending_items = [
+        it for it in items[:max_items]
+        if force or not str(it.get("summary_zh") or "").strip()
+    ]
 
     if dry_run:
         print(
             f"[DRY-RUN] 日期: {archive.get('date')} | 文章数: {len(items)} | "
-            f"待翻译英文: {len(translate_ids)} | "
-            f"AI 提供商: {provider_cfg['provider'] + '/' + provider_cfg['model'] if provider_cfg else '（未配置）'}"
+            f"待概括/翻译: {len(pending_items)} | "
+            f"AI 提供商: {provider_cfg['label'] if provider_cfg else '（未配置）'}"
         )
         return 0
 
     if not provider_cfg:
         print(
-            "跳过 AI 增强: 未检测到 AI_API_KEY / DEEPSEEK_API_KEY / GEMINI_API_KEY，"
-            "将直接使用原始 RSS 内容。"
+            "跳过 AI 增强: 未检测到 AI_API_KEY / DEEPSEEK_API_KEY / GEMINI_API_KEY / "
+            "GROQ_API_KEY / SILICONFLOW_API_KEY / GITHUB_TOKEN，将保留原始抓取内容。"
         )
         return 0
 
-    prompt = (
-        f"以下是 {archive.get('date')} 抓取的 {len(compact_entries)} 条科技/AI/思考类 RSS 文章。\n"
-        "请完成三件事并严格按 JSON 格式输出：\n"
-        "1. tldr: 提炼 3 条最值得关注的今日核心信号（每条简体中文 18–42 字，信息密度高、不喊口号）。\n"
-        "2. highlight_ids: 从文章列表中挑选 3 篇最值得精读的 id（尽量分布在不同主题，必须是列表里真实存在的 id）。\n"
-        "3. translations: 仅针对 translate=true 的文章，返回 {\"id\": {\"title_zh\": \"自然顺滑的中文标题\", \"summary_zh\": \"1-2句中文摘要（原文无摘要则留空）\"}}。\n\n"
-        "输出 JSON Schema：\n"
-        '{"tldr":["...","...","..."],"highlight_ids":["..."],"translations":{"id":{"title_zh":"...","summary_zh":"..."}}}\n\n'
-        "文章列表：\n"
-        + json.dumps(compact_entries, ensure_ascii=False)
-    )
-
-    try:
-        result, model_name = call_ai_json(prompt, provider_cfg=provider_cfg)
-    except Exception as exc:
-        print(f"[警告] AI 增强失败，已自动降级保留原始内容: {exc}", file=sys.stderr)
-        return 0
-
-    valid_ids = {str(it.get("id") or "") for it in items}
-    tldr_raw = result.get("tldr") or []
-    tldr = [str(x).strip() for x in tldr_raw if str(x).strip()][:4]
-
-    highlights_raw = result.get("highlight_ids") or []
-    highlight_ids = [
-        str(hid).strip()
-        for hid in highlights_raw
-        if str(hid).strip() in valid_ids
-    ][:3]
-
-    translations = result.get("translations") or {}
-    translated_count = 0
     item_updates: dict[str, dict[str, str]] = {}
-    if isinstance(translations, dict):
-        for it in items:
+    model_name = provider_cfg.get("label") or provider_cfg["model"]
+    enriched_count = 0
+    translated_count = 0
+
+    # Step 1: Process items in small batches so free-tier token limits are respected
+    for start in range(0, len(pending_items), BATCH_SIZE):
+        batch = pending_items[start : start + BATCH_SIZE]
+        compact = []
+        for it in batch:
             iid = str(it.get("id") or "")
-            trans = translations.get(iid)
-            if not isinstance(trans, dict):
-                continue
-            title_zh = str(trans.get("title_zh") or "").strip()
-            summary_zh = str(trans.get("summary_zh") or "").strip()
-            if title_zh:
-                it["title_zh"] = title_zh
-                item_updates.setdefault(iid, {})["title_zh"] = title_zh
-            if summary_zh:
-                it["summary_zh"] = summary_zh
-                item_updates.setdefault(iid, {})["summary_zh"] = summary_zh
-            if title_zh or summary_zh:
-                translated_count += 1
+            title = str(it.get("title") or "")
+            context = str(it.get("excerpt") or it.get("summary") or "")[:360]
+            need_title_zh = is_mostly_english(title)
+            compact.append(
+                {
+                    "id": iid,
+                    "category": it.get("category", ""),
+                    "source": it.get("source", ""),
+                    "title": title[:160],
+                    "context": context,
+                    "need_title_zh": need_title_zh,
+                }
+            )
+
+        prompt = (
+            "请为以下新闻/技术文章逐条生成**让读者读完标题和简介就能立刻明白核心意思**的中文结果。\n"
+            "要求：\n"
+            "- 如果 need_title_zh=true，提供自然准确的中文标题 title_zh；否则可省略 title_zh 或留空。\n"
+            "- 无论中英文文章，都必须提供 summary_zh：45–85 个汉字，直接说清「发生了什么 + 核心内容/结论或影响」。"
+            "禁止写「本文介绍了」「点击查看」等空话；如果 context 较少，请结合 title 与 source 给出客观克制的要点说明，不要编造未提及的数字。\n"
+            "严格只返回 JSON：\n"
+            '{"items":{"id":{"title_zh":"...","summary_zh":"..."}}}\n\n'
+            "待处理列表：\n"
+            + json.dumps(compact, ensure_ascii=False)
+        )
+        try:
+            result, model_name = call_ai_json(prompt, provider_cfg=provider_cfg)
+        except Exception as exc:
+            print(f"[警告] AI 批次 {start // BATCH_SIZE + 1} 失败，跳过本批: {exc}", file=sys.stderr)
+            continue
+
+        # Accept both {"items": {...}} and legacy {"translations": {...}}
+        mapping = result.get("items") or result.get("translations") or {}
+        if isinstance(mapping, dict):
+            for it in batch:
+                iid = str(it.get("id") or "")
+                upd = mapping.get(iid)
+                if not isinstance(upd, dict):
+                    continue
+                t_zh = str(upd.get("title_zh") or "").strip()
+                s_zh = str(upd.get("summary_zh") or "").strip()
+                if t_zh and is_mostly_english(str(it.get("title") or "")):
+                    it["title_zh"] = t_zh
+                    item_updates.setdefault(iid, {})["title_zh"] = t_zh
+                    translated_count += 1
+                if s_zh:
+                    it["summary_zh"] = s_zh
+                    item_updates.setdefault(iid, {})["summary_zh"] = s_zh
+                    enriched_count += 1
+
+    # Step 2: Generate concise cross-category TL;DR + 3 highlight IDs
+    existing_brief = archive.get("ai_brief") or {}
+    tldr = list(existing_brief.get("tldr") or [])
+    highlight_ids = list(existing_brief.get("highlight_ids") or [])
+    if force or not tldr or pending_items:
+        brief_input = [
+            {
+                "id": str(it.get("id") or ""),
+                "category": it.get("category", ""),
+                "source": it.get("source", ""),
+                "title": str(it.get("title_zh") or it.get("title") or "")[:120],
+                "summary": str(it.get("summary_zh") or it.get("summary") or "")[:140],
+            }
+            for it in items[:max_items]
+        ]
+        brief_prompt = (
+            f"以下是 {archive.get('date')} 精选的 {len(brief_input)} 条新闻（涵盖时政要闻、财经洞察、科技与前沿）。\n"
+            "请返回 JSON：\n"
+            '{"tldr":["要点1","要点2","要点3"],"highlight_ids":["id1","id2","id3"]}\n'
+            "要求：\n"
+            "- tldr 提炼 3 条今日最核心信号（尽量兼顾时政/财经/科技），每条 20–45 字，直接给结论。\n"
+            "- highlight_ids 挑选 3 篇最值得精读的 id（必须是列表中真实存在的 id，尽量分布在不同分类）。\n\n"
+            + json.dumps(brief_input, ensure_ascii=False)
+        )
+        try:
+            brief_res, model_name = call_ai_json(brief_prompt, provider_cfg=provider_cfg)
+            valid_ids = {str(it.get("id") or "") for it in items}
+            new_tldr = [str(x).strip() for x in (brief_res.get("tldr") or []) if str(x).strip()][:4]
+            new_hl = [
+                str(hid).strip()
+                for hid in (brief_res.get("highlight_ids") or [])
+                if str(hid).strip() in valid_ids
+            ][:3]
+            if new_tldr:
+                tldr = new_tldr
+            if new_hl:
+                highlight_ids = new_hl
+        except Exception as exc:
+            print(f"[警告] AI 今日核心信号生成失败，保留旧值: {exc}", file=sys.stderr)
 
     ai_brief = {
         "tldr": tldr,
@@ -287,7 +362,6 @@ def enrich_daily(
         encoding="utf-8",
     )
 
-    # Sync enrichment into .tmp_run_result.json if matching date
     if run_result_file.exists():
         try:
             run_data = json.loads(run_result_file.read_text(encoding="utf-8"))
@@ -305,8 +379,8 @@ def enrich_daily(
             pass
 
     print(
-        f"[成功] AI 增强完成 ({model_name}): 生成 {len(tldr)} 条 TL;DR、"
-        f"标记 {len(highlight_ids)} 篇必读、翻译 {translated_count} 篇英文文章"
+        f"[成功] AI 增强完成 ({model_name}): 概括 {enriched_count} 篇、"
+        f"翻译标题 {translated_count} 篇、TL;DR {len(tldr)} 条、必读 {len(highlight_ids)} 篇"
     )
     return 0
 
@@ -332,8 +406,8 @@ def synthesize_weekly(
         for it in items[:30]
     ]
     prompt = (
-        f"以下是 {week_label}（{date_range}）精选的 {len(compact)} 条科技/AI/独立思考周刊候选文章。\n"
-        "请作为极客周刊主编，严格返回如下 JSON：\n"
+        f"以下是 {week_label}（{date_range}）精选的 {len(compact)} 条时政/财经/科技周刊候选文章。\n"
+        "请作为主编，严格返回如下 JSON：\n"
         '{"theme_title":"本周主题短标题(8-16字)","intro":"一段克制有洞察力的周刊开场白(40-90字)",'
         '"trends":["本周趋势1(18-40字)","本周趋势2","本周趋势3"],'
         '"top_picks":[{"id":"真实存在的id","reason":"推荐理由(15-35字)"}]}\n'
@@ -367,9 +441,9 @@ def synthesize_weekly(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="为每日 RSS 归档生成 AI 导读与英文翻译")
+    parser = argparse.ArgumentParser(description="为每日 RSS 归档生成中文翻译、核心概括与 TL;DR")
     parser.add_argument("--date", type=str, default=None, help="指定日期 YYYY-MM-DD")
-    parser.add_argument("--force", action="store_true", help="强制重新翻译已有译文的文章")
+    parser.add_argument("--force", action="store_true", help="强制重新生成全部摘要与译文")
     parser.add_argument("--dry-run", action="store_true", help="仅检查待处理数量，不调用 API")
     args = parser.parse_args()
 

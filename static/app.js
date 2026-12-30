@@ -69,6 +69,7 @@
     var feedListEl = document.getElementById("feed-list");
     var globalResultsEl = document.getElementById("global-search-results");
     var cards = Array.prototype.slice.call(document.querySelectorAll("#feed-list .card[data-id]"));
+    var sections = Array.prototype.slice.call(document.querySelectorAll("#feed-list .category-section"));
     var categoryButtons = Array.prototype.slice.call(
       document.querySelectorAll("[data-category-filter]")
     );
@@ -213,10 +214,7 @@
           card.appendChild(createEl("p", "editor-note-box", "💬 老张点评：" + entry.note));
         }
         if (entry.s && entry.s !== entry.note) {
-          var details = createEl("details", "card-summary");
-          details.appendChild(createEl("summary", "", "展开摘要"));
-          details.appendChild(createEl("p", "", entry.s));
-          card.appendChild(details);
+          card.appendChild(createEl("p", "card-summary-text", entry.s));
         }
 
         var actions = createEl("div", "card-actions");
@@ -298,6 +296,17 @@
 
       if (visibleCountEl) visibleCountEl.textContent = "显示 " + visibleCount + " 篇";
       if (unreadCountEl) unreadCountEl.textContent = "未读 " + unreadTotal + " 篇";
+      sections.forEach(function (sec) {
+        var secCards = sec.querySelectorAll(".card[data-id]");
+        var anyVisible = false;
+        for (var i = 0; i < secCards.length; i++) {
+          if (!secCards[i].hidden) {
+            anyVisible = true;
+            break;
+          }
+        }
+        sec.hidden = !anyVisible;
+      });
       if (filterEmptyEl && cards.length > 0) filterEmptyEl.hidden = visibleCount > 0;
     }
 

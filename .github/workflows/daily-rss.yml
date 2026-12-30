@@ -2,8 +2,8 @@ name: Daily RSS Digest
 
 on:
   schedule:
-    # 每天 UTC 00:00（北京时间 08:00）
-    - cron: "0 0 * * *"
+    # 每天 UTC 00:20（北京时间 08:20 启动，抵消 GitHub Actions 排队耗时，稳定在 08:30 左右发布）
+    - cron: "20 0 * * *"
   workflow_dispatch:
     inputs:
       force_notify:
@@ -31,6 +31,7 @@ permissions:
   contents: write
   deployments: write
   issues: write
+  models: read
 
 concurrency:
   group: daily-rss
@@ -79,6 +80,12 @@ jobs:
           DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
+          SILICONFLOW_MODEL: ${{ vars.SILICONFLOW_MODEL }}
+          GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -m scripts.ai
 
       - name: Commit updated archive data

@@ -108,7 +108,7 @@
       data-category-filter="{{ tab.name }}"
       aria-pressed="false"
     >
-      {{ "%02d"|format(loop.index) }} · {{ tab.name }} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
+      {{ "%02d"|format(loop.index) }} · {{ tab.name }}{% if tab.ratio_label %} {{ tab.ratio_label }}{% endif %} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
     </button>
     {% endfor %}
   </div>
@@ -160,82 +160,95 @@
 </section>
 
 <main class="feed-list" id="feed-list">
-  {% if items %}
-    {% for item in items %}
-    <article
-      class="card{% if item.is_editor_pick %} is-editor-pick{% elif item.is_highlight %} is-highlight{% endif %}"
-      data-id="{{ item.id }}"
-      data-category="{{ item.category }}"
-      data-highlight="{{ '1' if (item.is_highlight or item.is_editor_pick) else '0' }}"
-      data-search="{{ item.search_blob }}"
-    >
-      <div class="card-meta">
-        <span class="card-idx">{{ "%02d"|format(loop.index) }}</span>
-        {% if item.is_editor_pick %}
-        <span class="pick-badge">📌 主理人推荐</span>
-        {% elif item.is_highlight %}
-        <span class="highlight-badge">★ 今日必读</span>
-        {% endif %}
-        {% if item.is_hot_topic %}
-        <span class="hot-badge">🔥 多源热议 · {{ (item.related_sources|length) + 1 }}源</span>
-        {% endif %}
-        <span class="source-badge">{{ item.source }}</span>
-        <span class="category-label">{{ item.category }}</span>
-        {% if item.published_display %}
-        <time datetime="{{ item.published_at }}">{{ item.published_display }}</time>
-        {% endif %}
+  {% if category_sections %}
+    {% for sec in category_sections %}
+    <section class="category-section{% if sec.is_editor_section %} is-editor-section{% endif %}" data-category-section="{{ sec.name }}">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span class="section-idx">{{ "%02d"|format(sec.index) }}</span>
+          <span>{{ sec.name }}</span>
+          {% if sec.ratio_label %}
+          <span class="section-ratio">{{ sec.ratio_label }}</span>
+          {% endif %}
+        </h2>
+        <span class="section-count">{{ sec["items"]|length }} 篇</span>
       </div>
 
-      <h2 class="card-heading">
-        {% if item.link %}
-        <a
-          href="{{ item.link }}"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="card-title"
-        >{{ item.display_title }}</a>
-        {% else %}
-        <span class="card-title">{{ item.display_title }}</span>
-        {% endif %}
-      </h2>
+      <div class="section-cards">
+        {% for item in sec["items"] %}
+        <article
+          class="card{% if item.is_editor_pick %} is-editor-pick{% elif item.is_highlight %} is-highlight{% endif %}"
+          data-id="{{ item.id }}"
+          data-category="{{ item.category }}"
+          data-highlight="{{ '1' if (item.is_highlight or item.is_editor_pick) else '0' }}"
+          data-search="{{ item.search_blob }}"
+        >
+          <div class="card-meta">
+            <span class="card-idx">{{ "%02d"|format(loop.index) }}</span>
+            {% if item.is_editor_pick %}
+            <span class="pick-badge">📌 主理人推荐</span>
+            {% elif item.is_highlight %}
+            <span class="highlight-badge">★ 今日必读</span>
+            {% endif %}
+            {% if item.is_hot_topic %}
+            <span class="hot-badge">🔥 多源热议 · {{ (item.related_sources|length) + 1 }}源</span>
+            {% endif %}
+            <span class="source-badge">{{ item.source }}</span>
+            {% if item.published_display %}
+            <time datetime="{{ item.published_at }}">{{ item.published_display }}</time>
+            {% endif %}
+          </div>
 
-      {% if item.original_title %}
-      <p class="card-en-title">EN: {{ item.original_title }}</p>
-      {% endif %}
+          <h3 class="card-heading">
+            {% if item.link %}
+            <a
+              href="{{ item.link }}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="card-title"
+            >{{ item.display_title }}</a>
+            {% else %}
+            <span class="card-title">{{ item.display_title }}</span>
+            {% endif %}
+          </h3>
 
-      {% if item.editor_note %}
-      <p class="editor-note-box">💬 老张点评：{{ item.editor_note }}</p>
-      {% endif %}
+          {% if item.original_title %}
+          <p class="card-en-title">EN: {{ item.original_title }}</p>
+          {% endif %}
 
-      {% if item.display_summary and item.display_summary != item.editor_note %}
-      <details class="card-summary">
-        <summary>展开摘要</summary>
-        <p>{{ item.display_summary }}</p>
-      </details>
-      {% endif %}
+          {% if item.editor_note %}
+          <p class="editor-note-box">💬 老张点评：{{ item.editor_note }}</p>
+          {% endif %}
 
-      {% if item.related_sources %}
-      <div class="related-sources">
-        <span class="related-label">同题报道</span>
-        {% for rel in item.related_sources %}
-        <a href="{{ rel.link }}" target="_blank" rel="noopener noreferrer" class="related-link">
-          {{ rel.source }}
-        </a>
+          {% if item.display_summary and item.display_summary != item.editor_note %}
+          <p class="card-summary-text">{{ item.display_summary }}</p>
+          {% endif %}
+
+          {% if item.related_sources %}
+          <div class="related-sources">
+            <span class="related-label">同题报道</span>
+            {% for rel in item.related_sources %}
+            <a href="{{ rel.link }}" target="_blank" rel="noopener noreferrer" class="related-link">
+              {{ rel.source }}
+            </a>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="card-actions">
+            <button
+              type="button"
+              class="read-btn"
+              data-read-toggle="{{ item.id }}"
+              aria-pressed="false"
+            >
+              标记已读
+            </button>
+          </div>
+        </article>
         {% endfor %}
       </div>
-      {% endif %}
-
-      <div class="card-actions">
-        <button
-          type="button"
-          class="read-btn"
-          data-read-toggle="{{ item.id }}"
-          aria-pressed="false"
-        >
-          标记已读
-        </button>
-      </div>
-    </article>
+    </section>
     {% endfor %}
   {% else %}
     <div class="empty-state" id="initial-empty">

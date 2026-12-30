@@ -1,4 +1,4 @@
-"""Fetch RSS/Atom feeds, GitHub Trending, and editor picks; filter, cluster, deduplicate, and archive."""
+"""Fetch RSS/Atom feeds, GitHub Trending, and editor picks; filter, cluster, balance quotas, hydrate excerpts, and archive."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import html
 import json
 import os
 import re
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -47,6 +48,10 @@ STOP_WORDS = {
     "http", "https", "www", "com", "org", "net", "blog", "post", "show", "ask",
     "release", "released", "launch", "launched", "update", "updated", "guide",
 }
+BOILERPLATE_SUMMARY_RE = re.compile(
+    r"^\s*(?:article url:|comments url:|comments\b|points:\s*\d+|read more\b|continue reading\b)",
+    re.IGNORECASE,
+)
 
 
 class _HTMLTextExtractor(HTMLParser):
@@ -79,7 +84,57 @@ class _HTMLTextExtractor(HTMLParser):
         return "".join(self._chunks)
 
 
-def strip_html(raw: str, max_length: int = 180) -> str:
+class _PageExcerptParser(HTMLParser):
+    """Extract meta description / og:description and leading article paragraphs from HTML."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.meta_desc: str = ""
+        self.og_desc: str = ""
+        self.paragraphs: list[str] = []
+        self._in_p = False
+        self._skip_depth = 0
+        self._buf: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag_lower = tag.lower()
+        if tag_lower in ("script", "style", "noscript", "nav", "header", "footer", "aside"):
+            self._skip_depth += 1
+            return
+        if tag_lower == "meta":
+            attr_map = {k.lower(): (v or "").strip() for k, v in attrs}
+            content = attr_map.get("content", "")
+            if not content:
+                return
+            name = attr_map.get("name", "").lower()
+            prop = attr_map.get("property", "").lower()
+            if name == "description" and not self.meta_desc:
+                self.meta_desc = content
+            elif prop == "og:description" and not self.og_desc:
+                self.og_desc = content
+        elif tag_lower == "p" and self._skip_depth == 0 and len(self.paragraphs) < 4:
+            self._in_p = True
+            self._buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        tag_lower = tag.lower()
+        if tag_lower in ("script", "style", "noscript", "nav", "header", "footer", "aside"):
+            if self._skip_depth > 0:
+                self._skip_depth -= 1
+            return
+        if tag_lower == "p" and self._in_p:
+            text = WHITESPACE_RE.sub(" ", html.unescape("".join(self._buf))).strip()
+            if len(text) >= 40:
+                self.paragraphs.append(text)
+            self._in_p = False
+            self._buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_p and self._skip_depth == 0:
+            self._buf.append(data)
+
+
+def strip_html(raw: str, max_length: int = 220) -> str:
     """Convert HTML snippet to clean single-line plain text and truncate cleanly."""
     if not raw:
         return ""
@@ -91,6 +146,119 @@ def strip_html(raw: str, max_length: int = 180) -> str:
     if len(text) <= max_length:
         return text
     return text[: max_length - 1].rstrip() + "…"
+
+
+def is_weak_summary(summary: str) -> bool:
+    """Return True if a summary is empty, too short, or boilerplate (e.g. HN metadata)."""
+    cleaned = (summary or "").strip()
+    if len(cleaned) < 50:
+        return True
+    if BOILERPLATE_SUMMARY_RE.match(cleaned):
+        return True
+    if "Comments URL:" in cleaned and "Points:" in cleaned:
+        return True
+    return False
+
+
+def sanitize_summary(summary: str) -> str:
+    """Clean known feed boilerplate like HN 'Article URL: ... Comments URL: ...'."""
+    cleaned = (summary or "").strip()
+    if "Article URL:" in cleaned and "Comments URL:" in cleaned:
+        return ""
+    if BOILERPLATE_SUMMARY_RE.match(cleaned) and len(cleaned) < 100:
+        return ""
+    return cleaned
+
+
+def extract_page_excerpt(markup: str, max_length: int = 420) -> str:
+    """Extract clean article excerpt text from raw HTML markup."""
+    if not markup:
+        return ""
+    parser = _PageExcerptParser()
+    try:
+        parser.feed(markup)
+        parser.close()
+    except Exception:
+        return ""
+    best = parser.og_desc or parser.meta_desc or ""
+    best = WHITESPACE_RE.sub(" ", html.unescape(best)).strip()
+    para_text = " ".join(parser.paragraphs).strip()
+    if len(para_text) > len(best) and len(para_text) >= 60:
+        combined = f"{best} {para_text}".strip() if best and best not in para_text else para_text
+    else:
+        combined = best or para_text
+    combined = WHITESPACE_RE.sub(" ", combined).strip()
+    if len(combined) <= max_length:
+        return combined
+    return combined[: max_length - 1].rstrip() + "…"
+
+
+def _fetch_one_excerpt(url: str, timeout: int = 6) -> str:
+    safe_url = sanitize_url(url)
+    if not safe_url:
+        return ""
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+        ),
+        "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
+    }
+    try:
+        resp = requests.get(safe_url, headers=headers, timeout=timeout, stream=True)
+        resp.raise_for_status()
+        ctype = (resp.headers.get("Content-Type") or "").lower()
+        if ctype and "html" not in ctype and "xml" not in ctype:
+            resp.close()
+            return ""
+        chunks: list[bytes] = []
+        total = 0
+        for chunk in resp.iter_content(chunk_size=16384):
+            chunks.append(chunk)
+            total += len(chunk)
+            if total >= 180_000:
+                break
+        resp.close()
+        raw = b"".join(chunks)
+        encoding = resp.encoding or "utf-8"
+        try:
+            text = raw.decode(encoding, errors="replace")
+        except LookupError:
+            text = raw.decode("utf-8", errors="replace")
+        return extract_page_excerpt(text, max_length=420)
+    except Exception:
+        return ""
+
+
+def hydrate_weak_summaries(items: list[dict[str, Any]], timeout: int = 6) -> int:
+    """Concurrently fetch article excerpts for items with missing or weak RSS summaries."""
+    targets = [
+        it for it in items
+        if is_weak_summary(str(it.get("summary") or "")) and sanitize_url(str(it.get("link") or ""))
+    ]
+    if not targets:
+        return 0
+
+    hydrated = 0
+    max_workers = min(8, len(targets))
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = {
+            executor.submit(_fetch_one_excerpt, str(it["link"]), timeout): it
+            for it in targets
+        }
+        for future in as_completed(futures):
+            item = futures[future]
+            try:
+                excerpt = future.result()
+            except Exception:
+                excerpt = ""
+            if excerpt and len(excerpt) >= 30:
+                item["excerpt"] = excerpt
+                if is_weak_summary(str(item.get("summary") or "")):
+                    short = excerpt if len(excerpt) <= 180 else excerpt[:179].rstrip() + "…"
+                    item["summary"] = short
+                hydrated += 1
+    return hydrated
 
 
 def sanitize_url(url: str) -> str:
@@ -196,7 +364,6 @@ def cluster_hot_topics(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]
         else:
             regular.append(it)
 
-    # Sort best primary candidates first: richer summary + newer published_at
     regular.sort(
         key=lambda it: (
             len(str(it.get("summary") or "")) > 20,
@@ -207,7 +374,7 @@ def cluster_hot_topics(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]
     )
 
     clusters: list[dict[str, Any]] = []
-    cluster_meta: list[tuple[set[str], set[str], str]] = []  # (sources, tokens, repo_slug)
+    cluster_meta: list[tuple[set[str], set[str], str]] = []
     merged_count = 0
 
     for item in regular:
@@ -256,6 +423,96 @@ def cluster_hot_topics(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]
     return editor_items + clusters, merged_count
 
 
+def select_by_category_quota(
+    items: list[dict[str, Any]],
+    cfg_categories: list[dict[str, Any]],
+    *,
+    editor_pick_category: str = "主理人私藏",
+) -> list[dict[str, Any]]:
+    """Select items per category quota using source-diverse round-robin, in strict category order."""
+    editor_picks = [it for it in items if it.get("is_editor_pick")]
+    regular = [it for it in items if not it.get("is_editor_pick")]
+
+    by_cat: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for it in regular:
+        by_cat[str(it.get("category") or "未分类")].append(it)
+
+    selected: list[dict[str, Any]] = list(editor_picks)
+    seen_cats: set[str] = set()
+
+    for cat_cfg in cfg_categories:
+        cat_name = str(cat_cfg.get("name") or "")
+        if not cat_name:
+            continue
+        seen_cats.add(cat_name)
+        quota = int(cat_cfg.get("quota") or 0)
+        pool = by_cat.get(cat_name) or []
+        if not pool:
+            continue
+
+        # Sort hot topics first, then newest
+        pool.sort(
+            key=lambda it: (
+                1 if it.get("is_hot_topic") else 0,
+                1 if not is_weak_summary(str(it.get("summary") or "")) else 0,
+                str(it.get("published_at") or ""),
+            ),
+            reverse=True,
+        )
+
+        if quota <= 0 or len(pool) <= quota:
+            selected.extend(pool)
+            continue
+
+        # Source-diverse round-robin so one noisy feed never crowds out others
+        picked: list[dict[str, Any]] = []
+        by_source: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        source_order: list[str] = []
+        for it in pool:
+            src = str(it.get("source") or "unknown")
+            if src not in by_source:
+                source_order.append(src)
+            by_source[src].append(it)
+
+        while len(picked) < quota:
+            added = False
+            for src in source_order:
+                bucket = by_source[src]
+                if bucket and len(picked) < quota:
+                    picked.append(bucket.pop(0))
+                    added = True
+            if not added:
+                break
+        selected.extend(picked)
+
+    # Append any remaining categories not listed in cfg_categories
+    for cat_name, pool in by_cat.items():
+        if cat_name in seen_cats or cat_name == editor_pick_category:
+            continue
+        pool.sort(key=lambda it: str(it.get("published_at") or ""), reverse=True)
+        selected.extend(pool)
+
+    return selected
+
+
+def _sort_items_by_category_order(
+    items: list[dict[str, Any]],
+    category_order: list[str],
+) -> list[dict[str, Any]]:
+    rank_map = {name: idx for idx, name in enumerate(category_order)}
+    return sorted(
+        items,
+        key=lambda it: (
+            0 if it.get("is_editor_pick") else 1,
+            rank_map.get(str(it.get("category") or ""), len(rank_map)),
+            0 if it.get("is_hot_topic") else 1,
+            -(datetime.fromisoformat(str(it["published_at"]).replace("Z", "+00:00")).timestamp())
+            if it.get("published_at")
+            else 0.0,
+        ),
+    )
+
+
 def parse_entry_timestamp(entry: Any) -> datetime | None:
     """Extract entry timestamp as UTC datetime from feedparser struct_time fields."""
     for field in ("published_parsed", "updated_parsed", "created_parsed"):
@@ -270,7 +527,7 @@ def parse_entry_timestamp(entry: Any) -> datetime | None:
 
 
 def extract_entry_summary(entry: Any) -> str:
-    """Pick the best summary/description field from a feed entry and strip HTML."""
+    """Pick the best summary/description field from a feed entry, strip HTML, drop boilerplate."""
     raw = entry.get("summary") or entry.get("description") or ""
     if not raw:
         content = entry.get("content")
@@ -278,7 +535,8 @@ def extract_entry_summary(entry: Any) -> str:
             first = content[0]
             if isinstance(first, dict):
                 raw = first.get("value") or ""
-    return strip_html(str(raw), max_length=180)
+    cleaned = strip_html(str(raw), max_length=220)
+    return sanitize_summary(cleaned)
 
 
 def load_existing_archives(
@@ -414,18 +672,6 @@ def fetch_single_feed(
     return [item for _, item in candidates[:max_items]], filtered_count, None
 
 
-def _sort_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return sorted(
-        items,
-        key=lambda it: (
-            1 if it.get("is_editor_pick") else 0,
-            1 if it.get("is_hot_topic") else 0,
-            str(it.get("published_at") or ""),
-        ),
-        reverse=True,
-    )
-
-
 def run_fetch(
     config_path: Path = FEEDS_FILE,
     data_dir: Path = DATA_DIR,
@@ -434,8 +680,9 @@ def run_fetch(
     target_date_str: str | None = None,
     now_utc: datetime | None = None,
     close_consumed_picks: bool = False,
+    hydrate: bool = True,
 ) -> dict[str, Any]:
-    """Execute full RSS/Trending/Picks fetch, filter, cluster, deduplicate, and archive."""
+    """Execute full fetch, filter, cluster, quota-balance, excerpt-hydrate, and archive."""
     cfg = load_config(config_path)
     site = cfg["site"]
     global_filters = cfg.get("filters") or {"include_keywords": [], "exclude_keywords": []}
@@ -462,10 +709,7 @@ def run_fetch(
     tasks: list[tuple[str, dict[str, Any], list[str], list[str]]] = []
     category_order: list[str] = []
     ep_cfg = cfg.get("editor_picks") or {}
-    if ep_cfg.get("enabled", True):
-        ep_cat = str(ep_cfg.get("category") or "主理人私藏")
-        if ep_cat not in category_order:
-            category_order.append(ep_cat)
+    ep_cat = str(ep_cfg.get("category") or "主理人私藏")
 
     for cat in cfg["categories"]:
         cat_name = cat["name"]
@@ -486,7 +730,7 @@ def run_fetch(
 
     gt_cfg = cfg.get("github_trending") or {}
     if gt_cfg.get("enabled", True):
-        gt_cat = str(gt_cfg.get("category") or "开源热榜")
+        gt_cat = str(gt_cfg.get("category") or "科技与前沿")
         if gt_cat not in category_order:
             category_order.append(gt_cat)
 
@@ -520,7 +764,7 @@ def run_fetch(
                 if items:
                     fetched_items.extend(items)
 
-    # 2. Fetch GitHub Trending (optional)
+    # 2. Fetch GitHub Trending (folded into configured category, default 科技与前沿)
     if gt_cfg.get("enabled", True):
         gt_items, gt_err = trending.fetch_github_trending(cfg, now, local_tz)
         if gt_err:
@@ -528,12 +772,12 @@ def run_fetch(
         if gt_items:
             fetched_items.extend(gt_items)
 
-    # 3. Fetch Editor Picks from GitHub Issues (optional)
-    pick_items, consumed_issue_nums, pick_err = picks.fetch_editor_picks(cfg, now, local_tz)
+    # 3. Fetch Editor Picks from GitHub Issues
+    pick_items, _, pick_err = picks.fetch_editor_picks(cfg, now, local_tz)
     if pick_err:
         failed_feeds.append(pick_err)
 
-    # Deduplicate picks & fetched items against prior days and existing today items
+    # Deduplicate against prior days and existing today items
     new_items: list[dict[str, Any]] = []
     batch_seen: set[str] = set()
     new_pick_issue_nums: list[int] = []
@@ -555,12 +799,30 @@ def run_fetch(
         new_items.append(item)
 
     # 4. Cross-source hot topic clustering
-    merged_raw = existing_today_items + new_items
-    merged_items, clustered_count = cluster_hot_topics(merged_raw)
-    merged_items = _sort_items(merged_items)
-    new_items = _sort_items(new_items)
-    failed_feeds.sort(key=lambda f: f["name"])
+    combined_raw = existing_today_items + new_items
+    clustered_all, clustered_count = cluster_hot_topics(combined_raw)
 
+    # 5. Enforce 20% / 20% / 60% category quotas with source-diverse round-robin
+    merged_items = select_by_category_quota(
+        clustered_all,
+        cfg["categories"],
+        editor_pick_category=ep_cat,
+    )
+    full_order = ([ep_cat] if any(it.get("is_editor_pick") for it in merged_items) else []) + category_order
+    merged_items = _sort_items_by_category_order(merged_items, full_order)
+
+    # Keep only new items that survived quota selection for today's run result
+    merged_ids = {str(it.get("id") or "") for it in merged_items}
+    selected_new_items = [
+        it for it in merged_items if str(it.get("id") or "") not in existing_today_ids and str(it.get("id") or "") in merged_ids
+    ]
+
+    # 6. Hydrate weak/missing summaries from article pages (only on final ~25 selected items)
+    hydrated_count = 0
+    if hydrate:
+        hydrated_count = hydrate_weak_summaries(merged_items, timeout=6)
+
+    failed_feeds.sort(key=lambda f: f["name"])
     editor_pick_count = sum(1 for it in merged_items if it.get("is_editor_pick"))
     generated_at = now.astimezone(local_tz).isoformat()
     archive_payload: dict[str, Any] = {
@@ -570,8 +832,9 @@ def run_fetch(
         "total_count": len(merged_items),
         "filtered_count": total_filtered,
         "clustered_count": clustered_count,
+        "hydrated_count": hydrated_count,
         "editor_pick_count": editor_pick_count,
-        "categories": category_order,
+        "categories": full_order,
         "failed_feeds": failed_feeds,
         "items": merged_items,
     }
@@ -586,7 +849,7 @@ def run_fetch(
 
     pruned_files = prune_old_archives(data_dir, target_date, int(site["retention_days"]))
 
-    # 5. Optionally close consumed GitHub Issue picks after archive is safely written
+    # 7. Optionally close consumed GitHub Issue picks
     closed_picks: list[int] = []
     gh_token = (os.getenv("GITHUB_TOKEN") or "").strip()
     if close_consumed_picks and gh_token and new_pick_issue_nums:
@@ -604,15 +867,17 @@ def run_fetch(
         "date": date_str,
         "issue_number": issue_number,
         "generated_at": generated_at,
-        "new_count": len(new_items),
+        "new_count": len(selected_new_items),
         "total_today_count": len(merged_items),
         "filtered_count": total_filtered,
         "clustered_count": clustered_count,
+        "hydrated_count": hydrated_count,
         "editor_pick_count": editor_pick_count,
         "closed_picks": closed_picks,
+        "categories": full_order,
         "failed_feeds": failed_feeds,
         "pruned_files": pruned_files,
-        "new_items": new_items,
+        "new_items": selected_new_items,
     }
     if existing_ai_brief:
         run_result["ai_brief"] = existing_ai_brief
@@ -643,17 +908,24 @@ def main() -> None:
         action="store_true",
         help="收录主理人特别推荐 Issue 后自动留言并关闭",
     )
+    parser.add_argument(
+        "--no-hydrate",
+        action="store_true",
+        help="跳过抓取缺失摘要的文章正文预览",
+    )
     args = parser.parse_args()
 
     result = run_fetch(
         lookback_hours=args.lookback_hours,
         target_date_str=args.date,
         close_consumed_picks=args.close_consumed_picks,
+        hydrate=not args.no_hydrate,
     )
     print(
         f"[{result['date']} · #{result['issue_number']:03d}] 本次新增 {result['new_count']} 篇，"
         f"今日共 {result['total_today_count']} 篇（推荐 {result['editor_pick_count']} / "
-        f"聚类合并 {result['clustered_count']} / 关键词过滤 {result['filtered_count']}），"
+        f"聚类合并 {result['clustered_count']} / 补全摘要 {result['hydrated_count']} / "
+        f"关键词过滤 {result['filtered_count']}），"
         f"失败源 {len(result['failed_feeds'])} 个"
     )
     if result["closed_picks"]:

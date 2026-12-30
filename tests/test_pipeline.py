@@ -189,6 +189,18 @@ class TestAIEnrichment(unittest.TestCase):
         self.assertEqual(
             ai.detect_ai_provider({"GEMINI_API_KEY": "gk-1"})["provider"], "gemini"
         )
+        self.assertEqual(
+            ai.detect_ai_provider({"GROQ_API_KEY": "gsk-1"})["base_url"],
+            "https://api.groq.com/openai/v1",
+        )
+        self.assertEqual(
+            ai.detect_ai_provider({"SILICONFLOW_API_KEY": "sf-1"})["base_url"],
+            "https://api.siliconflow.cn/v1",
+        )
+        gh_cfg = ai.detect_ai_provider({"GITHUB_TOKEN": "ghs_test"})
+        self.assertIsNotNone(gh_cfg)
+        self.assertEqual(gh_cfg["base_url"], "https://models.github.ai/inference")
+        self.assertEqual(gh_cfg["model"], "openai/gpt-4o-mini")
 
     def test_enrich_daily_openai_compat_and_graceful_fallback(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -218,14 +230,25 @@ class TestAIEnrichment(unittest.TestCase):
                 rc = ai.enrich_daily(data_dir=root, run_result_file=run_result)
             self.assertEqual(rc, 0)
 
-            # OpenAI-compat fenced JSON response
-            mock_resp = MagicMock()
-            mock_resp.raise_for_status.return_value = None
-            mock_resp.json.return_value = {
+            # OpenAI-compat batched summary + brief synthesis calls
+            batch_resp = MagicMock()
+            batch_resp.raise_for_status.return_value = None
+            batch_resp.json.return_value = {
                 "choices": [
                     {
                         "message": {
-                            "content": '```json\n{"tldr":["开源模型迎来新突破"],"highlight_ids":["id1"],"translations":{"id1":{"title_zh":"新开源模型今日发布","summary_zh":"本地推理基准表现出色。"}}}\n```'
+                            "content": '```json\n{"items":{"id1":{"title_zh":"新开源模型今日发布","summary_zh":"本地推理基准表现出色，显著降低端侧部署门槛。"}}}\n```'
+                        }
+                    }
+                ]
+            }
+            brief_resp = MagicMock()
+            brief_resp.raise_for_status.return_value = None
+            brief_resp.json.return_value = {
+                "choices": [
+                    {
+                        "message": {
+                            "content": '{"tldr":["开源模型迎来新突破"],"highlight_ids":["id1"]}'
                         }
                     }
                 ]
@@ -234,11 +257,14 @@ class TestAIEnrichment(unittest.TestCase):
                 os.environ,
                 {"AI_API_KEY": "sk-test", "AI_BASE_URL": "https://api.deepseek.com/v1"},
                 clear=True,
-            ), patch("scripts.ai.requests.post", return_value=mock_resp):
+            ), patch("scripts.ai.requests.post", side_effect=[batch_resp, brief_resp]):
                 rc = ai.enrich_daily(data_dir=root, run_result_file=run_result)
             self.assertEqual(rc, 0)
             saved = json.loads(archive_path.read_text(encoding="utf-8"))
             self.assertEqual(saved["items"][0]["title_zh"], "新开源模型今日发布")
+            self.assertEqual(
+                saved["items"][0]["summary_zh"], "本地推理基准表现出色，显著降低端侧部署门槛。"
+            )
             self.assertEqual(saved["ai_brief"]["highlight_ids"], ["id1"])
 
             # HTTP error -> degrade gracefully with exit 0
@@ -465,6 +491,8 @@ categories:
             self.assertIn("今日核心信号", index_html)
             self.assertIn("中文安全标题", index_html)
             self.assertIn("★ 今日必读", index_html)
+            self.assertIn("card-summary-text", index_html)
+            self.assertNotIn('<details class="card-summary">', index_html)
 
 
 class TestNotify(unittest.TestCase):
@@ -839,6 +867,62 @@ class TestTop3Upgrades(unittest.TestCase):
         self.assertIn("🔥 多源热议 · 2源", art["content"])
         self.assertIn("热点聚合 1", art["content"])
         self.assertNotIn("<script>x</script>", art["content"])
+
+    def test_quota_hydration_and_strict_category_order(self) -> None:
+        self.assertTrue(fetch.is_weak_summary(""))
+        self.assertTrue(fetch.is_weak_summary("Article URL: https://x.com Comments URL: https://news.ycombinator.com Points: 120"))
+        self.assertEqual(
+            fetch.sanitize_summary("Article URL: https://x.com Comments URL: https://news.ycombinator.com"),
+            "",
+        )
+        html_doc = (
+            '<html><head><meta property="og:description" content="OpenAI announced a new efficient model."></head>'
+            '<body><p>This is a detailed paragraph explaining the architecture, benchmark gains, and pricing cuts.</p></body></html>'
+        )
+        excerpt = fetch.extract_page_excerpt(html_doc)
+        self.assertIn("OpenAI announced", excerpt)
+        self.assertIn("benchmark gains", excerpt)
+
+        cfg_cats = [
+            {"name": "时政要闻", "quota": 2},
+            {"name": "财经洞察", "quota": 2},
+            {"name": "科技与前沿", "quota": 3},
+        ]
+        raw_items = [
+            {"id": "p1", "category": "时政要闻", "source": "BBC", "summary": "ok" * 30, "published_at": "2026-12-30T07:00:00+08:00"},
+            {"id": "p2", "category": "时政要闻", "source": "BBC", "summary": "ok" * 30, "published_at": "2026-12-30T06:00:00+08:00"},
+            {"id": "p3", "category": "时政要闻", "source": "NPR", "summary": "ok" * 30, "published_at": "2026-12-30T05:00:00+08:00"},
+            {"id": "f1", "category": "财经洞察", "source": "CNBC", "summary": "ok" * 30, "published_at": "2026-12-30T07:00:00+08:00"},
+            {"id": "f2", "category": "财经洞察", "source": "FT", "summary": "ok" * 30, "published_at": "2026-12-30T06:00:00+08:00"},
+            {"id": "f3", "category": "财经洞察", "source": "FT", "summary": "ok" * 30, "published_at": "2026-12-30T05:00:00+08:00"},
+            {"id": "t1", "category": "科技与前沿", "source": "Google", "summary": "ok" * 30, "published_at": "2026-12-30T07:00:00+08:00"},
+            {"id": "t2", "category": "科技与前沿", "source": "OpenAI", "summary": "ok" * 30, "published_at": "2026-12-30T06:00:00+08:00"},
+            {"id": "t3", "category": "科技与前沿", "source": "NVIDIA", "summary": "ok" * 30, "published_at": "2026-12-30T05:00:00+08:00"},
+            {"id": "t4", "category": "科技与前沿", "source": "TechCrunch", "summary": "ok" * 30, "published_at": "2026-12-30T04:00:00+08:00"},
+        ]
+        selected = fetch.select_by_category_quota(raw_items, cfg_cats)
+        self.assertEqual(len(selected), 7)
+        # Source diversity picked 1 BBC + 1 NPR for 时政要闻
+        pol_sources = {x["source"] for x in selected if x["category"] == "时政要闻"}
+        self.assertEqual(pol_sources, {"BBC", "NPR"})
+
+        # WeChat preserves strict 时政要闻 → 财经洞察 → 科技与前沿 order
+        wechat_payload = {
+            "date": "2026-12-30",
+            "issue_number": 2,
+            "new_count": 3,
+            "categories": ["时政要闻", "财经洞察", "科技与前沿"],
+            "new_items": [
+                {"id": "t1", "title": "Tech News", "category": "科技与前沿", "source": "OpenAI", "summary_zh": "科技摘要"},
+                {"id": "f1", "title": "Finance News", "category": "财经洞察", "source": "CNBC", "summary_zh": "财经摘要"},
+                {"id": "p1", "title": "World News", "category": "时政要闻", "source": "BBC", "summary_zh": "时政摘要"},
+            ],
+        }
+        art = wechat_mp.compose_wechat_article(wechat_payload, {"title": "老张的每日书签", "wechat_author": "老张"})
+        pos_pol = art["content"].find("时政要闻")
+        pos_fin = art["content"].find("财经洞察")
+        pos_tech = art["content"].find("科技与前沿")
+        self.assertTrue(0 < pos_pol < pos_fin < pos_tech)
 
 
 if __name__ == "__main__":

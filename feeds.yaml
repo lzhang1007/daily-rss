@@ -1,6 +1,6 @@
 site:
   title: 老张的每日书签
-  subtitle: 科技 · AI · 独立思考
+  subtitle: 时政 · 财经 · 科技前沿
   url: https://news.lzhang.tech
   timezone: Asia/Shanghai
   retention_days: 30
@@ -9,10 +9,10 @@ site:
   notify_max_per_category: 3
   notify_max_total: 12
   wechat_author: 老张
-  wechat_max_per_category: 6
-  wechat_max_total: 30
+  wechat_max_per_category: 15
+  wechat_max_total: 25
   issue_start_date: "2026-12-29"
-  wechat_footer_cta: "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8 点「老张的每日书签」继续为你降噪。"
+  wechat_footer_cta: "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8:30「老张的每日书签」继续为你降噪。"
   weekly_retention_weeks: 12
   weekly_max_items: 20
   repo_url: https://github.com/lzhang1007/daily-rss
@@ -24,12 +24,12 @@ editor_picks:
   category: 主理人私藏
   source_name: 主理人推荐
 
-# GitHub Trending 每日热门开源项目
+# GitHub Trending 每日热门开源项目（并入「科技与前沿」60% 配额内参与轮选）
 github_trending:
   enabled: true
-  category: 开源热榜
+  category: 科技与前沿
   since: daily
-  max_items: 5
+  max_items: 3
   languages:
     - ""
 
@@ -45,39 +45,99 @@ filters:
     - 招聘启事
   include_keywords: []
 
+# 严格按顺序展示与推送：时政（20%）→ 财经（20%）→ 科技与前沿（60%）
 categories:
-  - name: 科技与开发
+  - name: 时政要闻
+    quota: 5
+    ratio_label: "20%"
     feeds:
-      - name: 阮一峰的网络日志
-        url: https://www.ruanyifeng.com/blog/atom.xml
-        max_items: 5
-      - name: 少数派
-        url: https://sspai.com/feed
-        max_items: 8
-      - name: HelloGitHub
-        url: https://hellogithub.com/rss
-        max_items: 5
-      - name: Hacker News Best
-        url: https://hnrss.org/best
-        max_items: 8
+      - name: BBC 中文
+        url: https://feeds.bbci.co.uk/zhongwen/simp/rss.xml
+        max_items: 4
+      - name: BBC World
+        url: https://feeds.bbci.co.uk/news/world/rss.xml
+        max_items: 4
+      - name: 纽约时报中文网
+        url: https://cn.nytimes.com/rss/
+        max_items: 4
+      - name: NPR World
+        url: https://feeds.npr.org/1004/rss.xml
+        max_items: 3
 
-  - name: AI 与前沿
+  - name: 财经洞察
+    quota: 5
+    ratio_label: "20%"
     feeds:
-      - name: Hugging Face Blog
-        url: https://huggingface.co/blog/feed.xml
-        max_items: 5
-      - name: Simon Willison's Weblog
-        url: https://simonwillison.net/atom/everything/
-        max_items: 6
+      - name: BBC Business
+        url: https://feeds.bbci.co.uk/news/business/rss.xml
+        max_items: 4
+      - name: CNBC Finance
+        url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664
+        max_items: 4
+      - name: MarketWatch
+        url: https://feeds.content.dowjones.io/public/rss/mw_topstories
+        max_items: 3
+      - name: Financial Times
+        url: https://www.ft.com/rss/home
+        max_items: 3
+
+  - name: 科技与前沿
+    quota: 15
+    ratio_label: "60%"
+    feeds:
+      # 国外大厂官方技术与 AI 博客
+      - name: Google AI Blog
+        url: https://blog.google/technology/ai/rss/
+        max_items: 3
       - name: OpenAI News
         url: https://openai.com/news/rss.xml
-        max_items: 5
-
-  - name: 独立思考
-    feeds:
-      - name: V2EX 热门
-        url: https://www.v2ex.com/index.xml
-        max_items: 8
-      - name: 小众软件
-        url: https://www.appinn.com/feed/
-        max_items: 6
+        max_items: 3
+      - name: NVIDIA Blog
+        url: https://blogs.nvidia.com/feed/
+        max_items: 3
+      - name: Microsoft Blog
+        url: https://blogs.microsoft.com/feed/
+        max_items: 2
+      - name: Meta Engineering
+        url: https://engineering.fb.com/feed/
+        max_items: 2
+      - name: Cloudflare Blog
+        url: https://blog.cloudflare.com/rss/
+        max_items: 2
+      - name: AWS News Blog
+        url: https://aws.amazon.com/blogs/aws/feed/
+        max_items: 2
+      - name: GitHub Blog
+        url: https://github.blog/feed/
+        max_items: 2
+      - name: Netflix TechBlog
+        url: https://netflixtechblog.com/feed
+        max_items: 2
+      - name: Hugging Face Blog
+        url: https://huggingface.co/blog/feed.xml
+        max_items: 3
+      # 全球科技前沿媒体与精品博客
+      - name: TechCrunch
+        url: https://techcrunch.com/feed/
+        max_items: 4
+      - name: The Verge
+        url: https://www.theverge.com/rss/index.xml
+        max_items: 3
+      - name: Ars Technica
+        url: https://feeds.arstechnica.com/arstechnica/index
+        max_items: 3
+      - name: Hacker News Best
+        url: https://hnrss.org/best
+        max_items: 4
+      - name: Simon Willison's Weblog
+        url: https://simonwillison.net/atom/everything/
+        max_items: 2
+      - name: 阮一峰的网络日志
+        url: https://www.ruanyifeng.com/blog/atom.xml
+        max_items: 2
+      - name: 少数派
+        url: https://sspai.com/feed
+        max_items: 3
+      - name: HelloGitHub
+        url: https://hellogithub.com/rss
+        max_items: 2

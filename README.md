@@ -3,10 +3,10 @@
 **终端情报局（Tech Dispatch）** 风格的零成本、全自动 RSS 聚合日报与周刊系统：
 **GitHub Actions → Cloudflare Pages（`https://news.lzhang.tech`）→ 固定 IP HTTPS 反代 → 微信公众号 + 失败告警**。
 
-- 🕒 **每日 08:00 CST** 自动抓取并按日期/期数归档到 `data/YYYY-MM-DD.json`（保留 30 天）
+- 🕒 **每日北京时间 08:30 左右**（`cron: "20 0 * * *"` 提前启动）自动抓取并按 **时政 20% → 财经 20% → 科技与前沿 60%** 顺序与配额归档（保留 30 天）
 - 🗓 **每周日 09:00 CST** 自动生成《每周精选周刊》（`data/weekly/YYYY-Www.json` + `/weekly/` 页面）
-- 🧹 内置全局 / 分类 / 单源关键词过滤（`include_keywords` / `exclude_keywords`）
-- 🤖 可选 AI 增强（**Gemini / DeepSeek / 任意 OpenAI 兼容 API**）：自动英文翻译、3 条今日核心信号（TL;DR）、3 篇必读高亮、周刊趋势总结（未配置则自动优雅降级）
+- 🧹 内置全局 / 分类 / 单源关键词过滤，并自动抓取缺失摘要文章的正文导读（消除“只有标题没有内容”）
+- 🤖 **零配置免费 AI 增强**：默认直接调用 GitHub Actions 内置 **GitHub Models（`openai/gpt-4o-mini`）**，也可配置 **DeepSeek / Gemini / Groq / 硅基流动 / 任意 OpenAI 兼容 API**，为每条新闻生成 45–85 字精炼中文概括、英文标题译文、3 条核心信号与 3 篇必读高亮
 - 🎨 每日动态生成 **900×383 终端情报局封面图**（含期数、日期、篇数统计）
 - 🚨 **失败自动告警**：流水线异常时自动通过 Server酱 / PushPlus / WxPusher 通知你
 - 📌 **主理人特别推荐**：手机上新建带 `pick` 标签的 GitHub Issue（内置模板），下次抓取自动置顶发布并关闭 Issue

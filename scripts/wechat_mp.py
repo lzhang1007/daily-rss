@@ -443,8 +443,8 @@ def compose_wechat_article(
         site_cfg.get("wechat_footer_cta")
         or "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8 点继续为你降噪。"
     )
-    max_per_cat = int(site_cfg.get("wechat_max_per_category", 6))
-    max_total = int(site_cfg.get("wechat_max_total", 30))
+    max_per_cat = int(site_cfg.get("wechat_max_per_category", 15))
+    max_total = int(site_cfg.get("wechat_max_total", 25))
 
     issue_number = int(payload.get("issue_number") or compute_issue_number(digest_date, site_cfg))
     ai_brief = payload.get("ai_brief") or {}
@@ -533,8 +533,18 @@ def compose_wechat_article(
     for item in regular_items:
         grouped[str(item.get("category") or "未分类")].append(item)
 
+    # Strictly preserve configured category order (时政要闻 → 财经洞察 → 科技与前沿)
+    ordered_cat_names: list[str] = []
+    for name in list(payload.get("categories") or []):
+        if name and name in grouped and name not in ordered_cat_names:
+            ordered_cat_names.append(name)
+    for name in grouped:
+        if name not in ordered_cat_names:
+            ordered_cat_names.append(name)
+
     cat_index = 0
-    for cat_name, cat_items in grouped.items():
+    for cat_name in ordered_cat_names:
+        cat_items = grouped[cat_name]
         if shown >= max_total:
             break
         remaining = max_total - shown

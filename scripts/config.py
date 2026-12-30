@@ -21,7 +21,7 @@ WEEKLY_RESULT_FILE = ROOT_DIR / ".tmp_weekly_result.json"
 
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "title": "老张的每日书签",
-    "subtitle": "科技 · AI · 独立思考",
+    "subtitle": "时政 · 财经 · 科技前沿",
     "url": "https://news.lzhang.tech",
     "timezone": "Asia/Shanghai",
     "retention_days": 30,
@@ -30,10 +30,10 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "notify_max_per_category": 3,
     "notify_max_total": 12,
     "wechat_author": "老张",
-    "wechat_max_per_category": 6,
-    "wechat_max_total": 30,
+    "wechat_max_per_category": 15,
+    "wechat_max_total": 25,
     "issue_start_date": "2026-12-29",
-    "wechat_footer_cta": "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8 点「老张的每日书签」继续为你降噪。",
+    "wechat_footer_cta": "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8:30「老张的每日书签」继续为你降噪。",
     "weekly_retention_weeks": 12,
     "weekly_max_items": 20,
     "repo_url": "",
@@ -48,9 +48,9 @@ DEFAULT_EDITOR_PICKS: dict[str, Any] = {
 
 DEFAULT_GITHUB_TRENDING: dict[str, Any] = {
     "enabled": True,
-    "category": "开源热榜",
+    "category": "科技与前沿",
     "since": "daily",
-    "max_items": 5,
+    "max_items": 3,
     "languages": [""],
 }
 
@@ -124,7 +124,7 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
         raise ValueError("feeds.yaml 中的 github_trending 必须为字典结构")
     github_trending = {**DEFAULT_GITHUB_TRENDING, **gt_raw}
     github_trending["enabled"] = bool(github_trending["enabled"])
-    github_trending["category"] = str(github_trending["category"] or "开源热榜").strip()
+    github_trending["category"] = str(github_trending["category"] or "科技与前沿").strip()
     since_val = str(github_trending["since"] or "daily").strip().lower()
     if since_val not in ("daily", "weekly", "monthly"):
         since_val = "daily"
@@ -155,6 +155,10 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
         cat_name = str(cat.get("name") or "").strip()
         if not cat_name:
             raise ValueError("分类配置缺少 name 字段")
+        quota_val = int(cat.get("quota") or 0)
+        if quota_val < 0:
+            quota_val = 0
+        ratio_label = str(cat.get("ratio_label") or "").strip()
         cat_include = _normalize_keywords(cat.get("include_keywords"))
         cat_exclude = _normalize_keywords(cat.get("exclude_keywords"))
         feeds_raw = cat.get("feeds") or []
@@ -183,6 +187,8 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
         categories.append(
             {
                 "name": cat_name,
+                "quota": quota_val,
+                "ratio_label": ratio_label,
                 "include_keywords": cat_include,
                 "exclude_keywords": cat_exclude,
                 "feeds": feeds,

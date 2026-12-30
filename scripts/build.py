@@ -377,6 +377,44 @@ def build_site(
         prepared_items = prepare_items(day.get("items") or [], highlight_ids)
         issue_number = int(day.get("issue_number") or compute_issue_number(str(day["date"]), site))
 
+        ratio_map = {
+            str(c["name"]): str(c.get("ratio_label") or "")
+            for c in cfg["categories"]
+        }
+        ordered_cats: list[str] = []
+        ep_cat = str((cfg.get("editor_picks") or {}).get("category") or "主理人私藏")
+        if any(it["is_editor_pick"] for it in prepared_items):
+            ordered_cats.append(ep_cat)
+        for c_name in list(cfg_categories) + list(day.get("categories") or []):
+            if c_name and c_name not in ordered_cats:
+                ordered_cats.append(c_name)
+        for it in prepared_items:
+            c_name = str(it.get("category") or "未分类")
+            if c_name not in ordered_cats:
+                ordered_cats.append(c_name)
+
+        grouped_map: dict[str, list[dict[str, Any]]] = {}
+        for it in prepared_items:
+            cat_name = str(it.get("category") or "未分类")
+            grouped_map.setdefault(cat_name, []).append(it)
+
+        category_sections: list[dict[str, Any]] = []
+        sec_idx = 0
+        for cat_name in ordered_cats:
+            cat_items = grouped_map.get(cat_name)
+            if not cat_items:
+                continue
+            sec_idx += 1
+            category_sections.append(
+                {
+                    "index": sec_idx,
+                    "name": cat_name,
+                    "ratio_label": ratio_map.get(cat_name, ""),
+                    "is_editor_section": all(it["is_editor_pick"] for it in cat_items),
+                    "items": cat_items,
+                }
+            )
+
         return day_template.render(
             site=site,
             day=day,
@@ -387,10 +425,12 @@ def build_site(
             clustered_count=int(day.get("clustered_count", 0)),
             editor_pick_count=sum(1 for it in prepared_items if it["is_editor_pick"]),
             items=prepared_items,
+            category_sections=category_sections,
             total_count=len(prepared_items),
-            category_tabs=_build_category_tabs(
-                prepared_items, list(day.get("categories") or []), cfg_categories
-            ),
+            category_tabs=[
+                {"name": s["name"], "count": len(s["items"]), "ratio_label": s["ratio_label"]}
+                for s in category_sections
+            ],
             failed_feeds=day.get("failed_feeds") or [],
             generated_display=_format_generated_at(str(day.get("generated_at") or ""), local_tz),
             archive_index=archive_index,
