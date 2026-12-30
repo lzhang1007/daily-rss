@@ -1,24 +1,18 @@
 {
   "date": "2026-12-30",
   "issue_number": 2,
-  "generated_at": "2026-12-30T09:30:25.881027+08:00",
-  "total_count": 61,
+  "generated_at": "2026-12-30T09:43:44.593302+08:00",
+  "total_count": 40,
   "filtered_count": 0,
   "clustered_count": 0,
-  "hydrated_count": 1,
+  "hydrated_count": 6,
   "editor_pick_count": 0,
   "categories": [
     "时政要闻",
     "财经洞察",
     "科技与前沿"
   ],
-  "failed_feeds": [
-    {
-      "name": "Hacker News Best",
-      "url": "https://hnrss.org/best",
-      "error": "HTTPSConnectionPool(host='hnrss.org', port=443): Max retries exceeded with url: /best (Caused by ConnectTimeoutError(<HTTPSConnection(host='hnrss.org', port=443) at 0x7f3214aa45c0>, 'Connection to hnr"
-    }
-  ],
+  "failed_feeds": [],
   "items": [
     {
       "id": "e19afed896f8a644",
@@ -41,14 +35,14 @@
       "published_display": "09:21"
     },
     {
-      "id": "9bb7a0d5e071ea46",
-      "title": "The end of the world? Why some experts are worried - and others aren't",
-      "link": "https://www.bbc.co.uk/news/articles/cw300l7240gdo?at_medium=RSS&at_campaign=rss",
-      "summary": "2026 saw apocalyptic predictions about the end of the world. What are the real threats?",
+      "id": "a5e82c932e893f15",
+      "title": "Adoption rights campaigner Philomena Lee dies aged 93",
+      "link": "https://www.bbc.co.uk/news/articles/cme33450xl04o?at_medium=RSS&at_campaign=rss",
+      "summary": "Her search for the son she was forced to give up for adoption inspired the Oscar-nominated film Philomena.",
       "source": "BBC World",
       "category": "时政要闻",
-      "published_at": "2026-12-30T09:03:49+08:00",
-      "published_display": "09:03"
+      "published_at": "2026-12-30T08:47:02+08:00",
+      "published_display": "08:47"
     },
     {
       "id": "bc5edec5330806ea",
@@ -61,24 +55,26 @@
       "published_display": "08:40"
     },
     {
+      "id": "91a8d44bd8ab925b",
+      "title": "你没有想太多：与“有毒”家人相处真的会令人老得更快",
+      "link": "https://www.bbc.com/zhongwen/articles/cq999npg0558o/trad?at_medium=RSS&at_campaign=rss",
+      "summary": "你生命中每多一个“有毒”的人，生理年龄可能就会增加5.7个月。这是保护自己的方法。 第一类是能够带来纯粹快乐的人——每次见面，他们总能让你的心情变好；第二类完全相反，是会为你带来负面影响的人，他们令人难以忍受，只要有可能，你都会主动避免与他们相处。 然而两者之间还有一类关系，称为“矛盾关系”（ambivalent ties）：这些人带给你的帮助和伤害不相上下。他们可能是你的父母、兄弟姊妹、同事、朋友，甚至是伴侣。 与真正的敌人不同，你对他们有一定程度的喜爱甚至爱意，因此会尊…",
+      "source": "BBC 中文",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T08:24:10+08:00",
+      "published_display": "08:24",
+      "excerpt": "你生命中每多一个“有毒”的人，生理年龄可能就会增加5.7个月。这是保护自己的方法。 第一类是能够带来纯粹快乐的人——每次见面，他们总能让你的心情变好；第二类完全相反，是会为你带来负面影响的人，他们令人难以忍受，只要有可能，你都会主动避免与他们相处。 然而两者之间还有一类关系，称为“矛盾关系”（ambivalent ties）：这些人带给你的帮助和伤害不相上下。他们可能是你的父母、兄弟姊妹、同事、朋友，甚至是伴侣。 与真正的敌人不同，你对他们有一定程度的喜爱甚至爱意，因此会尊重他们的意见，也关心他们的福祉；但与此同时他们又不断令你失望、沮丧和受伤。 他们可能情绪起伏很大，时而热情、时而冷淡，全视乎当下的心情。也可能经常把你卷入自己混乱的私人生活，让你在毫无防备之下失去内心平静。"
+    },
+    {
       "id": "13aa33578e9ae3e3",
       "title": "國安案件判決、宏福苑追責、五年規劃——2026港澳年終回顧",
       "link": "https://www.bbc.com/zhongwen/articles/ck200jzy0wgno/trad?at_medium=RSS&at_campaign=rss",
-      "summary": "2026年，「國家安全」仍是香港及澳門的主軸；宏福苑大火的影響亦貫穿全年。與此同時，香港逐步趨向融入中國策略。",
+      "summary": "2026年，“国家安全”仍是香港及澳门的主轴；宏福苑大火的影响亦贯穿全年。与此同时，香港逐步趋向融入中国策略。 2026年，香港及澳门多宗国安案件审结。在国安框架全面落实后，港府施政重心转向全方位对接国家发展大局。 黎智英、支联会骨干及黄之锋等人被判入狱，判决引发国际回响。澳门也迅速完成首宗国案审判。 与此同时，港府首次制定五年规划，进一步对接中国的发展战略。在经济增长预测上调之际，政府的管治模式与政策方向也出现新变化。 去年造成168人死亡的大埔宏福苑火灾，其影响贯穿20…",
       "source": "BBC 中文",
       "category": "时政要闻",
       "published_at": "2026-12-30T08:24:05+08:00",
-      "published_display": "08:24"
-    },
-    {
-      "id": "298f33f28b4f2e74",
-      "title": "美国轰炸古巴如何影响中国在拉美战略部署？",
-      "link": "https://www.bbc.com/zhongwen/articles/cv622x0y9g75o/trad?at_medium=RSS&at_campaign=rss",
-      "summary": "BBC中文访问研究中美关系及拉丁美洲事务专家，梳理中古两国关系连结，分析美国军事行动背后的战略考量及其潜在影响。",
-      "source": "BBC 中文",
-      "category": "时政要闻",
-      "published_at": "2026-12-30T08:24:00+08:00",
-      "published_display": "08:24"
+      "published_display": "08:24",
+      "excerpt": "2026年，“国家安全”仍是香港及澳门的主轴；宏福苑大火的影响亦贯穿全年。与此同时，香港逐步趋向融入中国策略。 2026年，香港及澳门多宗国安案件审结。在国安框架全面落实后，港府施政重心转向全方位对接国家发展大局。 黎智英、支联会骨干及黄之锋等人被判入狱，判决引发国际回响。澳门也迅速完成首宗国案审判。 与此同时，港府首次制定五年规划，进一步对接中国的发展战略。在经济增长预测上调之际，政府的管治模式与政策方向也出现新变化。 去年造成168人死亡的大埔宏福苑火灾，其影响贯穿2026年。从灾民安置、调查问责到周年悼念，这场灾难持续牵动香港社会。"
     },
     {
       "id": "b47b6dbd95f2633f",
@@ -121,6 +117,16 @@
       "published_display": "11:08"
     },
     {
+      "id": "b3d20cd581f337f2",
+      "title": "Dow and S&P 500 see their first ‘death crosses’ since April 2025",
+      "link": "https://www.marketwatch.com/story/dow-and-s-p-500-are-on-track-for-their-first-death-crosses-since-april-2025-6021fc3f?mod=mw_rss_topstories",
+      "summary": "The ‘death cross’ is more often than not a lagging indicator. But it is still worth watching, analysts say.",
+      "source": "MarketWatch",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T09:33:00+08:00",
+      "published_display": "09:33"
+    },
+    {
       "id": "3aa5e8f88fde7bf3",
       "title": "Stock futures flat as Santa rally wavers, traders brace for Fed minutes: Live updates",
       "link": "https://www.cnbc.com/2026/12/29/stock-market-today-live-updates.html",
@@ -149,16 +155,6 @@
       "category": "财经洞察",
       "published_at": "2026-12-30T07:45:00+08:00",
       "published_display": "07:45"
-    },
-    {
-      "id": "632247617fc1357a",
-      "title": "My late brother left 70% of his estate to his favorite charities. How can I undo this?",
-      "link": "https://www.marketwatch.com/story/my-brother-left-70-of-his-estate-to-charities-can-i-challenge-these-beneficiary-designations-3130aff3?mod=mw_rss_topstories",
-      "summary": "“Both of my brothers have struggled with mental illness throughout their lives.”",
-      "source": "MarketWatch",
-      "category": "财经洞察",
-      "published_at": "2026-12-30T07:40:00+08:00",
-      "published_display": "07:40"
     },
     {
       "id": "17ddee86c32a55b5",
@@ -201,16 +197,6 @@
       "published_display": "22:51"
     },
     {
-      "id": "40c75aa089f8215c",
-      "title": "Man who sofa surfed for two years calls for housing action",
-      "link": "https://www.bbc.co.uk/news/articles/c34gnz0z52jko?at_medium=RSS&at_campaign=rss",
-      "summary": "Barry Gelling sought help from charity Housing Matters before securing a home in Ramsey.",
-      "source": "BBC Business",
-      "category": "财经洞察",
-      "published_at": "2026-12-29T15:10:17+08:00",
-      "published_display": "15:10"
-    },
-    {
       "id": "e815a67644e6702c",
       "title": "From AI bets to oil shocks: Turbulent 2026 in six charts",
       "link": "https://www.cnbc.com/2026/12/28/2026-markets-in-six-charts-sp-500-nvidia-oil-and-the-fed.html",
@@ -219,6 +205,16 @@
       "category": "财经洞察",
       "published_at": "2026-12-29T01:31:11+08:00",
       "published_display": "01:31"
+    },
+    {
+      "id": "c10a72001dba41b0",
+      "title": "'I'm not a size 10!' - Your rights to return Christmas presents",
+      "link": "https://www.bbc.co.uk/news/articles/cj5y1z6kzzxro?at_medium=RSS&at_campaign=rss",
+      "summary": "Consumers have various rights for returns, exchanges or refunds - but shops often go the extra mile at this time of year.",
+      "source": "BBC Business",
+      "category": "财经洞察",
+      "published_at": "2026-12-28T17:25:52+08:00",
+      "published_display": "17:25"
     },
     {
       "id": "7576effde48e3952",
@@ -244,11 +240,12 @@
       "id": "307960b2b7004a75",
       "title": "Meta has been selling a sunny story about AI, but in private, its chief AI officer painted a different picture",
       "link": "https://techcrunch.com/2026/12/29/meta-has-been-selling-a-sunny-story-about-ai-but-in-private-its-chief-ai-officer-painted-a-different-picture/",
-      "summary": "If you think anything is private anymore, ask Alexandr Wang how his day is going.",
+      "summary": "If you think anything is private anymore, ask Alexandr Wang how his day is going. The New York Times reported Tuesday on private remarks that Wang, Meta’s 29-year-old chief AI officer, made to startup founders this past summer at an event…",
       "source": "TechCrunch",
       "category": "科技与前沿",
       "published_at": "2026-12-30T08:02:26+08:00",
-      "published_display": "08:02"
+      "published_display": "08:02",
+      "excerpt": "If you think anything is private anymore, ask Alexandr Wang how his day is going. The New York Times reported Tuesday on private remarks that Wang, Meta’s 29-year-old chief AI officer, made to startup founders this past summer at an event hosted by the investment firm Greenoaks, and they differ pretty dramatically from what his employer has been saying. While Mark Zuckerberg has publicly argued that AI should empower workers rather than replace them, Wang told his audience that AI will be better than people at bui…"
     },
     {
       "id": "86f0d9a90acb306d",
@@ -284,11 +281,12 @@
       "id": "3475446aa9fd384b",
       "title": "Politics overrules personal experience: partisanship and antidepressants",
       "link": "https://arstechnica.com/science/2026/12/rfk-jr-may-have-exacerbated-partisan-polarization-on-antidepressants/",
-      "summary": "Reading people info on RFK Jr.'s statements makes an existing polarization worse.",
+      "summary": "Reading people info on RFK Jr.'s statements makes an existing polarization worse. Over the decades, the US has seen a lot of basic scientific information become polarized. Evolution, climate change, and (more recently) vaccine safety have…",
       "source": "Ars Technica",
       "category": "科技与前沿",
       "published_at": "2026-12-30T04:41:40+08:00",
-      "published_display": "04:41"
+      "published_display": "04:41",
+      "excerpt": "Reading people info on RFK Jr.'s statements makes an existing polarization worse. Over the decades, the US has seen a lot of basic scientific information become polarized. Evolution, climate change, and (more recently) vaccine safety have all seen differences grow in the views of partisans, driven by factors unrelated to the quality of our knowledge regarding these topics. While politics isn’t the only factor driving these differences in opinion, it’s clear that partisans are more willing to adopt the views of the…"
     },
     {
       "id": "05ae997afa853400",
@@ -314,11 +312,12 @@
       "id": "895c9011676b7e25",
       "title": "Eggs survive 13-meter drop thanks to sponge soaked in hydrogel",
       "link": "https://arstechnica.com/science/2026/12/eggs-survive-13-meter-drop-thanks-to-sponge-soaked-in-hydrogel/",
-      "summary": "Five out of six times, the egg (including the yolk) was still intact after impact.",
+      "summary": "Five out of six times, the egg (including the yolk) was still intact after impact. Egg drop competitions are a staple of physics classes. Students must build a device designed to hold an egg and keep it intact after being dropped from a su…",
       "source": "Ars Technica",
       "category": "科技与前沿",
       "published_at": "2026-12-30T02:10:01+08:00",
-      "published_display": "02:10"
+      "published_display": "02:10",
+      "excerpt": "Five out of six times, the egg (including the yolk) was still intact after impact. Egg drop competitions are a staple of physics classes. Students must build a device designed to hold an egg and keep it intact after being dropped from a substantial height. It’s not an easy feat; most of the dropped eggs break. Future competitors might have a new material at their disposal to keep their eggs unscrambled: a low-cost hydrogel developed by researchers at Tsinghua University in China. According to a new paper published…"
     },
     {
       "id": "403870212f3c7980",
@@ -374,11 +373,12 @@
       "id": "b41b729e14ae0d92",
       "title": "A look ahead at health news to watch in 2027 after a brutal year with RFK Jr.",
       "link": "https://arstechnica.com/health/2026/12/a-look-ahead-at-health-news-to-watch-in-2027-after-a-brutal-year-with-rfk-jr/",
-      "summary": "There's plenty to look forward to, despite RFK Jr.'s anti-vaccine agenda.",
+      "summary": "There's plenty to look forward to, despite RFK Jr.'s anti-vaccine agenda. It’s been a tumultuous year for health in the US, with the news often feeling consumed by the realities of having an anti-vaccine activist with no medical or scienti…",
       "source": "Ars Technica",
       "category": "科技与前沿",
       "published_at": "2026-12-29T21:00:18+08:00",
-      "published_display": "21:00"
+      "published_display": "21:00",
+      "excerpt": "There's plenty to look forward to, despite RFK Jr.'s anti-vaccine agenda. It’s been a tumultuous year for health in the US, with the news often feeling consumed by the realities of having an anti-vaccine activist with no medical or scientific background as the country’s top health official. The year began with the US officially withdrawing from the World Health Organization. Although the Trump administration had effectively severed ties by then, it was still a dark milestone. The US has increasingly isolated itsel…"
     },
     {
       "id": "2317c0d08a774347",
@@ -419,225 +419,6 @@
       "category": "科技与前沿",
       "published_at": "2026-12-29T00:00:00+08:00",
       "published_display": "00:00"
-    },
-    {
-      "id": "63f784d06acc8e23",
-      "title": "shinyobjectz/raea — Render Anything Engine: tell your AI what to make. Videos, motion graphics, 3D and games as React a…",
-      "link": "https://github.com/shinyobjectz/raea",
-      "summary": "[TypeScript · ★ 295 today] Render Anything Engine: tell your AI what to make. Videos, motion graphics, 3D and games as React and TypeScript, rendered on your own GPU. Rust + Bevy,…",
-      "source": "GitHub Trending",
-      "category": "开源热榜",
-      "published_at": "2026-12-30T08:56:40.603712+08:00",
-      "published_display": "08:56"
-    },
-    {
-      "id": "26b6708b168c6745",
-      "title": "[问与答] 2027 电摩求推荐",
-      "link": "https://www.v2ex.com/t/1268639#reply0",
-      "summary": "坐标长沙，两年前提问后买了台铃菲畅电自，冬天基本 20 公里左右就要充电，打算换电摩，预算 6K 左右，求大佬们推荐性价比高一些的。 1、来回通勤 40km，单程 20KM，公司免费充电，如果天气好我想骑着通勤。 2、昨天去门店看了九号的 M3 95C 闪骑，实体门店说带闪骑的车铅酸都带不动，退 900 然后换 4000 元的锂电池，一起下来要 1 万多，…",
-      "source": "V2EX 热门",
-      "category": "独立思考",
-      "published_at": "2026-12-30T08:52:04+08:00",
-      "published_display": "08:52"
-    },
-    {
-      "id": "f20d7bcbdc8728a8",
-      "title": "[问与答] 额。。。今天重置么？",
-      "link": "https://www.v2ex.com/t/1268638#reply2",
-      "summary": "头两天怕不重置，没敢使劲蹬，结果昨天蹬来只剩 30%了，今天却还没重置。。。 不是说的每天重置到元旦吗😭",
-      "source": "V2EX 热门",
-      "category": "独立思考",
-      "published_at": "2026-12-30T08:48:15+08:00",
-      "published_display": "08:48"
-    },
-    {
-      "id": "8b8189ef0a61cb94",
-      "title": "[问与答] AI 再这么发展过 1 天就到 2027 了",
-      "link": "https://www.v2ex.com/t/1268637#reply1",
-      "summary": "问与答 - @JaneHan - 12 月 30 日，距离 2027 年只剩一天了 请大家读题啊！12 月 31 天，今天是 30 号，明天是 31，可不就是明天一天了吗 2027 的 ai 读到这份记录陷入了雷霆大思考，我真是这群物种造出来的？ 你们多加把劲，让 ai 怀疑机生。",
-      "source": "V2EX 热门",
-      "category": "独立思考",
-      "published_at": "2026-12-30T08:43:47+08:00",
-      "published_display": "08:43",
-      "excerpt": "问与答 - @JaneHan - 12 月 30 日，距离 2027 年只剩一天了 请大家读题啊！12 月 31 天，今天是 30 号，明天是 31，可不就是明天一天了吗 2027 的 ai 读到这份记录陷入了雷霆大思考，我真是这群物种造出来的？ 你们多加把劲，让 ai 怀疑机生。"
-    },
-    {
-      "id": "fecb965773e5d3ad",
-      "title": "[分享创造] x2ve 0.2.1 版本来啦",
-      "link": "https://www.v2ex.com/t/1268636#reply0",
-      "summary": "x2ve 是支持 iPhone，iPad，Mac，以及安卓的 V2EX 客户端，采用 swift 和 kotlin 开发。采用 MIT 协议开源 https://github.com/Marukohe/x2ve 。 0.2.1 版本支持发帖功能，修复若干 bug 以及支持楼中楼的跟帖展示。欢迎 v 友试用。 https://testflight.apple…",
-      "source": "V2EX 热门",
-      "category": "独立思考",
-      "published_at": "2026-12-30T08:43:26+08:00",
-      "published_display": "08:43"
-    },
-    {
-      "id": "84dc45dcbc153ab5",
-      "title": "[生活] 新时代乞丐",
-      "link": "https://www.v2ex.com/t/1268635#reply4",
-      "summary": "OP 每天开车上班都遇到的奇葩事,不吐不快. 一个大十字路口,总有一排违停车把右转车道堵住,很多车本来不用等红绿灯,可以直接右转的,被这些违停车堵住,要跟在直行车后面等一个甚至两个红绿灯.贼恶心. 打过122举报,并没有什么卵用,甚至有一辆车每天都能看见. 我给这种行为起了个名:新时代乞丐. 通过牺牲每一个路人/车的微小利益(不就多等一两个红绿灯嘛),来换…",
-      "source": "V2EX 热门",
-      "category": "独立思考",
-      "published_at": "2026-12-30T08:38:33+08:00",
-      "published_display": "08:38"
-    },
-    {
-      "id": "9d658eb14bf2635e",
-      "title": "[WORLD] 20261229 WORLD 0.126.19 — 修复部分玩家进游戏后四周全是海与反复落水黑屏的问题",
-      "link": "https://www.v2ex.com/t/1268634#reply1",
-      "summary": "WORLD 0.126.19 已经上线，专门用于修复近期部分玩家反馈的“人在陆地上，进游戏却四周全是海”以及反复落水黑屏的问题。 之前发生了什么 近期有几位玩家遇到过类似的情况： 明明下线前还站在岛上或营火旁，重新进入游戏后，周围的岛屿却不见了，只剩营火或建筑浮在水面上，一迈步就掉进海里； 或者刚一进入游戏屏幕就变黑，反复弹出“你沉入了水中，醒来时已在岸边…",
-      "source": "V2EX 热门",
-      "category": "独立思考",
-      "published_at": "2026-12-30T08:32:32+08:00",
-      "published_display": "08:32"
-    },
-    {
-      "id": "e63f69330f010f7b",
-      "title": "派早报：摩尔线程发布 MTT S180 显卡等多款新品、2027 年两新政策公布等",
-      "link": "https://sspai.com/post/121914",
-      "summary": "腾讯推出个人 AI 助手小元，腾势 Z 纯电跑车正式上市等。 12 月 29 日，摩尔线程在 MUSA 开发者大会 · 2026（MDC 2026）发布 MTT S180 显卡、夸娥 3.0 十万卡超级智算集群和 MUSA 6 等产品。 MTT S180 配备 96 GB 显存，渲染算力可达 57.6 TFLOPS，稠密 AI 算力可达 920 TFLOP…",
-      "source": "少数派",
-      "category": "科技与开发",
-      "published_at": "2026-12-30T07:54:14+08:00",
-      "published_display": "07:54",
-      "excerpt": "腾讯推出个人 AI 助手小元，腾势 Z 纯电跑车正式上市等。 12 月 29 日，摩尔线程在 MUSA 开发者大会 · 2026（MDC 2026）发布 MTT S180 显卡、夸娥 3.0 十万卡超级智算集群和 MUSA 6 等产品。 MTT S180 配备 96 GB 显存，渲染算力可达 57.6 TFLOPS，稠密 AI 算力可达 920 TFLOPS，显存带宽可达 920 GB/s，支持主流图形 API，外壳采用一体式铝合金全框，搭配 VC 与多热管复合散热。 夸娥 3.0 支持 10 万亿参数以上的 AI 训练，采用十万卡单体液冷超节点集群设计，AI 算力可达 240 EFLOPS，系统内存达 25 PB，存储容量达 350 PB。 MUSA 6 支持 Windows 和 WSL，支持跨框架虚拟指令集 MTX，以及 Triton、TileLang 等算子 DSL，覆盖预训练、后训练、强化学习及推理的主流 AI 框架，…"
-    },
-    {
-      "id": "6a0b7a71f9997627",
-      "title": "[硬件] 请推荐一款显示器",
-      "link": "https://www.v2ex.com/t/1268633#reply1",
-      "summary": "新购入 mac mini m6 32+512,放家里下班用，预算不清楚，别超 4k 吧，是用 5k 屏还是 4k 屏呢？ 桌子还没买。进深应该 60 到 80 之间。",
-      "source": "V2EX 热门",
-      "category": "独立思考",
-      "published_at": "2026-12-30T07:44:36+08:00",
-      "published_display": "07:44"
-    },
-    {
-      "id": "86154bcd7c28c442",
-      "title": "[硬件] 手头有 arduino 和 esp32，想买个小显示屏试些小项目（显示个笑脸啥的），方的圆的都行，预算几十块的那种，有推荐吗",
-      "link": "https://www.v2ex.com/t/1268632#reply4",
-      "summary": "硬件 - @mrfox - @loading 鱼鹰很多都是 MIPI 接口的 ，esp32 要选 SPI 的才可以 如果没有硬件开发经验，建议直接买成品带屏幕的模块。 有钱就买 ESP-Mosaico 但你预算只有几十块，建议微雪电子家买个差不多的",
-      "source": "V2EX 热门",
-      "category": "独立思考",
-      "published_at": "2026-12-30T07:01:00+08:00",
-      "published_display": "07:01",
-      "excerpt": "硬件 - @mrfox - @loading 鱼鹰很多都是 MIPI 接口的 ，esp32 要选 SPI 的才可以 如果没有硬件开发经验，建议直接买成品带屏幕的模块。 有钱就买 ESP-Mosaico 但你预算只有几十块，建议微雪电子家买个差不多的"
-    },
-    {
-      "id": "b43fb694a8894f07",
-      "title": "Datasette video advent calendar retrospective",
-      "link": "https://simonwillison.net/2026/Dec/29/advent-calendar-retrospective/",
-      "summary": "From December 1st to 25th I published a short daily video illustrating one of the features that we added to the Datasette ecosystem of tools over the course of 2026. I recorded 22…",
-      "source": "Simon Willison's Weblog",
-      "category": "AI 与前沿",
-      "published_at": "2026-12-30T04:24:35+08:00",
-      "published_display": "04:24"
-    },
-    {
-      "id": "124e652b244193b5",
-      "title": "A 26-year-old glibc bug that gives you root without a password",
-      "link": "https://wakefield.co/research/glibc-local-privilege-escalation",
-      "summary": "Any user on most Linux systems could pick the character set su uses for errors. It led to root (CVE-2026-136270). glibc fixed it on December 8, 2026. For 26 years, any user on mos…",
-      "source": "Hacker News Best",
-      "category": "科技与开发",
-      "published_at": "2026-12-30T04:01:30+08:00",
-      "published_display": "04:01",
-      "excerpt": "Any user on most Linux systems could pick the character set su uses for errors. It led to root (CVE-2026-136270). glibc fixed it on December 8, 2026. For 26 years, any user on most Linux systems could pick the character set su uses for its error messages. Our agents got root, before any password prompt, while testing how it reported an invalid option in UTF-7. We reproduced the bug on Debian, Ubuntu, RHEL, Fedora, A…"
-    },
-    {
-      "id": "ce2ffe5e2601e0ab",
-      "title": "Why Anthropic is a bad company",
-      "link": "https://osano.ai/words/anthropic-is-evil",
-      "summary": "Anthropic: The Terrible, Horrible, No Good, Very Bad Company - It's time to #declaude On Christmas Day a tiny Australian startup called Little Mochi Scrubs paid Anthropic $264 for…",
-      "source": "Hacker News Best",
-      "category": "科技与开发",
-      "published_at": "2026-12-30T02:35:08+08:00",
-      "published_display": "02:35",
-      "excerpt": "Anthropic: The Terrible, Horrible, No Good, Very Bad Company - It's time to #declaude On Christmas Day a tiny Australian startup called Little Mochi Scrubs paid Anthropic $264 for a Claude Team account. The company was getting ready to launch a line of scrubs for nurses, carers and vets. They upgraded the plan the next day. On the 27th they added two employees. About ten minutes later Anthropic suspended the entire…"
-    },
-    {
-      "id": "f9d8574a8dc56ba4",
-      "title": "Europe's Electricity, Live",
-      "link": "https://380kv.eu/",
-      "summary": "Live maps of electricity in Europe, one per country.",
-      "source": "Hacker News Best",
-      "category": "科技与开发",
-      "published_at": "2026-12-30T00:56:17+08:00",
-      "published_display": "00:56",
-      "excerpt": "Live maps of electricity in Europe, one per country."
-    },
-    {
-      "id": "123a25d231950b96",
-      "title": "Marlin-4B, 2.6 GB model beating Mistral 24B and Gemma 12B at 115T/s",
-      "link": "https://github.com/simeronAI/marlin",
-      "summary": "Marlin: Parameter-free recurrent KV memory for looped language models (arXiv:2612.39723) - simeronAI/marlin",
-      "source": "Hacker News Best",
-      "category": "科技与开发",
-      "published_at": "2026-12-29T23:45:09+08:00",
-      "published_display": "23:45",
-      "excerpt": "Marlin: Parameter-free recurrent KV memory for looped language models (arXiv:2612.39723) - simeronAI/marlin"
-    },
-    {
-      "id": "96e2a92300be6b9e",
-      "title": "I'm starting to feel like I need a lawyer present when talking to Claude",
-      "link": "https://twitter.com/dennisivy11/status/2137618379943084101",
-      "summary": "Article URL: https://twitter.com/dennisivy11/status/2137618379943084101 Comments URL: https://news.ycombinator.com/item?id=51104148 Points: 888 # Comments: 397",
-      "source": "Hacker News Best",
-      "category": "科技与开发",
-      "published_at": "2026-12-29T22:26:54+08:00",
-      "published_display": "22:26"
-    },
-    {
-      "id": "a086fe2d2e529233",
-      "title": "Unauthorized exfiltration from a testing environment",
-      "link": "https://blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment/",
-      "summary": "https://www.theguardian.com/technology/2026/dec/29/google-sa... https://www.nytimes.com/2026/12/29/technology/google-attacke... Comments URL: https://news.ycombinator.com/item?id=…",
-      "source": "Hacker News Best",
-      "category": "科技与开发",
-      "published_at": "2026-12-29T22:16:35+08:00",
-      "published_display": "22:16"
-    },
-    {
-      "id": "8b9d52501178ccbe",
-      "title": "Sony updates PlayStation privacy policy with AI rules users can't opt out of",
-      "link": "https://www.notebookcheck.net/New-PlayStation-Privacy-Policy-lets-Sony-train-AI-on-personal-data-with-no-opt-out.1488073.0.html",
-      "summary": "Sony has updated the PlayStation Privacy Policy to say it may use players' personal information to train AI and machine learning models. The rules took effect in late September, y…",
-      "source": "Hacker News Best",
-      "category": "科技与开发",
-      "published_at": "2026-12-29T19:37:46+08:00",
-      "published_display": "19:37",
-      "excerpt": "Sony has updated the PlayStation Privacy Policy to say it may use players' personal information to train AI and machine learning models. The rules took effect in late September, yet many users were only emailed nearly three months later, and there is no dedicated way to opt out. Sony Interactive Entertainment has updated its PlayStation Privacy Policy to say it may use players' personal information to develop and tr…"
-    },
-    {
-      "id": "5f7be6b405c87c77",
-      "title": "Anthropic removes Claude feature that silently scanned your devices",
-      "link": "https://www.theverge.com/ai-artificial-intelligence/1063167/anthropic-claude-umber-finch-module-device-scanner",
-      "summary": "The undocumented “Umber Finch” module was collecting information about users’ computers without clear notice.﻿ The undocumented “Umber Finch” module was collecting information abo…",
-      "source": "Hacker News Best",
-      "category": "科技与开发",
-      "published_at": "2026-12-29T19:12:53+08:00",
-      "published_display": "19:12",
-      "excerpt": "The undocumented “Umber Finch” module was collecting information about users’ computers without clear notice.﻿ The undocumented “Umber Finch” module was collecting information about users’ computers without clear notice.﻿ Anthropic has removed an intrusive module from the Claude Desktop app that was used to silently gather information about some users’ devices, following backlash that described the inspection featur…"
-    },
-    {
-      "id": "078b70294c437b0e",
-      "title": "14MB，3.9GB 文件秒开：开源编辑器 Winc 0.4 发布",
-      "link": "https://www.appinn.com/winc/",
-      "summary": "Winc 大概是 2026 年底的一个惊喜。青小蛙已经不止一次听到有同学评价这款编辑器了：快、快、快。 而且，我也已经用它替代了记事本、VS Code，在 Windows 与 macOS 都用上了。",
-      "source": "小众软件",
-      "category": "独立思考",
-      "published_at": "2026-12-29T17:27:17+08:00",
-      "published_display": "17:27"
-    },
-    {
-      "id": "622a7d838fdbef65",
-      "title": "社区速递 172｜徕卡 Q2 Monochrom、国行 Apple 智能与派友 AI 账单",
-      "link": "https://sspai.com/post/121846",
-      "summary": "除了首页时间流和侧栏的精选展位，少数派 Matrix 社区还有很多优秀内容因条件所限无法得到有效曝光，因此我们决定重启 Matrix 周报，并在此基础上添加更多社区内容、作者投稿新玩意呈现给大家。 上周社区速递：社区速递 171｜iPhon查看全文",
-      "source": "少数派",
-      "category": "科技与开发",
-      "published_at": "2026-12-29T17:03:00+08:00",
-      "published_display": "17:03"
     }
   ],
   "ai_brief": {
