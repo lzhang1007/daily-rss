@@ -1,19 +1,55 @@
 {
   "date": "2026-12-30",
   "issue_number": 2,
-  "generated_at": "2026-12-30T09:14:23.878253+08:00",
-  "total_count": 46,
+  "generated_at": "2026-12-30T09:30:25.881027+08:00",
+  "total_count": 61,
   "filtered_count": 0,
   "clustered_count": 0,
-  "hydrated_count": 9,
+  "hydrated_count": 1,
   "editor_pick_count": 0,
   "categories": [
     "时政要闻",
     "财经洞察",
     "科技与前沿"
   ],
-  "failed_feeds": [],
+  "failed_feeds": [
+    {
+      "name": "Hacker News Best",
+      "url": "https://hnrss.org/best",
+      "error": "HTTPSConnectionPool(host='hnrss.org', port=443): Max retries exceeded with url: /best (Caused by ConnectTimeoutError(<HTTPSConnection(host='hnrss.org', port=443) at 0x7f3214aa45c0>, 'Connection to hnr"
+    }
+  ],
   "items": [
+    {
+      "id": "e19afed896f8a644",
+      "title": "US defends attack on Cuba after fierce criticism from China and Russia at emergency UN meeting",
+      "link": "https://www.bbc.co.uk/news/articles/cm4gg0p7ljnyo?at_medium=RSS&at_campaign=rss",
+      "summary": "UN Secretary General António Guterres accused the US of breaching international law with the strike.",
+      "source": "BBC World",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T09:21:28+08:00",
+      "published_display": "09:21"
+    },
+    {
+      "id": "fd9910ee52fd3797",
+      "title": "Google says cutting-edge AI code stolen in Christmas hack",
+      "link": "https://www.bbc.co.uk/news/articles/cw3dd82971jgo?at_medium=RSS&at_campaign=rss",
+      "summary": "The breach adds to a wave of cyber-attacks that have been linked to the rise of advanced new AI systems.",
+      "source": "BBC World",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T09:21:01+08:00",
+      "published_display": "09:21"
+    },
+    {
+      "id": "9bb7a0d5e071ea46",
+      "title": "The end of the world? Why some experts are worried - and others aren't",
+      "link": "https://www.bbc.co.uk/news/articles/cw300l7240gdo?at_medium=RSS&at_campaign=rss",
+      "summary": "2026 saw apocalyptic predictions about the end of the world. What are the real threats?",
+      "source": "BBC World",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T09:03:49+08:00",
+      "published_display": "09:03"
+    },
     {
       "id": "bc5edec5330806ea",
       "title": "特朗普打击古巴或助推北京对台湾武力威慑",
@@ -35,14 +71,14 @@
       "published_display": "08:24"
     },
     {
-      "id": "0a29bcb4d0c7f919",
-      "title": "Four dead after storms in US northeast as West Coast braces for more severe weather",
-      "link": "https://www.bbc.co.uk/news/articles/cmeqqj05qlj4o?at_medium=RSS&at_campaign=rss",
-      "summary": "After already being hit by severe storms last week, parts of the eastern US are struggling with power outages and flooded roads with the latest bad weather.",
-      "source": "BBC World",
+      "id": "298f33f28b4f2e74",
+      "title": "美国轰炸古巴如何影响中国在拉美战略部署？",
+      "link": "https://www.bbc.com/zhongwen/articles/cv622x0y9g75o/trad?at_medium=RSS&at_campaign=rss",
+      "summary": "BBC中文访问研究中美关系及拉丁美洲事务专家，梳理中古两国关系连结，分析美国军事行动背后的战略考量及其潜在影响。",
+      "source": "BBC 中文",
       "category": "时政要闻",
-      "published_at": "2026-12-30T07:46:29+08:00",
-      "published_display": "07:46"
+      "published_at": "2026-12-30T08:24:00+08:00",
+      "published_display": "08:24"
     },
     {
       "id": "b47b6dbd95f2633f",
@@ -55,6 +91,16 @@
       "published_display": "06:11"
     },
     {
+      "id": "615b7e99e93ef8fb",
+      "title": "Life goes on in Havana the day after",
+      "link": "https://www.npr.org/sections/the-picture-show/2026/12/29/g-s1-161590/life-havana-day-after-cuba-us-strikes",
+      "summary": "Casablanca, the neighborhood where the naval shipyard is located in Cuba, is a working-class fishing community where people already struggle with shortages of food, electricity, water and other basic necessities.",
+      "source": "NPR World",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T05:41:24+08:00",
+      "published_display": "05:41"
+    },
+    {
       "id": "7acecd61c0e21469",
       "title": "特朗普涉台言论暗示重大政策转变？",
       "link": "https://cn.nytimes.com/usa/20261229/trump-taiwan-china/?utm_source=RSS",
@@ -63,6 +109,36 @@
       "category": "时政要闻",
       "published_at": "2026-12-29T12:41:20+08:00",
       "published_display": "12:41"
+    },
+    {
+      "id": "caa2ced6bd589fc4",
+      "title": "关于美国对古巴的军事打击，你需要了解些什么",
+      "link": "https://cn.nytimes.com/world/20261229/cuba-us-attack-strikes/?utm_source=RSS",
+      "summary": "特朗普称打击旨在消除古巴“进攻性无人机和导弹项目”，但没有公开证据证明古巴打算利用遇袭的军事设施攻击美国。民主党人强烈反对袭击，大多数世界领导人也表示不赞同。 Adalberto Roque/Agence France-Presse — Getty Images 周一，哈瓦那的一处军事设施遭美国攻击后冒出滚滚浓烟。",
+      "source": "纽约时报中文网",
+      "category": "时政要闻",
+      "published_at": "2026-12-29T11:08:54+08:00",
+      "published_display": "11:08"
+    },
+    {
+      "id": "3aa5e8f88fde7bf3",
+      "title": "Stock futures flat as Santa rally wavers, traders brace for Fed minutes: Live updates",
+      "link": "https://www.cnbc.com/2026/12/29/stock-market-today-live-updates.html",
+      "summary": "The Nasdaq Composite gave up its early Santa rally gains on Tuesday, while the Dow Jones Industrial Average and S&P 500 remain in the green for the period.",
+      "source": "CNBC Top",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T08:24:26+08:00",
+      "published_display": "08:24"
+    },
+    {
+      "id": "c39175bfd5e6c88a",
+      "title": "China's stock market is headed for its worst year since 2022. Here’s what to expect in 2027",
+      "link": "https://www.cnbc.com/2026/12/30/china-stock-slump-ai-2027.html",
+      "summary": "Chinese stocks are headed for their worst year since 2022 despite the country's emergence as a powerhouse in AI which has lifted tech-heavy Asian indexes.",
+      "source": "CNBC Top",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T07:59:49+08:00",
+      "published_display": "07:59"
     },
     {
       "id": "6a725e6030866b51",
@@ -95,6 +171,16 @@
       "published_display": "07:02"
     },
     {
+      "id": "0d01a147fe2a6cf7",
+      "title": "Canadian miner with Trump-linked investor seeks to restart operations in Cuba",
+      "link": "https://www.ft.com/content/c4c3cae5-9b4b-4a4f-88e0-4d55421353e8?syn-25a6b1a6=1",
+      "summary": "Sherritt International’s interim chief executive says group is eyeing approval from the US Treasury ‘as soon as possible’",
+      "source": "Financial Times",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T06:53:18+08:00",
+      "published_display": "06:53"
+    },
+    {
       "id": "977feab2720ffd7c",
       "title": "Discount retailer Poundstretcher on brink of administration",
       "link": "https://www.bbc.co.uk/news/articles/cq999y8ezkxxo?at_medium=RSS&at_campaign=rss",
@@ -113,6 +199,46 @@
       "category": "财经洞察",
       "published_at": "2026-12-29T22:51:07+08:00",
       "published_display": "22:51"
+    },
+    {
+      "id": "40c75aa089f8215c",
+      "title": "Man who sofa surfed for two years calls for housing action",
+      "link": "https://www.bbc.co.uk/news/articles/c34gnz0z52jko?at_medium=RSS&at_campaign=rss",
+      "summary": "Barry Gelling sought help from charity Housing Matters before securing a home in Ramsey.",
+      "source": "BBC Business",
+      "category": "财经洞察",
+      "published_at": "2026-12-29T15:10:17+08:00",
+      "published_display": "15:10"
+    },
+    {
+      "id": "e815a67644e6702c",
+      "title": "From AI bets to oil shocks: Turbulent 2026 in six charts",
+      "link": "https://www.cnbc.com/2026/12/28/2026-markets-in-six-charts-sp-500-nvidia-oil-and-the-fed.html",
+      "summary": "A record-breaking stock rally, tumultuous AI trade, oil disruptions and a reversal in monetary policy shaped a year that tested investor risk appetite in 2026.",
+      "source": "CNBC Finance",
+      "category": "财经洞察",
+      "published_at": "2026-12-29T01:31:11+08:00",
+      "published_display": "01:31"
+    },
+    {
+      "id": "7576effde48e3952",
+      "title": "Jarvis",
+      "link": "https://simonwillison.net/2026/Dec/30/jarvis/",
+      "summary": "Using OpenAI's Skydive to voice control Bambu Studio on my Mac, describing a simple 3D object out loud which it then models and sends to the printer, is the most Tony Stark Jarvis experience I've ever had. Tags: generat…",
+      "source": "Simon Willison's Weblog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T09:28:11+08:00",
+      "published_display": "09:28"
+    },
+    {
+      "id": "2e3587f8971567ad",
+      "title": "Quoting Amos Wenger",
+      "link": "https://simonwillison.net/2026/Dec/30/amos-wenger/",
+      "summary": "I did enjoy writing code by hand, just like I enjoyed arguing over the merits of zero-based indexing over one-based indexing, in my twenties. Your mileage may vary: you’re entitled to your own deeply held convictions no…",
+      "source": "Simon Willison's Weblog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T09:19:23+08:00",
+      "published_display": "09:19"
     },
     {
       "id": "307960b2b7004a75",
@@ -175,6 +301,16 @@
       "published_display": "04:15"
     },
     {
+      "id": "81ccd875881b567f",
+      "title": "SpaceX made Future Ventures’ investors a lot of money. Now they want more.",
+      "link": "https://techcrunch.com/2026/12/29/spacex-made-future-ventures-investors-a-lot-of-money-now-they-want-more/",
+      "summary": "Steve Jurvetson and Maryanna Saenko have made their Future Ventures investors a lot of money, largely thanks to SpaceX. And although plenty more people now want in, the two are keeping their new fund small and pouring i…",
+      "source": "TechCrunch",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T03:44:30+08:00",
+      "published_display": "03:44"
+    },
+    {
       "id": "895c9011676b7e25",
       "title": "Eggs survive 13-meter drop thanks to sponge soaked in hydrogel",
       "link": "https://arstechnica.com/science/2026/12/eggs-survive-13-meter-drop-thanks-to-sponge-soaked-in-hydrogel/",
@@ -193,6 +329,16 @@
       "category": "科技与前沿",
       "published_at": "2026-12-30T00:30:00+08:00",
       "published_display": "00:30"
+    },
+    {
+      "id": "eb38f4030a2b0e16",
+      "title": "Wooting’s 100HE is its next full-size keyboard, coming in 2027",
+      "link": "https://www.theverge.com/tech/1063259/wooting-100he-gaming-keyboard",
+      "summary": "Wooting is returning to full-size keyboards with the 100HE, the successor to the Wooting Two HE it launched nearly six years ago. The 100HE is slated to launch in Q3 2027, but Wooting hasn't announced how much it will c…",
+      "source": "The Verge",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T00:04:50+08:00",
+      "published_display": "00:04"
     },
     {
       "id": "376c6c9453f30ec9",
@@ -265,6 +411,16 @@
       "published_display": "00:00"
     },
     {
+      "id": "2962f1a0774c099d",
+      "title": "6 ways to stick to your 2027 resolutions with Search",
+      "link": "https://blog.google/products-and-platforms/products/search/new-years-resolutions-tips-2027/",
+      "summary": "Animation with varying color backgrounds and \"2027\". Instead of the 0 there are different products, one at a time, and a Google search bar over each product",
+      "source": "Google AI Blog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-29T00:00:00+08:00",
+      "published_display": "00:00"
+    },
+    {
       "id": "63f784d06acc8e23",
       "title": "shinyobjectz/raea — Render Anything Engine: tell your AI what to make. Videos, motion graphics, 3D and games as React a…",
       "link": "https://github.com/shinyobjectz/raea",
@@ -298,12 +454,12 @@
       "id": "8b8189ef0a61cb94",
       "title": "[问与答] AI 再这么发展过 1 天就到 2027 了",
       "link": "https://www.v2ex.com/t/1268637#reply1",
-      "summary": "问与答 - @JaneHan - 12 月 30 日，距离 2027 年只剩一天了",
+      "summary": "问与答 - @JaneHan - 12 月 30 日，距离 2027 年只剩一天了 请大家读题啊！12 月 31 天，今天是 30 号，明天是 31，可不就是明天一天了吗 2027 的 ai 读到这份记录陷入了雷霆大思考，我真是这群物种造出来的？ 你们多加把劲，让 ai 怀疑机生。",
       "source": "V2EX 热门",
       "category": "独立思考",
       "published_at": "2026-12-30T08:43:47+08:00",
       "published_display": "08:43",
-      "excerpt": "问与答 - @JaneHan - 12 月 30 日，距离 2027 年只剩一天了"
+      "excerpt": "问与答 - @JaneHan - 12 月 30 日，距离 2027 年只剩一天了 请大家读题啊！12 月 31 天，今天是 30 号，明天是 31，可不就是明天一天了吗 2027 的 ai 读到这份记录陷入了雷霆大思考，我真是这群物种造出来的？ 你们多加把劲，让 ai 怀疑机生。"
     },
     {
       "id": "fecb965773e5d3ad",
@@ -487,6 +643,7 @@
   "ai_brief": {
     "tldr": [],
     "highlight_ids": [],
+    "major_news": [],
     "model": "github-models/openai/gpt-4o-mini"
   }
 }
