@@ -26,6 +26,7 @@ from scripts.config import (
     WEEKLY_RESULT_FILE,
     compute_issue_number,
     load_config,
+    matches_compliance_exclude,
     prioritize_category_items,
 )
 from scripts.cover import generate_brief_card, generate_cover
@@ -713,11 +714,17 @@ def compose_wechat_article(
     thumb_media_id: str = "",
     brief_image_url: str = "",
     categories_cfg: list[dict[str, Any]] | None = None,
+    compliance_exclude_keywords: list[str] | None = None,
 ) -> dict[str, Any]:
     """Compose a clean table-free daily mpnews article guaranteed under WeChat's 20,000-char limit."""
     digest_date = str(payload.get("date") or "")
-    items = list(payload.get("new_items") or [])
-    count = int(payload.get("new_count", len(items)))
+    raw_items = list(payload.get("new_items") or [])
+    if compliance_exclude_keywords:
+        items = [it for it in raw_items if not matches_compliance_exclude(it, compliance_exclude_keywords)]
+        count = len(items)
+    else:
+        items = raw_items
+        count = int(payload.get("new_count", len(items)))
     failed_feeds = list(payload.get("failed_feeds") or [])
     site_title = to_simplified(str(site_cfg.get("title") or "老张的每日书签"))
     subtitle = to_simplified(str(site_cfg.get("subtitle") or "时政 · 财经 · 科技前沿"))
@@ -831,62 +838,34 @@ def compose_wechat_article(
     }
 
 
-def compose_weekly_wechat_article(
-    payload: dict[str, Any],
-    site_cfg: dict[str, Any],
+def _build_weekly_html(
     *,
-    site_url: str = "",
-    author: str = "",
-    thumb_media_id: str = "",
-) -> dict[str, Any]:
-    """Compose a clean table-free weekly mpnews article under WeChat's 20,000-char limit."""
-    week_label = str(payload.get("week") or "")
-    date_range = str(payload.get("date_range") or "")
-    items = list(payload.get("items") or [])
-    brief = payload.get("weekly_brief") or {}
-    theme_title = to_simplified(str(brief.get("theme_title") or f"{week_label} 精选回顾").strip())
-    intro = to_simplified(str(brief.get("intro") or "").strip())
-    trends = [to_simplified(str(t).strip()) for t in (brief.get("trends") or []) if str(t).strip()]
-    top_picks = list(brief.get("top_picks") or [])
-    pick_reasons = {
-        str(p.get("id") or ""): to_simplified(str(p.get("reason") or ""))
-        for p in top_picks
-        if isinstance(p, dict)
-    }
-    highlight_ids = {str(x) for x in (payload.get("highlight_ids") or [])} | set(pick_reasons.keys())
-
-    site_title = to_simplified(str(site_cfg.get("title") or "老张的每日书签"))
-    cta_text = to_simplified(
-        str(
-            site_cfg.get("wechat_footer_cta")
-            or "觉得有启发？点个「在看」或转发给同频的朋友，每周日早 9 点继续为你总结。"
-        )
-    )
-    resolved_author = _truncate(to_simplified(author or str(site_cfg.get("wechat_author") or "老张")), 8)
-    short_week = week_label.split("-")[-1] if "-" in week_label else week_label
-    title = _truncate(f"{site_title}周刊 {short_week}｜{theme_title}", 30)
-    digest = _truncate(intro or f"{date_range} 本周精选 {len(items)} 篇文章。", 120)
-
-    base_url = site_url.strip().rstrip("/")
-    page_url = f"{base_url}/weekly/{week_label}.html" if base_url and week_label else base_url
-    content_source_url = page_url[:1000]
-
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for item in items:
-        grouped[str(item.get("category") or "未分类")].append(item)
-
-    ordered_cats = [c for c in (payload.get("categories") or []) if c in grouped]
-    for c in grouped:
-        if c not in ordered_cats:
-            ordered_cats.append(c)
-
+    site_title: str,
+    theme_title: str,
+    week_label: str,
+    date_range: str,
+    items: list[dict[str, Any]],
+    days_covered: Any,
+    intro: str,
+    trends: list[str],
+    timelines: list[dict[str, Any]],
+    ordered_cats: list[str],
+    grouped: dict[str, list[dict[str, Any]]],
+    highlight_ids: set[str],
+    pick_reasons: dict[str, str],
+    cta_text: str,
+    page_url: str,
+    summary_limit: int,
+    compact: bool,
+    show_timelines: bool,
+) -> str:
     parts = [
         f'<section style="font-family:{SANS_STACK};font-size:15px;line-height:1.8;color:#334155;letter-spacing:0.3px;">',
         _render_masthead(
             site_title=f"{site_title} · 周刊",
             subtitle=theme_title,
             badge_text=f"周刊 {week_label} · {date_range}",
-            meta_line=f"精选 {len(items)} 篇 · 覆盖 {payload.get('days_covered', 0)} 天",
+            meta_line=f"精选 {len(items)} 篇 · 覆盖 {days_covered} 天",
             accent_hex="#7c3aed",
         ),
     ]
@@ -911,8 +890,7 @@ def compose_weekly_wechat_article(
             + "</section>"
         )
 
-    timelines = list(payload.get("timelines") or [])
-    if timelines:
+    if timelines and show_timelines:
         tl_blocks = []
         for tl in timelines[:4]:
             if not isinstance(tl, dict):
@@ -954,18 +932,107 @@ def compose_weekly_wechat_article(
                     is_highlight=(iid in highlight_ids),
                     pick_reason=pick_reasons.get(iid, ""),
                     show_en=False,
-                    summary_limit=100,
+                    summary_limit=summary_limit,
+                    compact=compact,
                 )
             )
 
-    parts.append(_render_footer_cta(cta_text=cta_text, page_url=content_source_url))
+    parts.append(_render_footer_cta(cta_text=cta_text, page_url=page_url))
     parts.append("</section>")
+    return "".join(parts)
+
+
+def compose_weekly_wechat_article(
+    payload: dict[str, Any],
+    site_cfg: dict[str, Any],
+    *,
+    site_url: str = "",
+    author: str = "",
+    thumb_media_id: str = "",
+    compliance_exclude_keywords: list[str] | None = None,
+) -> dict[str, Any]:
+    """Compose a clean table-free weekly mpnews article under WeChat's 20,000-char limit."""
+    week_label = str(payload.get("week") or "")
+    date_range = str(payload.get("date_range") or "")
+    raw_items = list(payload.get("items") or [])
+    items = (
+        [it for it in raw_items if not matches_compliance_exclude(it, compliance_exclude_keywords)]
+        if compliance_exclude_keywords
+        else raw_items
+    )
+    brief = payload.get("weekly_brief") or {}
+    theme_title = to_simplified(str(brief.get("theme_title") or f"{week_label} 精选回顾").strip())
+    intro = to_simplified(str(brief.get("intro") or "").strip())
+    trends = [to_simplified(str(t).strip()) for t in (brief.get("trends") or []) if str(t).strip()]
+    top_picks = list(brief.get("top_picks") or [])
+    pick_reasons = {
+        str(p.get("id") or ""): to_simplified(str(p.get("reason") or ""))
+        for p in top_picks
+        if isinstance(p, dict)
+    }
+    highlight_ids = {str(x) for x in (payload.get("highlight_ids") or [])} | set(pick_reasons.keys())
+
+    site_title = to_simplified(str(site_cfg.get("title") or "老张的每日书签"))
+    cta_text = to_simplified(
+        str(
+            site_cfg.get("wechat_footer_cta")
+            or "觉得有启发？点个「在看」或转发给同频的朋友，每周日早 9 点继续为你总结。"
+        )
+    )
+    resolved_author = _truncate(to_simplified(author or str(site_cfg.get("wechat_author") or "老张")), 8)
+    short_week = week_label.split("-")[-1] if "-" in week_label else week_label
+    title = _truncate(f"{site_title}周刊 {short_week}｜{theme_title}", 30)
+    digest = _truncate(intro or f"{date_range} 本周精选 {len(items)} 篇文章。", 120)
+
+    base_url = site_url.strip().rstrip("/")
+    page_url = f"{base_url}/weekly/{week_label}.html" if base_url and week_label else base_url
+    content_source_url = page_url[:1000]
+
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for item in items:
+        grouped[str(item.get("category") or "未分类")].append(item)
+
+    ordered_cats = [c for c in (payload.get("categories") or []) if c in grouped]
+    for c in grouped:
+        if c not in ordered_cats:
+            ordered_cats.append(c)
+
+    timelines = list(payload.get("timelines") or [])
+    render_attempts = (
+        {"summary_limit": 100, "compact": False, "show_timelines": True},
+        {"summary_limit": 95, "compact": True, "show_timelines": True},
+        {"summary_limit": 65, "compact": True, "show_timelines": True},
+        {"summary_limit": 40, "compact": True, "show_timelines": False},
+        {"summary_limit": 0, "compact": True, "show_timelines": False},
+    )
+    content_html = ""
+    for opts in render_attempts:
+        content_html = _build_weekly_html(
+            site_title=site_title,
+            theme_title=theme_title,
+            week_label=week_label,
+            date_range=date_range,
+            items=items,
+            days_covered=payload.get("days_covered", 0),
+            intro=intro,
+            trends=trends,
+            timelines=timelines,
+            ordered_cats=ordered_cats,
+            grouped=grouped,
+            highlight_ids=highlight_ids,
+            pick_reasons=pick_reasons,
+            cta_text=cta_text,
+            page_url=content_source_url,
+            **opts,
+        )
+        if len(content_html) <= WECHAT_MAX_HTML_LEN:
+            break
 
     return {
         "title": title,
         "author": resolved_author,
         "digest": digest,
-        "content": "".join(parts),
+        "content": content_html,
         "content_source_url": content_source_url,
         "thumb_media_id": thumb_media_id,
         "need_open_comment": 0,
@@ -1118,6 +1185,7 @@ def run_publish(
         print(f"本期无新增文章（{kind}），跳过微信公众号发布（可使用 --force 强制执行）。")
         return 0
 
+    compliance_kws = list((cfg.get("filters") or {}).get("compliance_exclude_keywords") or [])
     if kind == "weekly":
         article = compose_weekly_wechat_article(
             payload,
@@ -1125,6 +1193,7 @@ def run_publish(
             site_url=resolved_site_url,
             author=author,
             thumb_media_id=thumb_media_id,
+            compliance_exclude_keywords=compliance_kws,
         )
     else:
         article = compose_wechat_article(
@@ -1134,6 +1203,7 @@ def run_publish(
             author=author,
             thumb_media_id=thumb_media_id,
             categories_cfg=cfg["categories"],
+            compliance_exclude_keywords=compliance_kws,
         )
 
     if dry_run:
@@ -1266,6 +1336,7 @@ def run_publish(
                 thumb_media_id=thumb_media_id,
                 brief_image_url=brief_image_url,
                 categories_cfg=cfg["categories"],
+                compliance_exclude_keywords=compliance_kws,
             )
         else:
             article["thumb_media_id"] = thumb_media_id

@@ -1653,6 +1653,233 @@ class TestTop3Upgrades(unittest.TestCase):
         p_o = tech_sec.find("普通科技新闻")
         self.assertTrue(0 < p_g < p_k < p_o)
 
+    def test_security_compliance_ssrf_picks_and_bilingual_fix(self) -> None:
+        # 1. Compliance keyword filter + COMPLIANCE_EXTRA_KEYWORDS env var
+        with patch.dict(os.environ, {"COMPLIANCE_EXTRA_KEYWORDS": "自定义敏感词,测试拦截"}, clear=False):
+            cfg = config.load_config()
+            kws = cfg["filters"]["compliance_exclude_keywords"]
+            self.assertIn("党内清洗", kws)
+            self.assertIn("自定义敏感词", kws)
+            self.assertTrue(config.matches_compliance_exclude({"title": "某地党内清洗报道"}, kws))
+            self.assertTrue(config.matches_compliance_exclude({"summary_zh": "含测试拦截内容"}, kws))
+            self.assertFalse(config.matches_compliance_exclude({"title": "Google 发布 Android 17"}, kws))
+
+        # WeChat drops compliance-matched items silently & updates count
+        art = wechat_mp.compose_wechat_article(
+            {
+                "date": "2026-12-30",
+                "issue_number": 2,
+                "new_count": 2,
+                "categories": ["时政要闻"],
+                "new_items": [
+                    {"id": "ok1", "category": "时政要闻", "source": "BBC 中文", "title_zh": "正常国际经贸动态", "summary_zh": "摘要"},
+                    {"id": "bad1", "category": "时政要闻", "source": "纽约时报中文网", "title": "涉党内清洗敏感新闻", "summary": "内容"},
+                ],
+                "ai_brief": {
+                    "major_news": [{"id": "bad1", "title": "涉党内清洗敏感新闻", "summary": "内容"}],
+                },
+            },
+            {"title": "老张的每日书签", "wechat_author": "老张"},
+            compliance_exclude_keywords=["党内清洗"],
+        )
+        self.assertIn("正常国际经贸动态", art["content"])
+        self.assertNotIn("党内清洗", art["content"])
+        self.assertIn("（1篇）", art["title"])
+
+        # 2. Public repo Issue Pick author trust check
+        fake_issues = [
+            {"number": 10, "title": "Stranger spam", "body": "https://evil.example.com", "author_association": "NONE", "user": {"login": "stranger"}},
+            {"number": 11, "title": "Owner pick", "body": "https://good.example.com", "author_association": "OWNER", "user": {"login": "lzhang1007"}},
+        ]
+        mock_resp = MagicMock(status_code=200)
+        mock_resp.raise_for_status.return_value = None
+        mock_resp.json.return_value = fake_issues
+        with patch("scripts.picks.requests.get", return_value=mock_resp), patch.dict(
+            os.environ, {"GITHUB_REPOSITORY": "lzhang1007/daily-rss"}, clear=False
+        ):
+            picked, nums, err = picks.fetch_editor_picks(
+                {"editor_picks": {"enabled": True, "label": "pick"}, "site": {"repo_url": "https://github.com/lzhang1007/daily-rss"}},
+                datetime(2026, 12, 30, 0, 0, tzinfo=timezone.utc),
+                None,
+            )
+        self.assertIsNone(err)
+        self.assertEqual(nums, [11])
+        self.assertEqual(len(picked), 1)
+        self.assertEqual(picked[0]["title"], "Owner pick")
+
+        # 3. SSRF blocking in fetch.sanitize_url
+        for bad_url in (
+            "http://localhost/admin",
+            "http://127.0.0.1:8080/rss",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://10.0.0.1/feed",
+            "http://192.168.1.1/status",
+            "javascript:alert(1)",
+        ):
+            self.assertEqual(fetch.sanitize_url(bad_url), "", f"Should block {bad_url}")
+        self.assertEqual(fetch.sanitize_url("https://blog.google/rss/"), "https://blog.google/rss/")
+
+        # 4. build.py strips javascript: links, outputs absolute og:image, and hides fake bilingual toggle on Chinese cards
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir = root / "data"
+            dist_dir = root / "dist"
+            data_dir.mkdir()
+            (data_dir / "2026-12-30.json").write_text(
+                json.dumps(
+                    {
+                        "date": "2026-12-30",
+                        "issue_number": 2,
+                        "categories": ["科技与前沿"],
+                        "items": [
+                            {
+                                "id": "zh1",
+                                "category": "科技与前沿",
+                                "source": "量子位",
+                                "title": "开源视频模型发布新权重",
+                                "summary": "原始摘要内容比较长。",
+                                "summary_zh": "精炼后的中文摘要说明。",
+                                "link": "javascript:alert(1)",
+                            },
+                            {
+                                "id": "en1",
+                                "category": "科技与前沿",
+                                "source": "Google AI Blog",
+                                "title": "Android 17 developer preview released",
+                                "title_zh": "Android 17 开发者预览版发布",
+                                "summary": "New features for developers.",
+                                "summary_zh": "带来多项开发者新特性。",
+                                "link": "https://blog.google/android-17",
+                            },
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            build.build_site(data_dir=data_dir, dist_dir=dist_dir, site_url="https://news.lzhang.tech")
+            html_out = (dist_dir / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("javascript:alert(1)", html_out)
+            self.assertIn('property="og:image" content="https://news.lzhang.tech/assets/og-cover.png"', html_out)
+            # Only the English article should have 查看英文原文 (count == 1)
+            self.assertEqual(html_out.count("查看英文原文"), 1)
+
+    def test_ai_binary_split_isolation_cluster_preserve_and_weekly_cap(self) -> None:
+        # 1. cluster_hot_topics preserves already-enriched title_zh/summary_zh
+        items_dup = [
+            {
+                "id": "d1",
+                "source": "SourceA",
+                "title": "Google releases Android 17 beta preview",
+                "summary": "A" * 160,
+                "published_at": "2026-12-30T10:00:00+08:00",
+            },
+            {
+                "id": "d2",
+                "source": "SourceB",
+                "title": "Google releases Android 17 beta preview",
+                "title_zh": "Google 发布 Android 17 测试版",
+                "summary": "Short",
+                "summary_zh": "已完成中文概括的新版本动态。",
+                "published_at": "2026-12-30T08:00:00+08:00",
+            },
+        ]
+        clustered, merged = fetch.cluster_hot_topics(items_dup)
+        self.assertEqual(merged, 1)
+        self.assertEqual(len(clustered), 1)
+        self.assertEqual(clustered[0]["title_zh"], "Google 发布 Android 17 测试版")
+        self.assertEqual(clustered[0]["summary_zh"], "已完成中文概括的新版本动态。")
+
+        # 2. AI binary-split isolates 1 failing HTTP 400 item while the other 3 succeed & Step 2 retries safely
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "2026-12-30.json"
+            run_res = root / ".tmp_run_result.json"
+            test_items = [
+                {"id": "ok1", "title": "Good news 1", "summary": "S1", "source": "BBC", "category": "财经洞察"},
+                {"id": "bad", "title": "Sensitive news", "summary": "S2", "source": "NYT", "category": "时政要闻"},
+                {"id": "ok2", "title": "Good news 2", "summary": "S3", "source": "CNBC", "category": "财经洞察"},
+                {"id": "ok3", "title": "Good news 3", "summary": "S4", "source": "Google", "category": "科技与前沿"},
+            ]
+            archive.write_text(
+                json.dumps({"date": "2026-12-30", "issue_number": 2, "items": test_items}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+
+            def fake_call_ai(prompt: str, **_kwargs):
+                if "Sensitive news" in prompt:
+                    raise RuntimeError("HTTP 400: Content Exists Risk")
+                if '"major_news"' in prompt:
+                    return (
+                        {
+                            "tldr": ["安全信号总结"],
+                            "cross_insight": "跨界脉络总结",
+                            "highlight_ids": ["ok1"],
+                            "major_news": [{"id": "ok1", "title": "好消息一", "summary": "概要", "reason": "看点", "impact": "影响"}],
+                        },
+                        "deepseek-chat",
+                    )
+                out_items = {}
+                for tid in ("ok1", "ok2", "ok3"):
+                    if f'"{tid}"' in prompt:
+                        out_items[tid] = {"title_zh": f"中文标题{tid}", "summary_zh": f"完整中文摘要{tid}。"}
+                return {"items": out_items}, "deepseek-chat"
+
+            with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "sk-test"}, clear=True), patch(
+                "scripts.ai.call_ai_json", side_effect=fake_call_ai
+            ), patch("scripts.ai._run_fallback_translation", return_value=(0, 0, "")):
+                rc = ai.enrich_daily(target_date="2026-12-30", data_dir=root, run_result_file=run_res)
+            self.assertEqual(rc, 0)
+            saved = json.loads(archive.read_text(encoding="utf-8"))
+            by_id = {it["id"]: it for it in saved["items"]}
+            self.assertEqual(by_id["ok1"]["ai_source"], "deepseek-chat")
+            self.assertEqual(by_id["ok2"]["ai_source"], "deepseek-chat")
+            self.assertEqual(by_id["ok3"]["ai_source"], "deepseek-chat")
+            self.assertIsNone(by_id["bad"].get("ai_source"))
+            self.assertEqual(saved["ai_brief"]["tldr"], ["安全信号总结"])
+            self.assertEqual(saved["ai_brief"]["cross_insight"], "跨界脉络总结")
+
+        # 3. Weekly WeChat HTML stays <= 19200 even under heavy 25-item + 4-timeline payload
+        heavy_items = [
+            {
+                "id": f"w{i}",
+                "category": "科技与前沿" if i % 2 == 0 else "财经洞察",
+                "source": "TechCrunch",
+                "title_zh": f"本周重磅精选文章标题第 {i} 篇深度剖析技术与市场变化",
+                "summary_zh": "这是一段很长的中文摘要说明，覆盖技术演进、商业落地与行业影响分析，用来验证周刊长度保护机制。" * 2,
+                "source_date": "2026-12-30",
+            }
+            for i in range(25)
+        ]
+        heavy_tls = [
+            {
+                "topic": f"连续热点脉络第{i}条深度复盘",
+                "summary": "横跨多天持续发酵的重要事件脉络概述。",
+                "events": [{"date": f"2026-12-2{j}", "note": "关键节点进展详细描述文字确保足够长。"} for j in range(4, 9)],
+            }
+            for i in range(4)
+        ]
+        wk_art = wechat_mp.compose_weekly_wechat_article(
+            {
+                "week": "2026-W53",
+                "date_range": "12.24 – 12.30",
+                "days_covered": 7,
+                "categories": ["财经洞察", "科技与前沿"],
+                "weekly_brief": {
+                    "theme_title": "动荡年末与技术拐点",
+                    "intro": "本周宏观与科技双重剧震。" * 4,
+                    "trends": ["趋势说明文字内容" * 3] * 4,
+                    "top_picks": [{"id": f"w{i}", "reason": "极具参考价值的深度文章推荐理由。" * 2} for i in range(3)],
+                },
+                "timelines": heavy_tls,
+                "items": heavy_items,
+            },
+            {"title": "老张的每日书签", "wechat_author": "老张"},
+            site_url="https://news.lzhang.tech",
+        )
+        self.assertLessEqual(len(wk_art["content"]), 19200)
+        self.assertNotIn("<table", wk_art["content"].lower())
+
 
 if __name__ == "__main__":
     unittest.main()

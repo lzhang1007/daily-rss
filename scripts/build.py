@@ -29,6 +29,7 @@ from scripts.config import (
     prioritize_category_items,
 )
 from scripts.cover import generate_cover
+from scripts.fetch import sanitize_url
 from scripts.text_utils import to_simplified
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
@@ -376,7 +377,7 @@ def build_site(
                     "summary": to_simplified(str(entry.get("summary") or src_it["display_summary"]).strip()),
                     "reason": to_simplified(str(entry.get("reason") or "").strip()),
                     "impact": to_simplified(str(entry.get("impact") or "").strip()),
-                    "link": str(src_it.get("link") or ""),
+                    "link": sanitize_url(str(src_it.get("link") or "")),
                     "source": str(src_it.get("source") or ""),
                     "category": str(src_it.get("category") or ""),
                 }
@@ -401,7 +402,7 @@ def build_site(
                         "title": candidate["display_title"],
                         "summary": candidate["display_summary"],
                         "reason": "",
-                        "link": str(candidate.get("link") or ""),
+                        "link": sanitize_url(str(candidate.get("link") or "")),
                         "source": str(candidate.get("source") or ""),
                         "category": str(candidate.get("category") or ""),
                     }
@@ -418,7 +419,7 @@ def build_site(
                         "title": it["display_title"],
                         "summary": it["display_summary"],
                         "reason": "",
-                        "link": str(it.get("link") or ""),
+                        "link": sanitize_url(str(it.get("link") or "")),
                         "source": str(it.get("source") or ""),
                         "category": str(it.get("category") or ""),
                     }
@@ -434,7 +435,11 @@ def build_site(
             raw_summary = to_simplified(str(it.get("summary") or ""))
             summary_zh = to_simplified(str(it.get("summary_zh") or ""))
             note = to_simplified(str(it.get("editor_note") or ""))
-            related = list(it.get("related_sources") or [])
+            related = [
+                {**r, "link": sanitize_url(str(r.get("link") or ""))}
+                for r in (it.get("related_sources") or [])
+                if isinstance(r, dict)
+            ]
             has_zh_title = bool(title_zh and title_zh != raw_title)
             has_zh_summary = bool(summary_zh and summary_zh != raw_summary)
             is_english = bool(is_mostly_english(raw_title) or has_zh_title)
@@ -452,6 +457,7 @@ def build_site(
             prepared.append(
                 {
                     **it,
+                    "link": sanitize_url(str(it.get("link") or "")),
                     "raw_title": raw_title,
                     "title_zh": title_zh,
                     "raw_summary": raw_summary,
@@ -460,7 +466,7 @@ def build_site(
                     "display_title": title_zh or raw_title,
                     "original_title": raw_title if has_zh_title else "",
                     "display_summary": summary_zh or raw_summary,
-                    "has_bilingual": bool(has_zh_title or has_zh_summary),
+                    "has_bilingual": bool(is_english and (has_zh_title or has_zh_summary)),
                     "is_english": is_english,
                     "is_highlight": iid in highlight_ids,
                     "is_editor_pick": bool(it.get("is_editor_pick")),
@@ -541,6 +547,7 @@ def build_site(
 
         return day_template.render(
             site=site,
+            site_url=resolved_site_url,
             day=day,
             issue_number=issue_number,
             ai_brief=ai_brief,
@@ -579,6 +586,7 @@ def build_site(
         if weekly is None:
             return weekly_template.render(
                 site=site,
+                site_url=resolved_site_url,
                 weekly=None,
                 weekly_brief={},
                 timelines=[],
@@ -603,9 +611,21 @@ def build_site(
         }
         highlight_ids = {str(x) for x in (weekly.get("highlight_ids") or [])} | set(pick_reasons.keys())
         prepared_items = prepare_items(weekly.get("items") or [], highlight_ids)
-        timelines = list(weekly.get("timelines") or [])
+        timelines = [
+            {
+                **tl,
+                "events": [
+                    {**ev, "link": sanitize_url(str(ev.get("link") or ""))}
+                    for ev in (tl.get("events") or [])
+                    if isinstance(ev, dict)
+                ],
+            }
+            for tl in (weekly.get("timelines") or [])
+            if isinstance(tl, dict)
+        ]
         return weekly_template.render(
             site=site,
+            site_url=resolved_site_url,
             weekly=weekly,
             weekly_brief=brief,
             timelines=timelines,

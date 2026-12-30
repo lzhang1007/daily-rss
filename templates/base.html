@@ -8,7 +8,7 @@
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080d18">
   <meta property="og:title" content="{% block og_title %}{{ site.title }}{% endblock %}">
   <meta property="og:description" content="{{ site.subtitle }}">
-  <meta property="og:image" content="{{ asset_prefix }}/og-cover.png">
+  <meta property="og:image" content="{{ site_url ~ '/assets/og-cover.png' if site_url else asset_prefix ~ '/og-cover.png' }}">
   <link rel="alternate" type="application/rss+xml" title="{{ site.title }}" href="{{ root_prefix }}rss.xml">
   <title>{% block title %}{{ site.title }}{% endblock %}</title>
   <script>

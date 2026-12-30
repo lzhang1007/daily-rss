@@ -414,6 +414,103 @@ def _find_target_archive(data_dir: Path, target_date: str | None) -> Path | None
     return files[0] if files else None
 
 
+def _build_item_batch_prompt(batch: list[dict[str, Any]]) -> str:
+    compact = []
+    for it in batch:
+        iid = str(it.get("id") or "")
+        title = str(it.get("title") or "")
+        context = clean_summary_noise(str(it.get("excerpt") or it.get("summary") or ""))[:480]
+        need_title_zh = is_mostly_english(title)
+        compact.append(
+            {
+                "id": iid,
+                "category": it.get("category", ""),
+                "source": it.get("source", ""),
+                "title": title[:160],
+                "context": context,
+                "need_title_zh": need_title_zh,
+            }
+        )
+    return (
+        "请为以下新闻/技术文章逐条生成**让读者读完标题和简介就能立刻明白核心意思**的简体中文结果。\n"
+        "要求：\n"
+        "- 如果 need_title_zh=true，提供自然、准确、简洁的中文标题 title_zh（建议 14–32 个汉字）；否则可省略 title_zh 或留空。\n"
+        "- 无论中英文文章，都必须提供 summary_zh：55–90 个汉字的完整陈述句（必须以中文句号「。」结尾），直接说清「发生了什么 + 关键细节/结论或影响」。"
+        "严禁出现摄影署名或来源图注（如 Reuters、Getty Images、The New York Times 等），禁止写「本文介绍了」「点击查看」等空话；"
+        "如果 context 较少，请结合 title 与 source 给出客观克制的要点说明，不要编造未提及的数字。\n"
+        "严格只返回 JSON：\n"
+        '{"items":{"id":{"title_zh":"...","summary_zh":"..."}}}\n\n'
+        "待处理列表：\n"
+        + json.dumps(compact, ensure_ascii=False)
+    )
+
+
+def _enrich_batch_with_split(
+    batch: list[dict[str, Any]],
+    provider_cfg: dict[str, str],
+    batch_label: str,
+) -> list[tuple[dict[str, Any], dict[str, Any], str]]:
+    """Call AI for a batch; on failure with len > 1, binary-split to isolate sensitive/bad items."""
+    if not batch:
+        return []
+    prompt = _build_item_batch_prompt(batch)
+    try:
+        result, used_model = call_ai_json(prompt, provider_cfg=provider_cfg)
+    except Exception as exc:
+        if len(batch) > 1:
+            mid = len(batch) // 2
+            print(
+                f"[警告] AI 批次 {batch_label}（{len(batch)} 条）失败，自动二分拆批重试: {exc}",
+                file=sys.stderr,
+            )
+            left = _enrich_batch_with_split(batch[:mid], provider_cfg, f"{batch_label}a")
+            right = _enrich_batch_with_split(batch[mid:], provider_cfg, f"{batch_label}b")
+            return left + right
+        iid = str(batch[0].get("id") or "")
+        print(f"[警告] 单条 AI 处理跳过 ({iid}): {exc}", file=sys.stderr)
+        return []
+
+    mapping = result.get("items") or result.get("translations") or {}
+    out: list[tuple[dict[str, Any], dict[str, Any], str]] = []
+    if isinstance(mapping, dict):
+        for it in batch:
+            iid = str(it.get("id") or "")
+            upd = mapping.get(iid)
+            if isinstance(upd, dict):
+                out.append((it, upd, used_model))
+    return out
+
+
+def _build_brief_prompt(brief_date: str, brief_input: list[dict[str, Any]]) -> str:
+    return (
+        f"以下是 {brief_date} 精选的 {len(brief_input)} 条新闻（涵盖时政要闻、财经洞察、科技与前沿）。\n"
+        "请全部使用简体中文，严格返回 JSON：\n"
+        '{"tldr":["要点1","要点2","要点3"],'
+        '"cross_insight":"45-80字跨界关联点评",'
+        '"highlight_ids":["id1","id2","id3"],'
+        '"major_news":[{"id":"id1","title":"精炼中文标题","summary":"45-70字核心概要","reason":"15-30字重磅看点","impact":"30-55字对普通人/市场/技术人的具体影响"}]}\n'
+        "要求：\n"
+        "- tldr 提炼 3 条今日最核心信号（尽量兼顾时政/财经/科技），每条 20–45 字，直接给结论。\n"
+        "- cross_insight 用一句克制犀利的点评（45–80 字），串联今天时政、财经、科技三条线之间的联动或共同趋势。\n"
+        "- highlight_ids 挑选 3 篇最值得精读的 id（必须是列表中真实存在的 id，尽量分布在不同分类）。\n"
+        "- major_news 精选 3 条今日最重磅的新闻推荐（尽量时政、财经、科技各 1 条），id 必须真实存在，标题、概要、看点和影响解读用简体中文直击要点。\n\n"
+        + json.dumps(brief_input, ensure_ascii=False)
+    )
+
+
+def _format_brief_input(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": str(it.get("id") or ""),
+            "category": it.get("category", ""),
+            "source": it.get("source", ""),
+            "title": str(it.get("title_zh") or it.get("title") or "")[:120],
+            "summary": str(it.get("summary_zh") or it.get("summary") or "")[:140],
+        }
+        for it in candidates
+    ]
+
+
 def enrich_daily(
     *,
     target_date: str | None = None,
@@ -467,73 +564,55 @@ def enrich_daily(
     translated_count = 0
     llm_success_count = 0
 
-    # Step 1: Process items in small batches via AI when configured
+    # Step 1: Process items in small batches via AI (binary-split on failure + 2x concurrency for non-GH-Models)
     if provider_cfg:
         is_gh_models = "models.github.ai" in provider_cfg.get("base_url", "").lower()
         effective_batch_size = GH_MODELS_BATCH_SIZE if is_gh_models else BATCH_SIZE
-        for batch_idx, start in enumerate(range(0, len(pending_items), effective_batch_size)):
-            if batch_idx > 0:
-                time.sleep(1.2)
-            batch = pending_items[start : start + effective_batch_size]
-            compact = []
-            for it in batch:
+        batches = [
+            (batch_idx + 1, pending_items[start : start + effective_batch_size])
+            for batch_idx, start in enumerate(range(0, len(pending_items), effective_batch_size))
+        ]
+        batch_outputs: dict[int, list[tuple[dict[str, Any], dict[str, Any], str]]] = {}
+        if is_gh_models or len(batches) <= 1:
+            for idx, (label_num, batch) in enumerate(batches):
+                if idx > 0 and is_gh_models:
+                    time.sleep(1.2)
+                batch_outputs[label_num] = _enrich_batch_with_split(batch, provider_cfg, str(label_num))
+        else:
+            with ThreadPoolExecutor(max_workers=min(2, len(batches))) as executor:
+                futures = {
+                    executor.submit(_enrich_batch_with_split, batch, provider_cfg, str(label_num)): label_num
+                    for label_num, batch in batches
+                }
+                for fut in as_completed(futures):
+                    label_num = futures[fut]
+                    try:
+                        batch_outputs[label_num] = fut.result()
+                    except Exception as exc:
+                        print(f"[警告] AI 批次 {label_num} 并发异常: {exc}", file=sys.stderr)
+                        batch_outputs[label_num] = []
+
+        for label_num, _ in batches:
+            for it, upd, used_model in batch_outputs.get(label_num) or []:
+                model_name = used_model
                 iid = str(it.get("id") or "")
-                title = str(it.get("title") or "")
-                context = clean_summary_noise(str(it.get("excerpt") or it.get("summary") or ""))[:480]
-                need_title_zh = is_mostly_english(title)
-                compact.append(
-                    {
-                        "id": iid,
-                        "category": it.get("category", ""),
-                        "source": it.get("source", ""),
-                        "title": title[:160],
-                        "context": context,
-                        "need_title_zh": need_title_zh,
-                    }
-                )
-
-            prompt = (
-                "请为以下新闻/技术文章逐条生成**让读者读完标题和简介就能立刻明白核心意思**的简体中文结果。\n"
-                "要求：\n"
-                "- 如果 need_title_zh=true，提供自然、准确、简洁的中文标题 title_zh（建议 14–32 个汉字）；否则可省略 title_zh 或留空。\n"
-                "- 无论中英文文章，都必须提供 summary_zh：55–90 个汉字的完整陈述句（必须以中文句号「。」结尾），直接说清「发生了什么 + 关键细节/结论或影响」。"
-                "严禁出现摄影署名或来源图注（如 Reuters、Getty Images、The New York Times 等），禁止写「本文介绍了」「点击查看」等空话；"
-                "如果 context 较少，请结合 title 与 source 给出客观克制的要点说明，不要编造未提及的数字。\n"
-                "严格只返回 JSON：\n"
-                '{"items":{"id":{"title_zh":"...","summary_zh":"..."}}}\n\n'
-                "待处理列表：\n"
-                + json.dumps(compact, ensure_ascii=False)
-            )
-            try:
-                result, model_name = call_ai_json(prompt, provider_cfg=provider_cfg)
-            except Exception as exc:
-                print(f"[警告] AI 批次 {batch_idx + 1} 失败，跳过本批: {exc}", file=sys.stderr)
-                continue
-
-            mapping = result.get("items") or result.get("translations") or {}
-            if isinstance(mapping, dict):
-                for it in batch:
-                    iid = str(it.get("id") or "")
-                    upd = mapping.get(iid)
-                    if not isinstance(upd, dict):
-                        continue
-                    t_zh = to_simplified(str(upd.get("title_zh") or "").strip())
-                    s_zh = clean_summary_noise(to_simplified(str(upd.get("summary_zh") or "").strip()))
-                    updated_by_llm = False
-                    if t_zh and is_mostly_english(str(it.get("title") or "")):
-                        it["title_zh"] = t_zh
-                        item_updates.setdefault(iid, {})["title_zh"] = t_zh
-                        translated_count += 1
-                        updated_by_llm = True
-                    if s_zh:
-                        it["summary_zh"] = s_zh
-                        item_updates.setdefault(iid, {})["summary_zh"] = s_zh
-                        enriched_count += 1
-                        updated_by_llm = True
-                    if updated_by_llm:
-                        it["ai_source"] = model_name
-                        item_updates.setdefault(iid, {})["ai_source"] = model_name
-                        llm_success_count += 1
+                t_zh = to_simplified(str(upd.get("title_zh") or "").strip())
+                s_zh = clean_summary_noise(to_simplified(str(upd.get("summary_zh") or "").strip()))
+                updated_by_llm = False
+                if t_zh and is_mostly_english(str(it.get("title") or "")):
+                    it["title_zh"] = t_zh
+                    item_updates.setdefault(iid, {})["title_zh"] = t_zh
+                    translated_count += 1
+                    updated_by_llm = True
+                if s_zh:
+                    it["summary_zh"] = s_zh
+                    item_updates.setdefault(iid, {})["summary_zh"] = s_zh
+                    enriched_count += 1
+                    updated_by_llm = True
+                if updated_by_llm:
+                    it["ai_source"] = used_model
+                    item_updates.setdefault(iid, {})["ai_source"] = used_model
+                    llm_success_count += 1
     else:
         print(
             "提示: 未检测到 AI API Key，将跳过 TL;DR 并启用免费翻译兜底将英文标题与摘要转为简体中文。"
@@ -571,32 +650,35 @@ def enrich_daily(
         or pending_items
         or existing_model in ("", "gtx-fallback", "edge-fallback", "edge-translate", "edge+gtx-fallback")
     ):
-        brief_input = [
-            {
-                "id": str(it.get("id") or ""),
-                "category": it.get("category", ""),
-                "source": it.get("source", ""),
-                "title": str(it.get("title_zh") or it.get("title") or "")[:120],
-                "summary": str(it.get("summary_zh") or it.get("summary") or "")[:140],
-            }
-            for it in items[:max_items]
-        ]
-        brief_prompt = (
-            f"以下是 {archive.get('date')} 精选的 {len(brief_input)} 条新闻（涵盖时政要闻、财经洞察、科技与前沿）。\n"
-            "请全部使用简体中文，严格返回 JSON：\n"
-            '{"tldr":["要点1","要点2","要点3"],'
-            '"cross_insight":"45-80字跨界关联点评",'
-            '"highlight_ids":["id1","id2","id3"],'
-            '"major_news":[{"id":"id1","title":"精炼中文标题","summary":"45-70字核心概要","reason":"15-30字重磅看点","impact":"30-55字对普通人/市场/技术人的具体影响"}]}\n'
-            "要求：\n"
-            "- tldr 提炼 3 条今日最核心信号（尽量兼顾时政/财经/科技），每条 20–45 字，直接给结论。\n"
-            "- cross_insight 用一句克制犀利的点评（45–80 字），串联今天时政、财经、科技三条线之间的联动或共同趋势。\n"
-            "- highlight_ids 挑选 3 篇最值得精读的 id（必须是列表中真实存在的 id，尽量分布在不同分类）。\n"
-            "- major_news 精选 3 条今日最重磅的新闻推荐（尽量时政、财经、科技各 1 条），id 必须真实存在，标题、概要、看点和影响解读用简体中文直击要点。\n\n"
-            + json.dumps(brief_input, ensure_ascii=False)
-        )
+        brief_date = str(archive.get("date") or "")
+        all_candidates = items[:max_items]
+        brief_res: dict[str, Any] | None = None
         try:
-            brief_res, model_name = call_ai_json(brief_prompt, provider_cfg=provider_cfg)
+            brief_res, model_name = call_ai_json(
+                _build_brief_prompt(brief_date, _format_brief_input(all_candidates)),
+                provider_cfg=provider_cfg,
+            )
+        except Exception as exc:
+            safe_candidates = [
+                it for it in all_candidates
+                if it.get("ai_source") and it.get("ai_source") != "translate_fallback"
+            ]
+            if 0 < len(safe_candidates) < len(all_candidates):
+                print(
+                    f"[警告] AI 今日核心信号首次生成失败，剔除 {len(all_candidates) - len(safe_candidates)} 条未通过项后重试: {exc}",
+                    file=sys.stderr,
+                )
+                try:
+                    brief_res, model_name = call_ai_json(
+                        _build_brief_prompt(brief_date, _format_brief_input(safe_candidates)),
+                        provider_cfg=provider_cfg,
+                    )
+                except Exception as exc2:
+                    print(f"[警告] AI 今日核心信号重试仍失败，保留旧值: {exc2}", file=sys.stderr)
+            else:
+                print(f"[警告] AI 今日核心信号生成失败，保留旧值: {exc}", file=sys.stderr)
+
+        if brief_res is not None:
             valid_ids = {str(it.get("id") or "") for it in items}
             new_tldr = [
                 to_simplified(str(x).strip())
@@ -634,8 +716,6 @@ def enrich_daily(
                 highlight_ids = new_hl
             if new_major:
                 major_news = new_major[:3]
-        except Exception as exc:
-            print(f"[警告] AI 今日核心信号生成失败，保留旧值: {exc}", file=sys.stderr)
 
     ai_brief: dict[str, Any] = {
         "tldr": tldr,

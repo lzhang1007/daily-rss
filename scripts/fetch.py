@@ -6,9 +6,11 @@ import argparse
 import calendar
 import hashlib
 import html
+import ipaddress
 import json
 import os
 import re
+import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
@@ -29,6 +31,7 @@ from scripts.config import (
     get_timezone,
     load_config,
     match_priority_tier,
+    matches_compliance_exclude,
     prioritize_category_items,
 )
 from scripts.text_utils import clean_summary_noise, smart_truncate, to_simplified
@@ -36,6 +39,7 @@ from scripts.text_utils import clean_summary_noise, smart_truncate, to_simplifie
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 WHITESPACE_RE = re.compile(r"\s+")
 TRACKING_PARAMS = {"spm", "ref", "from", "feature", "fbclid", "gclid"}
+MAX_FEED_BYTES = 2 * 1024 * 1024
 USER_AGENT = (
     "Mozilla/5.0 (compatible; daily-rss/1.0; +https://github.com/lzhang1007/daily-rss)"
 )
@@ -206,6 +210,10 @@ def _fetch_one_excerpt(url: str, timeout: int = 6) -> str:
     try:
         resp = requests.get(safe_url, headers=headers, timeout=timeout, stream=True)
         resp.raise_for_status()
+        final_url = getattr(resp, "url", "")
+        if isinstance(final_url, str) and final_url and not sanitize_url(final_url):
+            resp.close()
+            return ""
         ctype = (resp.headers.get("Content-Type") or "").lower()
         if ctype and "html" not in ctype and "xml" not in ctype:
             resp.close()
@@ -260,8 +268,32 @@ def hydrate_weak_summaries(items: list[dict[str, Any]], timeout: int = 6) -> int
     return hydrated
 
 
+def _is_safe_host(hostname: str) -> bool:
+    host = (hostname or "").strip().lower().strip("[]")
+    if not host:
+        return False
+    if host in ("localhost", "metadata.google.internal") or host.endswith(
+        (".localhost", ".local", ".internal")
+    ):
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+        if (
+            ip.is_private
+            or ip.is_loopback
+            or ip.is_link_local
+            or ip.is_multicast
+            or ip.is_reserved
+            or ip.is_unspecified
+        ):
+            return False
+    except ValueError:
+        pass
+    return True
+
+
 def sanitize_url(url: str) -> str:
-    """Allow only http/https URLs; return empty string for unsafe or invalid links."""
+    """Allow only public http/https URLs; block unsafe schemes and private/loopback hosts (SSRF)."""
     if not url:
         return ""
     url = url.strip()
@@ -270,6 +302,8 @@ def sanitize_url(url: str) -> str:
     except ValueError:
         return ""
     if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+        return ""
+    if not _is_safe_host(parts.hostname or ""):
         return ""
     return url
 
@@ -365,6 +399,7 @@ def cluster_hot_topics(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]
 
     regular.sort(
         key=lambda it: (
+            bool(it.get("summary_zh") or it.get("title_zh")),
             len(str(it.get("summary") or "")) > 20,
             len(str(it.get("summary") or "")),
             str(it.get("published_at") or ""),
@@ -407,6 +442,9 @@ def cluster_hot_topics(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]
             )
             primary["related_sources"] = related
             primary["is_hot_topic"] = True
+            for ai_field in ("title_zh", "summary_zh", "ai_source"):
+                if not primary.get(ai_field) and item.get(ai_field):
+                    primary[ai_field] = item[ai_field]
             c_sources, c_tokens, c_slug = cluster_meta[matched_idx]
             if src:
                 c_sources.add(src)
@@ -639,6 +677,31 @@ def prune_old_archives(data_dir: Path, target_date: date, retention_days: int) -
     return removed
 
 
+def _read_limited_bytes(resp: Any, max_bytes: int = MAX_FEED_BYTES) -> bytes:
+    """Read response body up to max_bytes while remaining compatible with simple test mocks."""
+    iter_fn = getattr(resp, "iter_content", None)
+    if callable(iter_fn):
+        chunks: list[bytes] = []
+        total = 0
+        try:
+            it = iter_fn(chunk_size=32768)
+            for chunk in it:
+                if not isinstance(chunk, (bytes, bytearray)):
+                    break
+                chunks.append(bytes(chunk))
+                total += len(chunk)
+                if total >= max_bytes:
+                    break
+        except TypeError:
+            chunks = []
+        if chunks:
+            return b"".join(chunks)
+    raw = getattr(resp, "content", b"")
+    if isinstance(raw, (bytes, bytearray)):
+        return bytes(raw[:max_bytes])
+    return b""
+
+
 def fetch_single_feed(
     category_name: str,
     feed: dict[str, Any],
@@ -650,19 +713,55 @@ def fetch_single_feed(
     exclude_keywords: list[str] | None = None,
     timeout: int = 15,
 ) -> tuple[list[dict[str, Any]], int, dict[str, str] | None]:
-    """Fetch, parse, and filter a single RSS/Atom feed."""
+    """Fetch, parse, and filter a single RSS/Atom feed with SSRF check, 2MB cap, and 1 retry."""
     feed_name = feed["name"]
     feed_url = feed["url"]
     max_items = int(feed["max_items"])
+
+    if not sanitize_url(feed_url):
+        return [], 0, {"name": feed_name, "url": feed_url, "error": "不安全的订阅源地址"}
 
     headers = {
         "User-Agent": USER_AGENT,
         "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
     }
+    raw_content = b""
+    last_exc: Exception | None = None
+    for attempt in range(2):
+        resp = None
+        try:
+            resp = requests.get(feed_url, headers=headers, timeout=timeout, stream=True)
+            raw_status = getattr(resp, "status_code", 200)
+            status = raw_status if isinstance(raw_status, int) else 200
+            if status >= 500 and attempt == 0:
+                last_exc = RuntimeError(f"HTTP {status}")
+                time.sleep(1.0)
+                continue
+            resp.raise_for_status()
+            final_url = getattr(resp, "url", "")
+            if isinstance(final_url, str) and final_url and not sanitize_url(final_url):
+                return [], 0, {"name": feed_name, "url": feed_url, "error": "重定向到不安全地址"}
+            raw_content = _read_limited_bytes(resp, MAX_FEED_BYTES)
+            last_exc = None
+            break
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0 and isinstance(exc, requests.exceptions.RequestException):
+                time.sleep(1.0)
+                continue
+            break
+        finally:
+            if resp is not None and callable(getattr(resp, "close", None)):
+                try:
+                    resp.close()
+                except Exception:
+                    pass
+
+    if last_exc is not None:
+        return [], 0, {"name": feed_name, "url": feed_url, "error": str(last_exc)[:200]}
+
     try:
-        resp = requests.get(feed_url, headers=headers, timeout=timeout)
-        resp.raise_for_status()
-        parsed = feedparser.parse(resp.content)
+        parsed = feedparser.parse(raw_content)
     except Exception as exc:
         return [], 0, {"name": feed_name, "url": feed_url, "error": str(exc)[:200]}
 
@@ -766,7 +865,10 @@ def run_fetch(
             eff_inc = feed_inc or cat_inc or list(global_filters.get("include_keywords") or [])
             eff_exc = list(
                 dict.fromkeys(
-                    list(global_filters.get("exclude_keywords") or []) + cat_exc + feed_exc
+                    list(global_filters.get("exclude_keywords") or [])
+                    + list(global_filters.get("compliance_exclude_keywords") or [])
+                    + cat_exc
+                    + feed_exc
                 )
             )
             tasks.append((cat_name, feed, eff_inc, eff_exc))
@@ -783,7 +885,7 @@ def run_fetch(
 
     # 1. Fetch RSS/Atom feeds concurrently
     if tasks:
-        max_workers = min(8, len(tasks))
+        max_workers = min(12, len(tasks))
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             futures = {
                 executor.submit(
@@ -841,7 +943,9 @@ def run_fetch(
         batch_seen.add(item_id)
         new_items.append(item)
 
-    # 4. Normalize cached same-day items (Traditional -> Simplified + noise cleanup), then cluster
+    # 4. Normalize cached same-day items (Traditional -> Simplified + noise cleanup + compliance filter), then cluster
+    compliance_kws = list(global_filters.get("compliance_exclude_keywords") or [])
+    cleaned_existing: list[dict[str, Any]] = []
     for it in existing_today_items:
         for field in ("title", "summary", "excerpt", "title_zh", "summary_zh", "editor_note"):
             if isinstance(it.get(field), str) and it[field]:
@@ -849,6 +953,19 @@ def run_fetch(
                 if field in ("summary", "excerpt", "summary_zh"):
                     val = clean_summary_noise(val)
                 it[field] = val
+        if compliance_kws and matches_compliance_exclude(it, compliance_kws):
+            total_filtered += 1
+            continue
+        cleaned_existing.append(it)
+    existing_today_items = cleaned_existing
+    if compliance_kws:
+        kept_new: list[dict[str, Any]] = []
+        for it in new_items:
+            if matches_compliance_exclude(it, compliance_kws):
+                total_filtered += 1
+                continue
+            kept_new.append(it)
+        new_items = kept_new
     combined_raw = existing_today_items + new_items
     clustered_all, clustered_count = cluster_hot_topics(combined_raw)
 

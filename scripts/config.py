@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -69,6 +70,22 @@ def _normalize_keywords(raw: Any) -> list[str]:
         if kw and kw not in result:
             result.append(kw)
     return result
+
+
+def matches_compliance_exclude(item_or_text: dict[str, Any] | str, keywords: list[str]) -> bool:
+    """Return True if an item dict or raw string matches any compliance exclude keyword."""
+    if not keywords:
+        return False
+    if isinstance(item_or_text, dict):
+        haystack = " ".join(
+            str(item_or_text.get(k) or "")
+            for k in ("title", "title_zh", "summary", "summary_zh", "editor_note")
+        ).lower()
+    else:
+        haystack = str(item_or_text or "").lower()
+    if not haystack:
+        return False
+    return any(kw and kw.lower() in haystack for kw in keywords)
 
 
 def _kw_matches(text: str, kw: str) -> bool:
@@ -190,9 +207,17 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
     filters_raw = raw.get("filters") or {}
     if not isinstance(filters_raw, dict):
         raise ValueError("feeds.yaml 中的 filters 必须为字典结构")
+    env_extra_raw = (os.getenv("COMPLIANCE_EXTRA_KEYWORDS") or "").strip()
+    env_extra = [p.strip().lower() for p in re.split(r"[,，\n]+", env_extra_raw) if p.strip()]
+    compliance_keywords = list(
+        dict.fromkeys(
+            _normalize_keywords(filters_raw.get("compliance_exclude_keywords")) + env_extra
+        )
+    )
     global_filters = {
         "include_keywords": _normalize_keywords(filters_raw.get("include_keywords")),
         "exclude_keywords": _normalize_keywords(filters_raw.get("exclude_keywords")),
+        "compliance_exclude_keywords": compliance_keywords,
     }
 
     categories_raw = raw.get("categories") or []

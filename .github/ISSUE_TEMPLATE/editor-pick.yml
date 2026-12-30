@@ -34,10 +34,9 @@ body:
       description: 默认放入「主理人私藏」
       options:
         - 主理人私藏
-        - 科技与开发
-        - AI 与前沿
-        - 独立思考
-        - 开源热榜
+        - 时政要闻
+        - 财经洞察
+        - 科技与前沿
       default: 0
     validations:
       required: false

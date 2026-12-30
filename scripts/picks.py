@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import os
 import re
 from datetime import datetime, timezone
@@ -18,6 +19,50 @@ URL_RE = re.compile(r"https?://[^\s<>()\"'\]]+")
 FORM_SECTION_RE = re.compile(r"^###\s+(.+?)\s*$", re.MULTILINE)
 TRACKING_PARAMS = {"spm", "ref", "from", "feature", "fbclid", "gclid"}
 TITLE_PREFIX_RE = re.compile(r"^\s*\[pick\]\s*", re.IGNORECASE)
+TRUSTED_AUTHOR_ASSOCIATIONS = {"OWNER", "COLLABORATOR", "MEMBER"}
+
+
+def _is_safe_host(hostname: str) -> bool:
+    host = (hostname or "").strip().lower().strip("[]")
+    if not host:
+        return False
+    if host in ("localhost", "metadata.google.internal") or host.endswith(
+        (".localhost", ".local", ".internal")
+    ):
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+        if (
+            ip.is_private
+            or ip.is_loopback
+            or ip.is_link_local
+            or ip.is_multicast
+            or ip.is_reserved
+            or ip.is_unspecified
+        ):
+            return False
+    except ValueError:
+        pass
+    return True
+
+
+def is_trusted_issue_author(
+    issue: dict[str, Any],
+    repo_slug: str = "",
+    allowed_authors: set[str] | None = None,
+) -> bool:
+    """Allow editor picks only from repo owner/collaborators/members or explicit allowlist."""
+    assoc = str(issue.get("author_association") or "").strip().upper()
+    if assoc in TRUSTED_AUTHOR_ASSOCIATIONS:
+        return True
+    user = issue.get("user")
+    login = str(user.get("login") or "").strip().lower() if isinstance(user, dict) else ""
+    if not login:
+        return False
+    allowed = {a.strip().lower() for a in (allowed_authors or set()) if a.strip()}
+    if repo_slug and "/" in repo_slug:
+        allowed.add(repo_slug.split("/", 1)[0].strip().lower())
+    return login in allowed
 
 
 def _sanitize_url(url: str) -> str:
@@ -29,6 +74,8 @@ def _sanitize_url(url: str) -> str:
     except ValueError:
         return ""
     if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+        return ""
+    if not _is_safe_host(parts.hostname or ""):
         return ""
     return cleaned
 
@@ -214,6 +261,11 @@ def fetch_editor_picks(
     items: list[dict[str, Any]] = []
     consumed_numbers: list[int] = []
     for issue in issues:
+        if not isinstance(issue, dict) or "pull_request" in issue:
+            continue
+        if not is_trusted_issue_author(issue, repo_slug=repo_slug):
+            print(f"[安全跳过] 忽略非仓库维护者提交的推荐 Issue #{issue.get('number')}")
+            continue
         parsed = parse_issue_pick(
             issue,
             default_category=default_category,

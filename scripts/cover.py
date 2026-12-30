@@ -15,6 +15,8 @@ COVER_WIDTH = 900
 COVER_HEIGHT = 383
 
 CJK_BOLD_CANDIDATES = (
+    str(Path.home() / ".local/share/fonts/NotoSansCJK-Bold.ttc"),
+    str(Path.home() / ".local/share/fonts/NotoSansCJK-Regular.ttc"),
     "/System/Library/Fonts/STHeiti Medium.ttc",
     "/System/Library/Fonts/PingFang.ttc",
     "/System/Library/Fonts/Hiragino Sans GB.ttc",
@@ -318,17 +320,17 @@ def generate_cover(
     accent = _hex_to_rgb(accent_hex)
     secondary = _hex_to_rgb(secondary_hex)
 
-    # 1. Deep obsidian-navy vertical/diagonal gradient background
-    img = Image.new("RGB", (COVER_WIDTH, COVER_HEIGHT), (8, 13, 24))
-    px = img.load()
-    for y in range(COVER_HEIGHT):
-        ty = y / (COVER_HEIGHT - 1)
-        for x in range(COVER_WIDTH):
-            tx = x / (COVER_WIDTH - 1)
-            r = int(8 + 9 * tx + 5 * ty)
-            g = int(13 + 18 * tx + 11 * ty)
-            b = int(24 + 34 * tx + 18 * (1 - ty))
-            px[x, y] = (r, g, b)
+    # 1. Deep obsidian-navy vertical/diagonal gradient background (vectorized 2x2 bilinear upscale)
+    grad = Image.new("RGB", (2, 2))
+    grad.putdata(
+        [
+            (8, 13, 42),     # top-left (tx=0, ty=0)
+            (17, 31, 76),    # top-right (tx=1, ty=0)
+            (13, 24, 24),    # bottom-left (tx=0, ty=1)
+            (22, 42, 58),    # bottom-right (tx=1, ty=1)
+        ]
+    )
+    img = grad.resize((COVER_WIDTH, COVER_HEIGHT), Image.Resampling.BILINEAR)
 
     draw = ImageDraw.Draw(img, "RGBA")
 
