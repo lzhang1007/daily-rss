@@ -1,0 +1,229 @@
+{
+  "date": "2026-12-30",
+  "issue_number": 2,
+  "generated_at": "2026-12-30T08:56:40.603712+08:00",
+  "total_count": 21,
+  "filtered_count": 9,
+  "clustered_count": 0,
+  "editor_pick_count": 0,
+  "categories": [
+    "主理人私藏",
+    "科技与开发",
+    "AI 与前沿",
+    "独立思考",
+    "开源热榜"
+  ],
+  "failed_feeds": [],
+  "items": [
+    {
+      "id": "63f784d06acc8e23",
+      "title": "shinyobjectz/raea — Render Anything Engine: tell your AI what to make. Videos, motion graphics, 3D and games as React a…",
+      "link": "https://github.com/shinyobjectz/raea",
+      "summary": "[TypeScript · ★ 295 today] Render Anything Engine: tell your AI what to make. Videos, motion graphics, 3D and games as React and TypeScript, rendered on your own GPU. Rust + Bevy,…",
+      "source": "GitHub Trending",
+      "category": "开源热榜",
+      "published_at": "2026-12-30T08:56:40.603712+08:00",
+      "published_display": "08:56"
+    },
+    {
+      "id": "26b6708b168c6745",
+      "title": "[问与答] 2027 电摩求推荐",
+      "link": "https://www.v2ex.com/t/1268639#reply0",
+      "summary": "坐标长沙，两年前提问后买了台铃菲畅电自，冬天基本 20 公里左右就要充电，打算换电摩，预算 6K 左右，求大佬们推荐性价比高一些的。 1、来回通勤 40km，单程 20KM，公司免费充电，如果天气好我想骑着通勤。 2、昨天去门店看了九号的 M3 95C 闪骑，实体门店说带闪骑的车铅酸都带不动，退 900 然后换 4000 元的锂电池，一起下来要 1 万多，…",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-30T08:52:04+08:00",
+      "published_display": "08:52"
+    },
+    {
+      "id": "f20d7bcbdc8728a8",
+      "title": "[问与答] 额。。。今天重置么？",
+      "link": "https://www.v2ex.com/t/1268638#reply2",
+      "summary": "头两天怕不重置，没敢使劲蹬，结果昨天蹬来只剩 30%了，今天却还没重置。。。 不是说的每天重置到元旦吗😭",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-30T08:48:15+08:00",
+      "published_display": "08:48"
+    },
+    {
+      "id": "8b8189ef0a61cb94",
+      "title": "[问与答] AI 再这么发展过 1 天就到 2027 了",
+      "link": "https://www.v2ex.com/t/1268637#reply1",
+      "summary": "12 月 30 日，距离 2027 年只剩一天了",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-30T08:43:47+08:00",
+      "published_display": "08:43"
+    },
+    {
+      "id": "fecb965773e5d3ad",
+      "title": "[分享创造] x2ve 0.2.1 版本来啦",
+      "link": "https://www.v2ex.com/t/1268636#reply0",
+      "summary": "x2ve 是支持 iPhone，iPad，Mac，以及安卓的 V2EX 客户端，采用 swift 和 kotlin 开发。采用 MIT 协议开源 https://github.com/Marukohe/x2ve 。 0.2.1 版本支持发帖功能，修复若干 bug 以及支持楼中楼的跟帖展示。欢迎 v 友试用。 https://testflight.apple…",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-30T08:43:26+08:00",
+      "published_display": "08:43"
+    },
+    {
+      "id": "84dc45dcbc153ab5",
+      "title": "[生活] 新时代乞丐",
+      "link": "https://www.v2ex.com/t/1268635#reply4",
+      "summary": "OP 每天开车上班都遇到的奇葩事,不吐不快. 一个大十字路口,总有一排违停车把右转车道堵住,很多车本来不用等红绿灯,可以直接右转的,被这些违停车堵住,要跟在直行车后面等一个甚至两个红绿灯.贼恶心. 打过122举报,并没有什么卵用,甚至有一辆车每天都能看见. 我给这种行为起了个名:新时代乞丐. 通过牺牲每一个路人/车的微小利益(不就多等一两个红绿灯嘛),来换…",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-30T08:38:33+08:00",
+      "published_display": "08:38"
+    },
+    {
+      "id": "9d658eb14bf2635e",
+      "title": "[WORLD] 20261229 WORLD 0.126.19 — 修复部分玩家进游戏后四周全是海与反复落水黑屏的问题",
+      "link": "https://www.v2ex.com/t/1268634#reply1",
+      "summary": "WORLD 0.126.19 已经上线，专门用于修复近期部分玩家反馈的“人在陆地上，进游戏却四周全是海”以及反复落水黑屏的问题。 之前发生了什么 近期有几位玩家遇到过类似的情况： 明明下线前还站在岛上或营火旁，重新进入游戏后，周围的岛屿却不见了，只剩营火或建筑浮在水面上，一迈步就掉进海里； 或者刚一进入游戏屏幕就变黑，反复弹出“你沉入了水中，醒来时已在岸边…",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-30T08:32:32+08:00",
+      "published_display": "08:32"
+    },
+    {
+      "id": "e63f69330f010f7b",
+      "title": "派早报：摩尔线程发布 MTT S180 显卡等多款新品、2027 年两新政策公布等",
+      "link": "https://sspai.com/post/121914",
+      "summary": "腾讯推出个人 AI 助手小元，腾势 Z 纯电跑车正式上市等。查看全文",
+      "source": "少数派",
+      "category": "科技与开发",
+      "published_at": "2026-12-30T07:54:14+08:00",
+      "published_display": "07:54"
+    },
+    {
+      "id": "6a0b7a71f9997627",
+      "title": "[硬件] 请推荐一款显示器",
+      "link": "https://www.v2ex.com/t/1268633#reply1",
+      "summary": "新购入 mac mini m6 32+512,放家里下班用，预算不清楚，别超 4k 吧，是用 5k 屏还是 4k 屏呢？ 桌子还没买。进深应该 60 到 80 之间。",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-30T07:44:36+08:00",
+      "published_display": "07:44"
+    },
+    {
+      "id": "86154bcd7c28c442",
+      "title": "[硬件] 手头有 arduino 和 esp32，想买个小显示屏试些小项目（显示个笑脸啥的），方的圆的都行，预算几十块的那种，有推荐吗",
+      "link": "https://www.v2ex.com/t/1268632#reply4",
+      "summary": "",
+      "source": "V2EX 热门",
+      "category": "独立思考",
+      "published_at": "2026-12-30T07:01:00+08:00",
+      "published_display": "07:01"
+    },
+    {
+      "id": "b43fb694a8894f07",
+      "title": "Datasette video advent calendar retrospective",
+      "link": "https://simonwillison.net/2026/Dec/29/advent-calendar-retrospective/",
+      "summary": "From December 1st to 25th I published a short daily video illustrating one of the features that we added to the Datasette ecosystem of tools over the course of 2026. I recorded 22…",
+      "source": "Simon Willison's Weblog",
+      "category": "AI 与前沿",
+      "published_at": "2026-12-30T04:24:35+08:00",
+      "published_display": "04:24"
+    },
+    {
+      "id": "124e652b244193b5",
+      "title": "A 26-year-old glibc bug that gives you root without a password",
+      "link": "https://wakefield.co/research/glibc-local-privilege-escalation",
+      "summary": "Article URL: https://wakefield.co/research/glibc-local-privilege-escalation Comments URL: https://news.ycombinator.com/item?id=51109070 Points: 602 # Comments: 224",
+      "source": "Hacker News Best",
+      "category": "科技与开发",
+      "published_at": "2026-12-30T04:01:30+08:00",
+      "published_display": "04:01"
+    },
+    {
+      "id": "ce2ffe5e2601e0ab",
+      "title": "Why Anthropic is a bad company",
+      "link": "https://osano.ai/words/anthropic-is-evil",
+      "summary": "Article URL: https://osano.ai/words/anthropic-is-evil Comments URL: https://news.ycombinator.com/item?id=51107845 Points: 605 # Comments: 257",
+      "source": "Hacker News Best",
+      "category": "科技与开发",
+      "published_at": "2026-12-30T02:35:08+08:00",
+      "published_display": "02:35"
+    },
+    {
+      "id": "f9d8574a8dc56ba4",
+      "title": "Europe's Electricity, Live",
+      "link": "https://380kv.eu/",
+      "summary": "Article URL: https://380kv.eu/ Comments URL: https://news.ycombinator.com/item?id=51106419 Points: 547 # Comments: 231",
+      "source": "Hacker News Best",
+      "category": "科技与开发",
+      "published_at": "2026-12-30T00:56:17+08:00",
+      "published_display": "00:56"
+    },
+    {
+      "id": "123a25d231950b96",
+      "title": "Marlin-4B, 2.6 GB model beating Mistral 24B and Gemma 12B at 115T/s",
+      "link": "https://github.com/simeronAI/marlin",
+      "summary": "Article URL: https://github.com/simeronAI/marlin Comments URL: https://news.ycombinator.com/item?id=51105330 Points: 428 # Comments: 112",
+      "source": "Hacker News Best",
+      "category": "科技与开发",
+      "published_at": "2026-12-29T23:45:09+08:00",
+      "published_display": "23:45"
+    },
+    {
+      "id": "96e2a92300be6b9e",
+      "title": "I'm starting to feel like I need a lawyer present when talking to Claude",
+      "link": "https://twitter.com/dennisivy11/status/2137618379943084101",
+      "summary": "Article URL: https://twitter.com/dennisivy11/status/2137618379943084101 Comments URL: https://news.ycombinator.com/item?id=51104148 Points: 888 # Comments: 397",
+      "source": "Hacker News Best",
+      "category": "科技与开发",
+      "published_at": "2026-12-29T22:26:54+08:00",
+      "published_display": "22:26"
+    },
+    {
+      "id": "a086fe2d2e529233",
+      "title": "Unauthorized exfiltration from a testing environment",
+      "link": "https://blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment/",
+      "summary": "https://www.theguardian.com/technology/2026/dec/29/google-sa... https://www.nytimes.com/2026/12/29/technology/google-attacke... Comments URL: https://news.ycombinator.com/item?id=…",
+      "source": "Hacker News Best",
+      "category": "科技与开发",
+      "published_at": "2026-12-29T22:16:35+08:00",
+      "published_display": "22:16"
+    },
+    {
+      "id": "8b9d52501178ccbe",
+      "title": "Sony updates PlayStation privacy policy with AI rules users can't opt out of",
+      "link": "https://www.notebookcheck.net/New-PlayStation-Privacy-Policy-lets-Sony-train-AI-on-personal-data-with-no-opt-out.1488073.0.html",
+      "summary": "Article URL: https://www.notebookcheck.net/New-PlayStation-Privacy-Policy-lets-Sony-train-AI-on-personal-data-with-no-opt-out.1488073.0.html Comments URL: https://news.ycombinator…",
+      "source": "Hacker News Best",
+      "category": "科技与开发",
+      "published_at": "2026-12-29T19:37:46+08:00",
+      "published_display": "19:37"
+    },
+    {
+      "id": "5f7be6b405c87c77",
+      "title": "Anthropic removes Claude feature that silently scanned your devices",
+      "link": "https://www.theverge.com/ai-artificial-intelligence/1063167/anthropic-claude-umber-finch-module-device-scanner",
+      "summary": "https://www.axios.com/2026/12/29/anthropic-backlash-claude-s... Comments URL: https://news.ycombinator.com/item?id=51101985 Points: 623 # Comments: 243",
+      "source": "Hacker News Best",
+      "category": "科技与开发",
+      "published_at": "2026-12-29T19:12:53+08:00",
+      "published_display": "19:12"
+    },
+    {
+      "id": "078b70294c437b0e",
+      "title": "14MB，3.9GB 文件秒开：开源编辑器 Winc 0.4 发布",
+      "link": "https://www.appinn.com/winc/",
+      "summary": "Winc 大概是 2026 年底的一个惊喜。青小蛙已经不止一次听到有同学评价这款编辑器了：快、快、快。 而且，我也已经用它替代了记事本、VS Code，在 Windows 与 macOS 都用上了。",
+      "source": "小众软件",
+      "category": "独立思考",
+      "published_at": "2026-12-29T17:27:17+08:00",
+      "published_display": "17:27"
+    },
+    {
+      "id": "622a7d838fdbef65",
+      "title": "社区速递 172｜徕卡 Q2 Monochrom、国行 Apple 智能与派友 AI 账单",
+      "link": "https://sspai.com/post/121846",
+      "summary": "除了首页时间流和侧栏的精选展位，少数派 Matrix 社区还有很多优秀内容因条件所限无法得到有效曝光，因此我们决定重启 Matrix 周报，并在此基础上添加更多社区内容、作者投稿新玩意呈现给大家。 上周社区速递：社区速递 171｜iPhon查看全文",
+      "source": "少数派",
+      "category": "科技与开发",
+      "published_at": "2026-12-29T17:03:00+08:00",
+      "published_display": "17:03"
+    }
+  ]
+}
