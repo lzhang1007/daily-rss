@@ -241,15 +241,15 @@ def _render_masthead(
 ) -> str:
     """Clean editorial masthead using pure <section>/<p> (zero <table> tags)."""
     return (
-        f'<section style="background:#0f172a;border-radius:12px;padding:18px 18px 15px;'
-        f'margin:0 0 18px;border-left:4px solid {accent_hex};">'
-        f'<p style="margin:0 0 6px;font-family:{MONO_STACK};font-size:11px;color:#7dd3fc;">'
+        f'<section style="background:#0f172a;border-radius:12px;padding:20px 18px 18px;'
+        f'margin:0 0 22px;border-left:4px solid {accent_hex};">'
+        f'<p style="margin:0 0 6px;font-family:{MONO_STACK};font-size:12px;color:#7dd3fc;">'
         f'{html.escape(badge_text)}</p>'
-        f'<p style="margin:0;font-size:21px;font-weight:800;color:#f8fafc;line-height:1.3;">'
+        f'<p style="margin:0;font-size:22px;font-weight:800;color:#f8fafc;line-height:1.35;">'
         f'{html.escape(to_simplified(site_title))}</p>'
-        f'<p style="margin:5px 0 10px;font-size:12px;color:#94a3b8;">'
+        f'<p style="margin:6px 0 12px;font-size:13.5px;color:#94a3b8;">'
         f'{html.escape(to_simplified(subtitle))}</p>'
-        f'<p style="margin:0;font-size:12px;color:#e2e8f0;">'
+        f'<p style="margin:0;font-size:13px;color:#e2e8f0;line-height:1.6;">'
         f'{html.escape(to_simplified(meta_line))}</p>'
         '</section>'
     )
@@ -336,28 +336,28 @@ def _render_major_news_block(major_news: list[dict[str, str]]) -> str:
     for i, mn in enumerate(major_news, start=1):
         meta = " · ".join(x for x in (mn.get("category", ""), mn.get("source", "")) if x)
         card = (
-            '<section style="margin:8px 0 0;padding:10px 12px;background:#fff;border-radius:8px;">'
-            f'<p style="margin:0 0 3px;font-size:11px;color:#b45309;font-weight:700;">'
+            '<section style="margin:12px 0 0;padding:13px 14px;background:#fff;border-radius:8px;">'
+            f'<p style="margin:0 0 5px;font-size:12px;color:#b45309;font-weight:700;">'
             f'TOP {i}' + (f' · {html.escape(meta)}' if meta else '') + '</p>'
-            f'<p style="margin:0;font-size:14.5px;font-weight:700;color:#0f172a;line-height:1.45;">'
+            f'<p style="margin:0;font-size:16px;font-weight:700;color:#0f172a;line-height:1.5;">'
             f'{html.escape(mn["title"])}</p>'
         )
         if mn.get("summary"):
             card += (
-                f'<p style="margin:4px 0 0;font-size:13px;color:#475569;line-height:1.6;">'
+                f'<p style="margin:6px 0 0;font-size:14.5px;color:#475569;line-height:1.72;">'
                 f'{html.escape(mn["summary"])}</p>'
             )
         if mn.get("reason"):
             card += (
-                f'<p style="margin:4px 0 0;font-size:12px;color:#92400e;font-weight:600;">'
+                f'<p style="margin:6px 0 0;font-size:13px;color:#92400e;font-weight:600;line-height:1.55;">'
                 f'看点：{html.escape(mn["reason"])}</p>'
             )
         card += "</section>"
         cards.append(card)
     return (
         '<section style="background:#fffbeb;border-left:4px solid #f59e0b;border-radius:10px;'
-        'padding:13px 14px;margin:0 0 18px;">'
-        '<p style="margin:0 0 2px;font-size:13px;font-weight:800;color:#b45309;">今日三条重大新闻推荐</p>'
+        'padding:16px 15px;margin:0 0 22px;">'
+        '<p style="margin:0 0 6px;font-size:14.5px;font-weight:800;color:#b45309;">今日三条重大新闻推荐</p>'
         + "".join(cards)
         + "</section>"
     )
@@ -365,10 +365,10 @@ def _render_major_news_block(major_news: list[dict[str, str]]) -> str:
 
 def _render_section_header(title_text: str, count_num: int, accent: str = "#0284c7") -> str:
     return (
-        f'<p style="margin:22px 0 8px;padding:4px 0 4px 10px;border-left:4px solid {accent};'
-        'font-size:16px;font-weight:800;color:#0f172a;line-height:1.35;">'
+        f'<p style="margin:28px 0 12px;padding:5px 0 5px 12px;border-left:4px solid {accent};'
+        'font-size:17.5px;font-weight:800;color:#0f172a;line-height:1.4;">'
         f'{html.escape(to_simplified(title_text))} '
-        f'<span style="font-size:12px;font-weight:500;color:#64748b;margin-left:8px;">'
+        f'<span style="font-size:13px;font-weight:500;color:#64748b;margin-left:8px;">'
         f'{count_num} 篇</span></p>'
     )
 
@@ -418,11 +418,16 @@ def _render_article_item(
     meta_str = " · ".join(tag_bits)
 
     if compact:
+        title_style = (
+            "margin:20px 0 7px;font-size:16.5px;line-height:1.5;color:#111"
+            if display_summary
+            else "margin:20px 0 7px;font-size:16.5px;line-height:1.5;color:#111;padding:0 0 14px;border-bottom:1px solid #eee"
+        )
         out = (
-            '<p style="margin:8px 0 1px;font-size:14px;color:#0f172a;line-height:1.45;">'
+            f'<p style="{title_style}">'
             f'<b>{idx:02d}. {html.escape(display_title)}</b>'
             + (
-                f' <span style="color:#64748b;font-size:11px;white-space:nowrap;">· {html.escape(source)}</span>'
+                f' <span style="font-size:13px;color:#666;white-space:nowrap;">· {html.escape(source)}</span>'
                 if source
                 else ""
             )
@@ -430,39 +435,39 @@ def _render_article_item(
         )
         if display_summary:
             out += (
-                '<p style="margin:0 0 7px;font-size:12.5px;color:#475569;line-height:1.55;">'
+                '<p style="margin:0;padding:0 0 16px;border-bottom:1px solid #eee;font-size:15px">'
                 f'{html.escape(display_summary)}</p>'
             )
         return out
 
     title_color = "#0e7490" if is_editor_pick else "#0f172a"
     parts = [
-        '<section style="padding:11px 0;border-bottom:1px solid #eef2f7;">',
-        f'<p style="margin:0;font-size:14.5px;font-weight:700;color:{title_color};line-height:1.48;">'
+        '<section style="padding:16px 0;border-bottom:1px solid #e5e7eb;">',
+        f'<p style="margin:0;font-size:16.5px;font-weight:700;color:{title_color};line-height:1.5;">'
         f'<span style="color:#0284c7;margin-right:4px;">{idx:02d}.</span>{html.escape(display_title)}</p>',
     ]
     if show_en_line:
         parts.append(
-            f'<p style="margin:2px 0 0;font-size:11.5px;color:#94a3b8;line-height:1.4;">'
+            f'<p style="margin:4px 0 0;font-size:12.5px;color:#94a3b8;line-height:1.45;">'
             f'{html.escape(raw_title)}</p>'
         )
     if meta_str:
         parts.append(
-            f'<p style="margin:3px 0 0;font-size:11.5px;color:#64748b;">{html.escape(meta_str)}</p>'
+            f'<p style="margin:5px 0 0;font-size:12.5px;color:#64748b;">{html.escape(meta_str)}</p>'
         )
     if editor_note:
         parts.append(
-            f'<p style="margin:5px 0 0;font-size:13px;color:#155e75;line-height:1.58;">'
+            f'<p style="margin:7px 0 0;font-size:14.5px;color:#155e75;line-height:1.7;">'
             f'老张点评：{html.escape(editor_note)}</p>'
         )
     if pick_reason:
         parts.append(
-            f'<p style="margin:5px 0 0;font-size:12.5px;color:#92400e;line-height:1.55;">'
+            f'<p style="margin:7px 0 0;font-size:14px;color:#92400e;line-height:1.68;">'
             f'推荐理由：{html.escape(to_simplified(pick_reason))}</p>'
         )
     if display_summary and display_summary != editor_note:
         parts.append(
-            f'<p style="margin:5px 0 0;font-size:13px;color:#334155;line-height:1.62;">'
+            f'<p style="margin:7px 0 0;font-size:15px;color:#334155;line-height:1.78;">'
             f'{html.escape(display_summary)}</p>'
         )
     if related_sources:
@@ -473,7 +478,7 @@ def _render_article_item(
         )
         if rel_names:
             parts.append(
-                f'<p style="margin:4px 0 0;font-size:11.5px;color:#be123c;">同题：{rel_names}</p>'
+                f'<p style="margin:6px 0 0;font-size:12.5px;color:#be123c;">同题：{rel_names}</p>'
             )
     parts.append("</section>")
     return "".join(parts)
@@ -487,19 +492,19 @@ def _render_footer_cta(
 ) -> str:
     extra = f"另有 {hidden_count} 篇可在网页版查看。" if hidden_count > 0 else ""
     url_line = (
-        '<p style="margin:8px 0 0;font-size:12px;color:#7dd3fc;">'
+        '<p style="margin:10px 0 0;font-size:13px;color:#7dd3fc;">'
         '点击左下角「阅读原文」打开网页版，支持中英切换与近 30 天搜索。</p>'
         if page_url
         else ""
     )
     extra_line = (
-        f'<p style="margin:6px 0 0;font-size:11.5px;color:#94a3b8;">{html.escape(extra)}</p>'
+        f'<p style="margin:8px 0 0;font-size:12.5px;color:#94a3b8;">{html.escape(extra)}</p>'
         if extra
         else ""
     )
     return (
-        '<section style="margin:20px 0 0;padding:14px 16px;background:#0f172a;border-radius:10px;">'
-        f'<p style="margin:0;font-size:13px;color:#f1f5f9;line-height:1.65;">'
+        '<section style="margin:26px 0 0;padding:18px 16px;background:#0f172a;border-radius:10px;">'
+        f'<p style="margin:0;font-size:14.5px;color:#f1f5f9;line-height:1.75;">'
         f'{html.escape(to_simplified(cta_text))}</p>'
         + url_line
         + extra_line
@@ -533,7 +538,7 @@ def _build_daily_html(
 ) -> str:
     meta_line = f"共 {count} 篇 · 约 {est_minutes} 分钟阅读 · 点击「阅读原文」可切换中英文"
     parts = [
-        f'<section style="font-family:{SANS_STACK};font-size:14.5px;line-height:1.68;color:#1f2937;">',
+        f'<section style="font-family:{SANS_STACK};font-size:15px;line-height:1.8;color:#334155;letter-spacing:0.3px;">',
         _render_masthead(
             site_title=site_title,
             subtitle=subtitle,
@@ -545,14 +550,14 @@ def _build_daily_html(
 
     if tldr_list and show_tldr:
         tldr_html = "".join(
-            f'<p style="margin:4px 0 0;font-size:13px;color:#064e3b;line-height:1.6;">'
+            f'<p style="margin:6px 0 0;font-size:14.5px;color:#064e3b;line-height:1.72;">'
             f'{i}. {html.escape(to_simplified(line))}</p>'
             for i, line in enumerate(tldr_list[:3], start=1)
         )
         parts.append(
             '<section style="background:#ecfdf5;border-left:4px solid #10b981;'
-            'border-radius:10px;padding:12px 14px;margin:0 0 16px;">'
-            '<p style="margin:0 0 2px;font-size:12.5px;font-weight:700;color:#047857;">今日核心信号</p>'
+            'border-radius:10px;padding:14px 16px;margin:0 0 22px;">'
+            '<p style="margin:0 0 6px;font-size:14px;font-weight:700;color:#047857;">今日核心信号</p>'
             + tldr_html
             + "</section>"
         )
@@ -771,7 +776,7 @@ def compose_weekly_wechat_article(
             ordered_cats.append(c)
 
     parts = [
-        f'<section style="font-family:{SANS_STACK};font-size:14.5px;line-height:1.68;color:#1f2937;">',
+        f'<section style="font-family:{SANS_STACK};font-size:15px;line-height:1.8;color:#334155;letter-spacing:0.3px;">',
         _render_masthead(
             site_title=f"{site_title} · 周刊",
             subtitle=theme_title,
@@ -782,20 +787,20 @@ def compose_weekly_wechat_article(
     ]
     if intro or trends:
         trend_html = "".join(
-            f'<p style="margin:4px 0 0;font-size:13px;color:#312e81;line-height:1.6;">'
+            f'<p style="margin:6px 0 0;font-size:14.5px;color:#312e81;line-height:1.72;">'
             f'{i}. {html.escape(t)}</p>'
             for i, t in enumerate(trends[:4], start=1)
         )
         intro_html = (
-            f'<p style="margin:4px 0 6px;font-size:13.5px;color:#1e1b4b;line-height:1.65;">'
+            f'<p style="margin:4px 0 8px;font-size:14.5px;color:#1e1b4b;line-height:1.72;">'
             f'{html.escape(intro)}</p>'
             if intro
             else ""
         )
         parts.append(
             '<section style="background:#f5f3ff;border-left:4px solid #7c3aed;'
-            'border-radius:10px;padding:12px 14px;margin:0 0 18px;">'
-            '<p style="margin:0 0 2px;font-size:12.5px;font-weight:700;color:#6d28d9;">本周观察</p>'
+            'border-radius:10px;padding:14px 16px;margin:0 0 22px;">'
+            '<p style="margin:0 0 6px;font-size:14px;font-weight:700;color:#6d28d9;">本周观察</p>'
             + intro_html
             + trend_html
             + "</section>"
