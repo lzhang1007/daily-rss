@@ -111,6 +111,11 @@ jobs:
             echo "data/ 无变更，跳过提交"
           fi
 
+      - name: Generate daily audio briefing (optional)
+        env:
+          TTS_VOICE: ${{ vars.TTS_VOICE }}
+        run: python -m scripts.audio
+
       - name: Build static site
         env:
           SITE_URL: ${{ vars.SITE_URL || format('https://{0}.pages.dev', vars.CLOUDFLARE_PROJECT_NAME || 'daily-rss') }}
@@ -131,8 +136,10 @@ jobs:
           WECHAT_MP_APPSECRET: ${{ secrets.WECHAT_MP_APPSECRET }}
           WECHAT_MP_PROXY: ${{ secrets.WECHAT_MP_PROXY }}
           WECHAT_MP_API_BASE: ${{ vars.WECHAT_MP_API_BASE || secrets.WECHAT_MP_API_BASE }}
+          WECHAT_MP_API_KEY: ${{ secrets.WECHAT_MP_API_KEY }}
           WECHAT_MP_MODE: ${{ vars.WECHAT_MP_MODE }}
           WECHAT_MP_DYNAMIC_COVER: ${{ vars.WECHAT_MP_DYNAMIC_COVER || 'true' }}
+          WECHAT_MP_BRIEF_CARD: ${{ vars.WECHAT_MP_BRIEF_CARD || 'true' }}
           WECHAT_MP_THUMB_MEDIA_ID: ${{ vars.WECHAT_MP_THUMB_MEDIA_ID }}
           WECHAT_MP_AUTHOR: ${{ vars.WECHAT_MP_AUTHOR }}
           WECHAT_MP_TAG_ID: ${{ vars.WECHAT_MP_TAG_ID }}

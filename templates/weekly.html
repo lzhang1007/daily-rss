@@ -89,6 +89,46 @@
   </section>
   {% endif %}
 
+  {% if timelines %}
+  <section class="timeline-panel" aria-label="本周连续热点时间线">
+    <div class="timeline-head">
+      <span>本周连续热点时间线</span>
+      <span class="timeline-count">{{ timelines|length }} 条脉络</span>
+    </div>
+    <div class="timeline-list">
+      {% for tl in timelines %}
+      <article class="timeline-card">
+        <div class="timeline-card-top">
+          <h3 class="timeline-topic">{{ tl.topic }}</h3>
+          {% if tl.days_span %}
+          <span class="timeline-span">跨 {{ tl.days_span }} 天</span>
+          {% endif %}
+        </div>
+        {% if tl.summary %}
+        <p class="timeline-summary">{{ tl.summary }}</p>
+        {% endif %}
+        <ol class="timeline-events">
+          {% for ev in tl.events %}
+          <li class="timeline-event">
+            <span class="timeline-dot" aria-hidden="true"></span>
+            <div class="timeline-event-body">
+              <span class="timeline-date">{{ ev.date[5:] if ev.date else '' }}</span>
+              {% if ev.link %}
+              <a href="{{ ev.link }}" target="_blank" rel="noopener noreferrer" class="timeline-ev-link">{{ ev.note or ev.title }}</a>
+              {% else %}
+              <span>{{ ev.note or ev.title }}</span>
+              {% endif %}
+              {% if ev.source %}<span class="timeline-src">{{ ev.source }}</span>{% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <section class="toolbar" aria-label="筛选与搜索">
     <div class="category-scroll" role="group" aria-label="按分类筛选">
       <button

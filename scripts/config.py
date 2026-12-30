@@ -18,6 +18,8 @@ STATIC_DIR = ROOT_DIR / "static"
 FEEDS_FILE = ROOT_DIR / "feeds.yaml"
 RUN_RESULT_FILE = ROOT_DIR / ".tmp_run_result.json"
 WEEKLY_RESULT_FILE = ROOT_DIR / ".tmp_weekly_result.json"
+AUDIO_CACHE_DIR = ROOT_DIR / ".tmp_audio"
+FEED_HEALTH_FILE = DATA_DIR / "feed-health.json"
 
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "title": "老张的每日书签",

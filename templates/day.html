@@ -75,6 +75,20 @@
   </nav>
 </header>
 
+{% if audio_info %}
+<section class="audio-brief-panel" aria-label="3 分钟通勤早报">
+  <div class="audio-brief-head">
+    <span>🎧 3 分钟通勤早报</span>
+    {% if audio_info.duration %}
+    <span class="audio-duration">约 {{ audio_info.duration }}</span>
+    {% endif %}
+  </div>
+  <audio controls preload="metadata" class="audio-player" src="{{ audio_info.src }}">
+    你的浏览器暂不支持音频播放。
+  </audio>
+</section>
+{% endif %}
+
 {% if major_news %}
 <section class="major-news-panel" aria-label="今日三条重大新闻推荐">
   <div class="major-head">
@@ -101,6 +115,9 @@
       {% if mn.reason %}
       <p class="major-reason">看点：{{ mn.reason }}</p>
       {% endif %}
+      {% if mn.impact %}
+      <p class="major-impact">影响解读：{{ mn.impact }}</p>
+      {% endif %}
     </article>
     {% endfor %}
   </div>
@@ -120,6 +137,9 @@
     <li><span class="tldr-idx">{{ "%02d"|format(loop.index) }}.</span><span>{{ line }}</span></li>
     {% endfor %}
   </ol>
+  {% if ai_brief.cross_insight %}
+  <p class="cross-insight"><strong>跨界脉络：</strong>{{ ai_brief.cross_insight }}</p>
+  {% endif %}
 </section>
 {% endif %}
 

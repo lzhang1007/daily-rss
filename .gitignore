@@ -4,6 +4,8 @@ __pycache__/
 *.py[cod]
 .tmp_run_result.json
 .tmp_weekly_result.json
+.tmp_audio/
+.proxy_token.local
 .env
 .env.*
 .DS_Store

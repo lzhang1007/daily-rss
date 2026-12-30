@@ -12,7 +12,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts import ai, alert, build, cover, fetch, notify, picks, text_utils, trending, wechat_mp, weekly
+from scripts import ai, alert, audio, build, cover, fetch, health, notify, picks, text_utils, trending, wechat_mp, weekly
 
 
 class TestFetchHelpers(unittest.TestCase):
@@ -1293,6 +1293,289 @@ class TestTop3Upgrades(unittest.TestCase):
             updated = json.loads((data_dir / "2026-12-30.json").read_text(encoding="utf-8"))
             self.assertEqual(updated["items"][0]["title"], "国安案件判决、五年规划——2026港澳年终回顾")
             self.assertEqual(updated["items"][0]["summary"], "2026年“国家安全”仍是主轴。")
+
+    def test_proxy_auth_uploadimg_brief_card_impact_and_budget(self) -> None:
+        # 1. X-Proxy-Token header forwarding & HTTP 403 friendly error
+        ok_resp = MagicMock(status_code=200)
+        ok_resp.raise_for_status.return_value = None
+        ok_resp.json.return_value = {"access_token": "tok123"}
+        with patch("scripts.wechat_mp.requests.post", return_value=ok_resp) as mock_post:
+            tok = wechat_mp.get_stable_access_token(
+                "wx1", "sec1", api_base="https://wx-api.lzhang.tech:8443", api_key="secret-token"
+            )
+            self.assertEqual(tok, "tok123")
+            sent_headers = mock_post.call_args.kwargs["headers"]
+            self.assertEqual(sent_headers["X-Proxy-Token"], "secret-token")
+
+        deny_resp = MagicMock(status_code=403)
+        with patch("scripts.wechat_mp.requests.post", return_value=deny_resp):
+            with self.assertRaises(RuntimeError) as ctx:
+                wechat_mp.get_stable_access_token(
+                    "wx1", "sec1", api_base="https://wx-api.lzhang.tech:8443", api_key="bad"
+                )
+            self.assertIn("WECHAT_MP_API_KEY", str(ctx.exception))
+
+        # 2. upload_article_image upgrades http -> https and forwards X-Proxy-Token
+        with tempfile.TemporaryDirectory() as tmp:
+            img_path = Path(tmp) / "brief.png"
+            cover.generate_brief_card(
+                img_path,
+                site_title="老张的每日书签",
+                issue_number=2,
+                digest_date="2026-12-30",
+                total_count=40,
+                tldr=["信号一：地缘升温", "信号二：央行观望", "信号三：开源提速"],
+                major_news=[
+                    {
+                        "category": "时政要闻",
+                        "source": "BBC 中文",
+                        "title": "重磅国际事件标题",
+                        "impact": "短期推升能源与航运成本预期。",
+                    }
+                ],
+                cross_insight="地缘风险通过能源价格传导至通胀预期与科技股估值。",
+            )
+            self.assertTrue(img_path.exists())
+            self.assertGreater(img_path.stat().st_size, 5000)
+
+            up_resp = MagicMock(status_code=200)
+            up_resp.raise_for_status.return_value = None
+            up_resp.json.return_value = {"url": "http://mmbiz.qpic.cn/test/0"}
+            with patch("scripts.wechat_mp.requests.post", return_value=up_resp) as mock_up:
+                out_url = wechat_mp.upload_article_image(
+                    "tok123", img_path, api_base="https://wx-api.lzhang.tech:8443", api_key="secret-token"
+                )
+            self.assertEqual(out_url, "https://mmbiz.qpic.cn/test/0")
+            self.assertEqual(mock_up.call_args.kwargs["headers"]["X-Proxy-Token"], "secret-token")
+
+        # 3. 40-item WeChat article with inline image + impact + cross_insight stays <= 19200
+        items_40 = [
+            {
+                "id": f"k{i}",
+                "title": f"Item {i}",
+                "title_zh": f"测试中文新闻标题第 {i} 条关注宏观经济与科技前沿进展",
+                "summary_zh": "这是一段信息量充足的中文摘要，准确说明核心事件与关键影响。",
+                "source": "BBC 中文" if i < 10 else ("FT中文网每日" if i < 20 else "量子位"),
+                "category": "时政要闻" if i < 10 else ("财经洞察" if i < 20 else "科技与前沿"),
+            }
+            for i in range(40)
+        ]
+        art = wechat_mp.compose_wechat_article(
+            {
+                "date": "2026-12-30",
+                "issue_number": 2,
+                "new_count": 40,
+                "categories": ["时政要闻", "财经洞察", "科技与前沿"],
+                "ai_brief": {
+                    "tldr": ["信号一", "信号二", "信号三"],
+                    "cross_insight": "三条主线共同指向供应链重构与算力成本变化。",
+                    "highlight_ids": ["k0", "k10", "k20"],
+                    "major_news": [
+                        {
+                            "id": "k0",
+                            "title": "重磅时政",
+                            "summary": "概要一",
+                            "reason": "焦点一",
+                            "impact": "影响能源价格与航运保险。",
+                        },
+                        {
+                            "id": "k10",
+                            "title": "重磅财经",
+                            "summary": "概要二",
+                            "reason": "焦点二",
+                            "impact": "影响利率预期与科技股估值。",
+                        },
+                        {
+                            "id": "k20",
+                            "title": "重磅科技",
+                            "summary": "概要三",
+                            "reason": "焦点三",
+                            "impact": "降低中小团队本地推理成本。",
+                        },
+                    ],
+                },
+                "new_items": items_40,
+            },
+            {"title": "老张的每日书签", "wechat_author": "老张", "wechat_max_per_category": 20, "wechat_max_total": 40},
+            site_url="https://news.lzhang.tech",
+            brief_image_url="https://mmbiz.qpic.cn/test/0",
+        )
+        c = art["content"]
+        self.assertLessEqual(len(c), 19200)
+        self.assertNotIn("<table", c.lower())
+        self.assertIn("https://mmbiz.qpic.cn/test/0", c)
+        self.assertIn("影响解读：", c)
+        self.assertIn("跨界脉络：", c)
+
+    def test_audio_script_and_web_player_embedding(self) -> None:
+        archive = {
+            "date": "2026-12-30",
+            "issue_number": 2,
+            "items": [
+                {"id": "a1", "title_zh": "全球能源航运风险上升", "summary_zh": "多条航线保费上涨。", "category": "时政要闻", "source": "BBC 中文"},
+                {"id": "a2", "title_zh": "央行释放稳健信号", "summary_zh": "市场关注明年降息节奏。", "category": "财经洞察", "source": "FT中文网每日"},
+                {"id": "a3", "title_zh": "开源推理框架再提速", "summary_zh": "单卡吞吐提升一倍。", "category": "科技与前沿", "source": "量子位"},
+            ],
+            "ai_brief": {
+                "tldr": ["航运成本抬升", "利率预期分化", "开源推理提速"],
+                "cross_insight": "宏观波动与技术降本并行。",
+                "major_news": [
+                    {"id": "a1", "title": "全球能源航运风险上升", "summary": "多条航线保费上涨。", "impact": "关注油价与通胀联动。"}
+                ],
+            },
+        }
+        script = audio.build_audio_script(archive, {"title": "老张的每日书签"})
+        self.assertIn("第2期", script)
+        self.assertIn("宏观波动与技术降本并行", script)
+        self.assertIn("关注油价与通胀联动", script)
+        self.assertNotIn("https://", script)
+        self.assertIn(":", audio.estimate_duration_str(len(script)))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir = root / "data"
+            audio_dir = root / "audio"
+            dist_dir = root / "dist"
+            data_dir.mkdir()
+            audio_dir.mkdir()
+            (data_dir / "2026-12-30.json").write_text(json.dumps(archive, ensure_ascii=False), encoding="utf-8")
+            (audio_dir / "2026-12-30.mp3").write_bytes(b"ID3fake-mp3-data")
+            (audio_dir / "2026-12-30.json").write_text(
+                json.dumps({"date": "2026-12-30", "est_duration": "2:40", "voice": "zh-CN-YunxiNeural"}),
+                encoding="utf-8",
+            )
+            build.build_site(data_dir=data_dir, audio_dir=audio_dir, dist_dir=dist_dir)
+            index_html = (dist_dir / "index.html").read_text(encoding="utf-8")
+            self.assertIn("3 分钟通勤早报", index_html)
+            self.assertIn('src="audio/2026-12-30.mp3"', index_html)
+            self.assertIn("跨界脉络：", index_html)
+            self.assertIn("影响解读：", index_html)
+            self.assertTrue((dist_dir / "audio" / "2026-12-30.mp3").exists())
+
+    def test_health_check_and_weekly_timelines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg_path = root / "feeds.yaml"
+            data_dir = root / "data"
+            data_dir.mkdir()
+            cfg_path.write_text(
+                "\n".join(
+                    [
+                        "site:",
+                        "  title: 测试日报",
+                        "categories:",
+                        "  - name: 时政要闻",
+                        "    quota: 5",
+                        "    feeds:",
+                        "      - name: 正常源",
+                        "        url: https://ok.example.com/rss",
+                        "      - name: 异常源",
+                        "        url: https://bad.example.com/rss",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            for d in ("2026-12-28", "2026-12-29", "2026-12-30"):
+                (data_dir / f"{d}.json").write_text(
+                    json.dumps(
+                        {
+                            "date": d,
+                            "items": [{"id": f"x-{d}", "source": "正常源", "title": "t"}],
+                            "failed_feeds": [{"name": "异常源", "url": "https://bad.example.com/rss", "error": "timeout"}],
+                        },
+                        ensure_ascii=False,
+                    ),
+                    encoding="utf-8",
+                )
+            report = health.check_feeds_health(config_path=cfg_path, data_dir=data_dir, days=7, live=False)
+            self.assertEqual(report["summary"]["dead"], 1)
+            self.assertEqual(report["summary"]["healthy"], 1)
+            md = health.format_health_markdown(report)
+            self.assertIn("异常源", md)
+            self.assertIn("正常源", md)
+
+            # Live check mock
+            ok_resp = MagicMock(status_code=200, content=b"<rss><channel><item><title>A</title></item></channel></rss>")
+            err_resp = MagicMock(status_code=404, content=b"")
+            def fake_get(url, **_kwargs):
+                return ok_resp if "ok.example" in url else err_resp
+            with patch("scripts.health.requests.get", side_effect=fake_get):
+                live_report = health.check_feeds_health(config_path=cfg_path, data_dir=data_dir, days=7, live=True)
+            self.assertEqual(live_report["summary"]["dead"], 1)
+            self.assertEqual(live_report["summary"]["healthy"], 1)
+
+        # Weekly multi-day timelines + web & WeChat rendering
+        multi_day_items = [
+            {
+                "id": "tl1",
+                "source_date": "2026-12-28",
+                "published_at": "2026-12-28T09:00:00+08:00",
+                "category": "时政要闻",
+                "source": "BBC 中文",
+                "title_zh": "美国打击古巴海军基地引发国际关注",
+                "summary_zh": "多国呼吁克制并召开紧急磋商。",
+                "link": "https://example.com/1",
+            },
+            {
+                "id": "tl2",
+                "source_date": "2026-12-30",
+                "published_at": "2026-12-30T09:00:00+08:00",
+                "category": "时政要闻",
+                "source": "DW 德国之声中文",
+                "title_zh": "联合国紧急会议激辩美国打击古巴行动",
+                "summary_zh": "各方就国际法边界激烈交锋。",
+                "link": "https://example.com/2",
+            },
+        ]
+        tls = weekly.build_weekly_timelines(multi_day_items, max_timelines=4)
+        self.assertEqual(len(tls), 1)
+        self.assertEqual(tls[0]["days_span"], 2)
+        self.assertEqual(tls[0]["events"][0]["date"], "2026-12-28")
+        self.assertEqual(tls[0]["events"][1]["date"], "2026-12-30")
+
+        wk_art = wechat_mp.compose_weekly_wechat_article(
+            {
+                "week": "2026-W53",
+                "date_range": "12.24 – 12.30",
+                "days_covered": 2,
+                "categories": ["时政要闻"],
+                "weekly_brief": {"theme_title": "本周观察", "intro": "导语", "trends": ["趋势一"]},
+                "timelines": tls,
+                "items": multi_day_items,
+            },
+            {"title": "老张的每日书签", "wechat_author": "老张"},
+        )
+        self.assertIn("本周连续热点时间线", wk_art["content"])
+        self.assertIn("12-28", wk_art["content"])
+        self.assertIn("12-30", wk_art["content"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir = root / "data"
+            wk_dir = data_dir / "weekly"
+            dist_dir = root / "dist"
+            wk_dir.mkdir(parents=True)
+            (wk_dir / "2026-W53.json").write_text(
+                json.dumps(
+                    {
+                        "week": "2026-W53",
+                        "date_range": "12.24 – 12.30",
+                        "days_covered": 2,
+                        "source_total_count": 2,
+                        "total_count": 2,
+                        "categories": ["时政要闻"],
+                        "weekly_brief": {"theme_title": "本周主题", "intro": "导语", "trends": ["趋势一"]},
+                        "timelines": tls,
+                        "items": multi_day_items,
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            build.build_site(data_dir=data_dir, weekly_dir=wk_dir, dist_dir=dist_dir)
+            wk_html = (dist_dir / "weekly" / "2026-W53.html").read_text(encoding="utf-8")
+            self.assertIn("本周连续热点时间线", wk_html)
+            self.assertIn("timeline-dot", wk_html)
 
 
 if __name__ == "__main__":

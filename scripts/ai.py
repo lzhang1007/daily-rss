@@ -556,9 +556,10 @@ def enrich_daily(
             if it.get("ai_source"):
                 item_updates.setdefault(iid, {})["ai_source"] = str(it["ai_source"])
 
-    # Step 2: Generate concise cross-category TL;DR + 3 highlight IDs + 3 major news recommendations
+    # Step 2: Generate concise cross-category TL;DR + cross_insight + 3 highlight IDs + 3 major news recommendations
     existing_brief = archive.get("ai_brief") or {}
     tldr = [to_simplified(str(x)) for x in (existing_brief.get("tldr") or []) if str(x).strip()]
+    cross_insight = to_simplified(str(existing_brief.get("cross_insight") or "").strip())
     highlight_ids = list(existing_brief.get("highlight_ids") or [])
     major_news: list[dict[str, str]] = list(existing_brief.get("major_news") or [])
     existing_model = str(existing_brief.get("model") or "")
@@ -566,6 +567,7 @@ def enrich_daily(
         force
         or not tldr
         or not major_news
+        or not cross_insight
         or pending_items
         or existing_model in ("", "gtx-fallback", "edge-fallback", "edge-translate", "edge+gtx-fallback")
     ):
@@ -583,12 +585,14 @@ def enrich_daily(
             f"以下是 {archive.get('date')} 精选的 {len(brief_input)} 条新闻（涵盖时政要闻、财经洞察、科技与前沿）。\n"
             "请全部使用简体中文，严格返回 JSON：\n"
             '{"tldr":["要点1","要点2","要点3"],'
+            '"cross_insight":"45-80字跨界关联点评",'
             '"highlight_ids":["id1","id2","id3"],'
-            '"major_news":[{"id":"id1","title":"精炼中文标题","summary":"45-70字核心概要","reason":"15-30字重磅看点"}]}\n'
+            '"major_news":[{"id":"id1","title":"精炼中文标题","summary":"45-70字核心概要","reason":"15-30字重磅看点","impact":"30-55字对普通人/市场/技术人的具体影响"}]}\n'
             "要求：\n"
             "- tldr 提炼 3 条今日最核心信号（尽量兼顾时政/财经/科技），每条 20–45 字，直接给结论。\n"
+            "- cross_insight 用一句克制犀利的点评（45–80 字），串联今天时政、财经、科技三条线之间的联动或共同趋势。\n"
             "- highlight_ids 挑选 3 篇最值得精读的 id（必须是列表中真实存在的 id，尽量分布在不同分类）。\n"
-            "- major_news 精选 3 条今日最重磅的新闻推荐（尽量时政、财经、科技各 1 条），id 必须真实存在，标题和概要用简体中文直击要点。\n\n"
+            "- major_news 精选 3 条今日最重磅的新闻推荐（尽量时政、财经、科技各 1 条），id 必须真实存在，标题、概要、看点和影响解读用简体中文直击要点。\n\n"
             + json.dumps(brief_input, ensure_ascii=False)
         )
         try:
@@ -599,6 +603,7 @@ def enrich_daily(
                 for x in (brief_res.get("tldr") or [])
                 if str(x).strip()
             ][:4]
+            new_cross = to_simplified(str(brief_res.get("cross_insight") or "").strip())
             new_hl = [
                 str(hid).strip()
                 for hid in (brief_res.get("highlight_ids") or [])
@@ -611,16 +616,20 @@ def enrich_daily(
                 mid = str(entry.get("id") or "").strip()
                 if mid not in valid_ids:
                     continue
-                new_major.append(
-                    {
-                        "id": mid,
-                        "title": to_simplified(str(entry.get("title") or "").strip()),
-                        "summary": to_simplified(str(entry.get("summary") or "").strip()),
-                        "reason": to_simplified(str(entry.get("reason") or "").strip()),
-                    }
-                )
+                major_item: dict[str, str] = {
+                    "id": mid,
+                    "title": to_simplified(str(entry.get("title") or "").strip()),
+                    "summary": to_simplified(str(entry.get("summary") or "").strip()),
+                    "reason": to_simplified(str(entry.get("reason") or "").strip()),
+                }
+                imp_val = to_simplified(str(entry.get("impact") or "").strip())
+                if imp_val:
+                    major_item["impact"] = imp_val
+                new_major.append(major_item)
             if new_tldr:
                 tldr = new_tldr
+            if new_cross:
+                cross_insight = new_cross
             if new_hl:
                 highlight_ids = new_hl
             if new_major:
@@ -628,12 +637,14 @@ def enrich_daily(
         except Exception as exc:
             print(f"[警告] AI 今日核心信号生成失败，保留旧值: {exc}", file=sys.stderr)
 
-    ai_brief = {
+    ai_brief: dict[str, Any] = {
         "tldr": tldr,
         "highlight_ids": highlight_ids,
         "major_news": major_news,
         "model": model_name,
     }
+    if cross_insight:
+        ai_brief["cross_insight"] = cross_insight
     archive["ai_brief"] = ai_brief
     archive["items"] = items
     archive_path.write_text(
@@ -668,8 +679,10 @@ def synthesize_weekly(
     items: list[dict[str, Any]],
     week_label: str,
     date_range: str,
+    *,
+    candidate_timelines: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
-    """Generate weekly theme, intro, trends, and top picks using AI if configured."""
+    """Generate weekly theme, intro, trends, top picks, and multi-day timelines using AI if configured."""
     provider_cfg = detect_ai_provider()
     if not provider_cfg or not items:
         return None
@@ -677,6 +690,7 @@ def synthesize_weekly(
     compact = [
         {
             "id": str(it.get("id") or ""),
+            "date": str(it.get("source_date") or ""),
             "category": it.get("category", ""),
             "source": it.get("source", ""),
             "title": str(it.get("title_zh") or it.get("title") or "")[:140],
@@ -684,14 +698,29 @@ def synthesize_weekly(
         }
         for it in items[:30]
     ]
+    tl_hint = ""
+    if candidate_timelines:
+        tl_hint = (
+            "\n算法初步识别的跨日热点线索（仅供参考，请提炼更清晰的时间线）：\n"
+            + json.dumps(
+                [{"topic": t.get("topic"), "days_span": t.get("days_span")} for t in candidate_timelines[:4]],
+                ensure_ascii=False,
+            )
+            + "\n"
+        )
     prompt = (
         f"以下是 {week_label}（{date_range}）精选的 {len(compact)} 条时政/财经/科技周刊候选文章。\n"
         "请作为主编，严格返回如下 JSON：\n"
         '{"theme_title":"本周主题短标题(8-16字)","intro":"一段克制有洞察力的周刊开场白(40-90字)",'
         '"trends":["本周趋势1(18-40字)","本周趋势2","本周趋势3"],'
-        '"top_picks":[{"id":"真实存在的id","reason":"推荐理由(15-35字)"}]}\n'
-        "其中 top_picks 精选 3 篇。\n\n"
-        "文章列表：\n"
+        '"top_picks":[{"id":"真实存在的id","reason":"推荐理由(15-35字)"}],'
+        '"timelines":[{"topic":"事件短标题(6-18字)","summary":"一句话脉络总结(25-55字)",'
+        '"events":[{"date":"YYYY-MM-DD","id":"真实存在的id","note":"节点进展(12-28字)"}]}]}\n'
+        "要求：\n"
+        "- top_picks 精选 3 篇。\n"
+        "- timelines 挑选 2–4 条贯穿本周多天、或同主题持续演进的热点脉络（每条 2–4 个事件节点，id 必须真实存在，按时间正序排列）。\n"
+        + tl_hint
+        + "\n文章列表：\n"
         + json.dumps(compact, ensure_ascii=False)
     )
     try:
@@ -700,23 +729,65 @@ def synthesize_weekly(
         print(f"[警告] 周刊 AI 总结失败，已降级为规则汇总: {exc}", file=sys.stderr)
         return None
 
-    valid_ids = {str(it.get("id") or "") for it in items}
+    item_map = {str(it.get("id") or ""): it for it in items if it.get("id")}
     top_picks = []
     for p in result.get("top_picks") or []:
         if not isinstance(p, dict):
             continue
         pid = str(p.get("id") or "").strip()
         reason = str(p.get("reason") or "").strip()
-        if pid in valid_ids and reason:
+        if pid in item_map and reason:
             top_picks.append({"id": pid, "reason": to_simplified(reason)})
 
-    return {
+    timelines_out: list[dict[str, Any]] = []
+    for tl in result.get("timelines") or []:
+        if not isinstance(tl, dict):
+            continue
+        topic = to_simplified(str(tl.get("topic") or "").strip())
+        summary = to_simplified(str(tl.get("summary") or "").strip())
+        raw_events = tl.get("events") or []
+        events: list[dict[str, str]] = []
+        seen_ev: set[str] = set()
+        for ev in raw_events:
+            if not isinstance(ev, dict):
+                continue
+            eid = str(ev.get("id") or "").strip()
+            src_it = item_map.get(eid)
+            if not src_it or eid in seen_ev:
+                continue
+            seen_ev.add(eid)
+            ev_date = str(ev.get("date") or src_it.get("source_date") or "").strip()
+            events.append(
+                {
+                    "date": ev_date,
+                    "title": to_simplified(str(src_it.get("title_zh") or src_it.get("title") or "")),
+                    "source": str(src_it.get("source") or ""),
+                    "link": str(src_it.get("link") or ""),
+                    "note": to_simplified(str(ev.get("note") or "").strip()),
+                }
+            )
+        events.sort(key=lambda e: e["date"])
+        if topic and len(events) >= 2:
+            distinct_dates = {e["date"] for e in events if e["date"]}
+            timelines_out.append(
+                {
+                    "topic": topic,
+                    "summary": summary,
+                    "days_span": max(1, len(distinct_dates)),
+                    "events": events[:5],
+                }
+            )
+
+    out: dict[str, Any] = {
         "theme_title": to_simplified(str(result.get("theme_title") or "").strip()),
         "intro": to_simplified(str(result.get("intro") or "").strip()),
         "trends": [to_simplified(str(t).strip()) for t in (result.get("trends") or []) if str(t).strip()][:4],
         "top_picks": top_picks[:3],
         "model": model_name,
     }
+    if timelines_out:
+        out["timelines"] = timelines_out[:4]
+    return out
 
 
 def main() -> None:

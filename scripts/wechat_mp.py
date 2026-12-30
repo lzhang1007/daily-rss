@@ -27,7 +27,7 @@ from scripts.config import (
     compute_issue_number,
     load_config,
 )
-from scripts.cover import generate_cover
+from scripts.cover import generate_brief_card, generate_cover
 from scripts.notify import _load_payload
 from scripts.text_utils import clean_summary_noise, smart_truncate, to_simplified
 
@@ -71,17 +71,26 @@ def _is_truthy(raw: str | None, default: bool = True) -> bool:
     return raw.strip().lower() not in ("0", "false", "no", "off")
 
 
+def _auth_headers(api_key: str = "", extra: dict[str, str] | None = None) -> dict[str, str]:
+    headers = dict(extra or {})
+    cleaned = api_key.strip()
+    if cleaned:
+        headers["X-Proxy-Token"] = cleaned
+    return headers
+
+
 def _post_wechat_json(
     url: str,
     body: dict[str, Any],
     *,
     params: dict[str, Any] | None = None,
     proxies: dict[str, str] | None = None,
+    api_key: str = "",
     timeout: int = 20,
     endpoint_label: str = "",
 ) -> dict[str, Any]:
     encoded = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    headers = {"Content-Type": "application/json; charset=utf-8"}
+    headers = _auth_headers(api_key, {"Content-Type": "application/json; charset=utf-8"})
     resp = requests.post(
         url,
         data=encoded,
@@ -90,6 +99,10 @@ def _post_wechat_json(
         proxies=proxies,
         timeout=timeout,
     )
+    if getattr(resp, "status_code", 200) == 403:
+        raise RuntimeError(
+            f"反代接口 {endpoint_label or url} 返回 HTTP 403 Forbidden（请检查 GitHub Secret WECHAT_MP_API_KEY 是否与服务器 Nginx X-Proxy-Token 一致）"
+        )
     resp.raise_for_status()
     data = resp.json()
     errcode = data.get("errcode", 0)
@@ -104,6 +117,7 @@ def get_stable_access_token(
     *,
     api_base: str = DEFAULT_API_BASE,
     proxies: dict[str, str] | None = None,
+    api_key: str = "",
     timeout: int = 20,
 ) -> str:
     url = f"{api_base.rstrip('/')}/cgi-bin/stable_token"
@@ -117,6 +131,7 @@ def get_stable_access_token(
         url,
         body,
         proxies=proxies,
+        api_key=api_key,
         timeout=timeout,
         endpoint_label="/cgi-bin/stable_token",
     )
@@ -132,6 +147,7 @@ def upload_permanent_image(
     *,
     api_base: str = DEFAULT_API_BASE,
     proxies: dict[str, str] | None = None,
+    api_key: str = "",
     timeout: int = 30,
 ) -> str:
     if not image_path.exists():
@@ -144,9 +160,12 @@ def upload_permanent_image(
             url,
             params={"access_token": access_token, "type": "image"},
             files=files,
+            headers=_auth_headers(api_key),
             proxies=proxies,
             timeout=timeout,
         )
+    if getattr(resp, "status_code", 200) == 403:
+        raise RuntimeError("反代接口 /cgi-bin/material/add_material 返回 HTTP 403 Forbidden（请检查 WECHAT_MP_API_KEY）")
     resp.raise_for_status()
     data = resp.json()
     errcode = data.get("errcode", 0)
@@ -158,12 +177,52 @@ def upload_permanent_image(
     return media_id
 
 
+def upload_article_image(
+    access_token: str,
+    image_path: Path,
+    *,
+    api_base: str = DEFAULT_API_BASE,
+    proxies: dict[str, str] | None = None,
+    api_key: str = "",
+    timeout: int = 30,
+) -> str:
+    """Upload inline article image via /cgi-bin/media/uploadimg and return WeChat HTTPS URL."""
+    if not image_path.exists():
+        raise FileNotFoundError(f"正文配图不存在: {image_path}")
+    url = f"{api_base.rstrip('/')}/cgi-bin/media/uploadimg"
+    content_type = "image/jpeg" if image_path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+    with image_path.open("rb") as fh:
+        files = {"media": (image_path.name, fh, content_type)}
+        resp = requests.post(
+            url,
+            params={"access_token": access_token},
+            files=files,
+            headers=_auth_headers(api_key),
+            proxies=proxies,
+            timeout=timeout,
+        )
+    if getattr(resp, "status_code", 200) == 403:
+        raise RuntimeError("反代接口 /cgi-bin/media/uploadimg 返回 HTTP 403 Forbidden（请检查 WECHAT_MP_API_KEY）")
+    resp.raise_for_status()
+    data = resp.json()
+    errcode = data.get("errcode", 0)
+    if errcode not in (0, None):
+        raise RuntimeError(_format_api_error("/cgi-bin/media/uploadimg", data))
+    img_url = str(data.get("url") or "").strip()
+    if not img_url:
+        raise RuntimeError("微信接口 /cgi-bin/media/uploadimg 未返回 url")
+    if img_url.startswith("http://"):
+        img_url = "https://" + img_url[7:]
+    return img_url
+
+
 def create_draft(
     access_token: str,
     article: dict[str, Any],
     *,
     api_base: str = DEFAULT_API_BASE,
     proxies: dict[str, str] | None = None,
+    api_key: str = "",
     timeout: int = 25,
 ) -> str:
     url = f"{api_base.rstrip('/')}/cgi-bin/draft/add"
@@ -172,6 +231,7 @@ def create_draft(
         {"articles": [article]},
         params={"access_token": access_token},
         proxies=proxies,
+        api_key=api_key,
         timeout=timeout,
         endpoint_label="/cgi-bin/draft/add",
     )
@@ -187,6 +247,7 @@ def submit_freepublish(
     *,
     api_base: str = DEFAULT_API_BASE,
     proxies: dict[str, str] | None = None,
+    api_key: str = "",
     timeout: int = 20,
 ) -> str:
     url = f"{api_base.rstrip('/')}/cgi-bin/freepublish/submit"
@@ -195,6 +256,7 @@ def submit_freepublish(
         {"media_id": media_id},
         params={"access_token": access_token},
         proxies=proxies,
+        api_key=api_key,
         timeout=timeout,
         endpoint_label="/cgi-bin/freepublish/submit",
     )
@@ -208,6 +270,7 @@ def sendall_mass(
     tag_id: int | None = None,
     api_base: str = DEFAULT_API_BASE,
     proxies: dict[str, str] | None = None,
+    api_key: str = "",
     timeout: int = 25,
 ) -> str:
     url = f"{api_base.rstrip('/')}/cgi-bin/message/mass/sendall"
@@ -225,6 +288,7 @@ def sendall_mass(
         body,
         params={"access_token": access_token},
         proxies=proxies,
+        api_key=api_key,
         timeout=timeout,
         endpoint_label="/cgi-bin/message/mass/sendall",
     )
@@ -277,6 +341,7 @@ def _resolve_major_news(
             to_simplified(str(entry.get("summary") or src_it.get("summary_zh") or src_it.get("summary") or ""))
         )
         reason = clean_summary_noise(to_simplified(str(entry.get("reason") or "")))
+        impact = clean_summary_noise(to_simplified(str(entry.get("impact") or "")))
         resolved.append(
             {
                 "category": str(src_it.get("category") or ""),
@@ -284,6 +349,7 @@ def _resolve_major_news(
                 "title": _truncate(title, 85),
                 "summary": _truncate(summary, 115),
                 "reason": _truncate(reason, 50),
+                "impact": _truncate(impact, 68),
             }
         )
         if len(resolved) >= 3:
@@ -351,6 +417,11 @@ def _render_major_news_block(major_news: list[dict[str, str]]) -> str:
             card += (
                 f'<p style="margin:6px 0 0;font-size:13px;color:#92400e;font-weight:600;line-height:1.55;">'
                 f'看点：{html.escape(mn["reason"])}</p>'
+            )
+        if mn.get("impact"):
+            card += (
+                f'<p style="margin:5px 0 0;font-size:13px;color:#0e7490;line-height:1.58;">'
+                f'影响解读：{html.escape(mn["impact"])}</p>'
             )
         card += "</section>"
         cards.append(card)
@@ -535,6 +606,8 @@ def _build_daily_html(
     summary_limit: int,
     compact: bool,
     show_tldr: bool = True,
+    cross_insight: str = "",
+    brief_image_url: str = "",
 ) -> str:
     meta_line = f"共 {count} 篇 · 约 {est_minutes} 分钟阅读 · 点击「阅读原文」可切换中英文"
     parts = [
@@ -545,20 +618,33 @@ def _build_daily_html(
             badge_text=f"#{issue_number:03d} · {digest_date}",
             meta_line=meta_line,
         ),
-        _render_major_news_block(major_news),
     ]
+    if brief_image_url:
+        parts.append(
+            f'<p style="margin:0 0 20px;text-align:center;">'
+            f'<img src="{html.escape(brief_image_url)}" style="width:100%;border-radius:10px;display:block;" alt="今日速览卡"></p>'
+        )
+    parts.append(_render_major_news_block(major_news))
 
-    if tldr_list and show_tldr:
+    if (tldr_list or cross_insight) and show_tldr:
         tldr_html = "".join(
             f'<p style="margin:6px 0 0;font-size:14.5px;color:#064e3b;line-height:1.72;">'
             f'{i}. {html.escape(to_simplified(line))}</p>'
             for i, line in enumerate(tldr_list[:3], start=1)
+        )
+        cross_html = (
+            f'<p style="margin:10px 0 0;padding-top:8px;border-top:1px dashed #6ee7b7;'
+            f'font-size:13.5px;color:#065f46;line-height:1.68;">'
+            f'<b>跨界脉络：</b>{html.escape(to_simplified(cross_insight))}</p>'
+            if cross_insight
+            else ""
         )
         parts.append(
             '<section style="background:#ecfdf5;border-left:4px solid #10b981;'
             'border-radius:10px;padding:14px 16px;margin:0 0 22px;">'
             '<p style="margin:0 0 6px;font-size:14px;font-weight:700;color:#047857;">今日核心信号</p>'
             + tldr_html
+            + cross_html
             + "</section>"
         )
 
@@ -624,6 +710,7 @@ def compose_wechat_article(
     site_url: str = "",
     author: str = "",
     thumb_media_id: str = "",
+    brief_image_url: str = "",
 ) -> dict[str, Any]:
     """Compose a clean table-free daily mpnews article guaranteed under WeChat's 20,000-char limit."""
     digest_date = str(payload.get("date") or "")
@@ -644,6 +731,7 @@ def compose_wechat_article(
     issue_number = int(payload.get("issue_number") or compute_issue_number(digest_date, site_cfg))
     ai_brief = payload.get("ai_brief") or {}
     tldr_list = [to_simplified(str(x).strip()) for x in (ai_brief.get("tldr") or []) if str(x).strip()]
+    cross_insight = to_simplified(str(ai_brief.get("cross_insight") or "").strip())
     highlight_ids = {str(x) for x in (ai_brief.get("highlight_ids") or [])}
 
     resolved_author = _truncate(to_simplified(author or str(site_cfg.get("wechat_author") or "老张")), 8)
@@ -709,6 +797,8 @@ def compose_wechat_article(
             cta_text=cta_text,
             page_url=content_source_url,
             failed_feeds_count=len(failed_feeds),
+            cross_insight=cross_insight,
+            brief_image_url=brief_image_url,
             **opts,
         )
         if len(content_html) <= WECHAT_MAX_HTML_LEN:
@@ -805,6 +895,37 @@ def compose_weekly_wechat_article(
             + trend_html
             + "</section>"
         )
+
+    timelines = list(payload.get("timelines") or [])
+    if timelines:
+        tl_blocks = []
+        for tl in timelines[:4]:
+            if not isinstance(tl, dict):
+                continue
+            topic = html.escape(to_simplified(str(tl.get("topic") or "")))
+            tl_sum = html.escape(to_simplified(str(tl.get("summary") or "")))
+            ev_html = "".join(
+                f'<p style="margin:5px 0 0;font-size:13.5px;color:#334155;line-height:1.6;">'
+                f'<span style="color:#6d28d9;font-weight:700;">{html.escape(str(ev.get("date") or "")[5:])}</span>'
+                f' · {html.escape(to_simplified(str(ev.get("note") or ev.get("title") or "")))}</p>'
+                for ev in (tl.get("events") or [])[:5]
+                if isinstance(ev, dict)
+            )
+            tl_blocks.append(
+                '<section style="margin:10px 0 0;padding:10px 12px;background:#fff;border-radius:8px;">'
+                f'<p style="margin:0;font-size:15px;font-weight:700;color:#1e1b4b;">{topic}</p>'
+                + (f'<p style="margin:3px 0 4px;font-size:13px;color:#64748b;">{tl_sum}</p>' if tl_sum else "")
+                + ev_html
+                + "</section>"
+            )
+        if tl_blocks:
+            parts.append(
+                '<section style="background:#f5f3ff;border-left:4px solid #8b5cf6;'
+                'border-radius:10px;padding:14px 16px;margin:0 0 22px;">'
+                '<p style="margin:0 0 4px;font-size:14px;font-weight:700;color:#6d28d9;">本周连续热点时间线</p>'
+                + "".join(tl_blocks)
+                + "</section>"
+            )
 
     for cat_idx, cat_name in enumerate(ordered_cats, start=1):
         cat_items = grouped[cat_name]
@@ -965,8 +1086,10 @@ def run_publish(
     appsecret = (os.getenv("WECHAT_MP_APPSECRET") or "").strip()
     proxy_url = (os.getenv("WECHAT_MP_PROXY") or "").strip()
     api_base = (os.getenv("WECHAT_MP_API_BASE") or DEFAULT_API_BASE).strip().rstrip("/") or DEFAULT_API_BASE
+    api_key = (os.getenv("WECHAT_MP_API_KEY") or "").strip()
     thumb_media_id = (os.getenv("WECHAT_MP_THUMB_MEDIA_ID") or "").strip()
     dynamic_cover = _is_truthy(os.getenv("WECHAT_MP_DYNAMIC_COVER"), default=True)
+    enable_brief_card = _is_truthy(os.getenv("WECHAT_MP_BRIEF_CARD"), default=True)
     author = (os.getenv("WECHAT_MP_AUTHOR") or "").strip()
     resolved_site_url = (site_url or os.getenv("SITE_URL") or "").strip()
 
@@ -1000,9 +1123,11 @@ def run_publish(
     if dry_run:
         print(f"[DRY-RUN] 类型: {kind} | 发布模式: {resolved_mode}")
         print(f"API Base: {api_base}")
+        print(f"反代鉴权已配置: {'是' if bool(api_key) else '否'}")
         print(f"HTTP 代理已配置: {'是' if bool(proxy_url) else '否'}")
         print(f"公众号凭证已配置: {'是' if bool(appid and appsecret) else '否'}")
         print(f"动态日期封面: {'开启' if dynamic_cover else '关闭'}")
+        print(f"正文速览信息图: {'开启' if enable_brief_card else '关闭'}")
         print(f"标题 ({len(article['title'])} 字): {article['title']}")
         print(f"作者 ({len(article['author'])} 字): {article['author']}")
         print(f"摘要 ({len(article['digest'])} 字): {article['digest']}")
@@ -1028,6 +1153,7 @@ def run_publish(
             appsecret,
             api_base=api_base,
             proxies=proxies,
+            api_key=api_key,
         )
 
         need_upload_cover = dynamic_cover or not thumb_media_id
@@ -1065,6 +1191,7 @@ def run_publish(
                         dyn_path,
                         api_base=api_base,
                         proxies=proxies,
+                        api_key=api_key,
                     )
                     print(f"[提示] 已生成并上传动态封面图，thumb_media_id={thumb_media_id}")
             else:
@@ -1073,18 +1200,65 @@ def run_publish(
                     cover_path,
                     api_base=api_base,
                     proxies=proxies,
+                    api_key=api_key,
                 )
                 print(
                     f"[提示] 已自动上传默认封面图，返回 thumb_media_id={thumb_media_id}\n"
                     "可将此值填入 GitHub Repository Variables 的 WECHAT_MP_THUMB_MEDIA_ID 以复用封面。"
                 )
-        article["thumb_media_id"] = thumb_media_id
+
+        # Inline '今日速览' infographic for daily articles
+        brief_image_url = ""
+        if kind == "daily" and enable_brief_card:
+            try:
+                ai_brief = payload.get("ai_brief") or {}
+                d_str = str(payload.get("date") or "")
+                issue_no = int(payload.get("issue_number") or compute_issue_number(d_str, site_cfg))
+                p_items = list(payload.get("new_items") or [])
+                ordered_cats = list(payload.get("categories") or [])
+                resolved_major = _resolve_major_news(p_items, ai_brief, ordered_cats)
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    brief_path = Path(tmp_dir) / "brief-card.png"
+                    generate_brief_card(
+                        brief_path,
+                        site_title=str(site_cfg.get("title") or "老张的每日书签"),
+                        issue_number=issue_no,
+                        digest_date=d_str,
+                        total_count=item_count,
+                        tldr=list(ai_brief.get("tldr") or []),
+                        major_news=resolved_major,
+                        cross_insight=str(ai_brief.get("cross_insight") or ""),
+                        footer_host=host_label,
+                    )
+                    brief_image_url = upload_article_image(
+                        access_token,
+                        brief_path,
+                        api_base=api_base,
+                        proxies=proxies,
+                        api_key=api_key,
+                    )
+                    print(f"[提示] 已生成并上传今日速览信息图: {brief_image_url}")
+            except Exception as exc:
+                print(f"[警告] 今日速览信息图上传失败，已降级为纯文字版: {exc}", file=sys.stderr)
+
+        if kind == "daily" and brief_image_url:
+            article = compose_wechat_article(
+                payload,
+                site_cfg,
+                site_url=resolved_site_url,
+                author=author,
+                thumb_media_id=thumb_media_id,
+                brief_image_url=brief_image_url,
+            )
+        else:
+            article["thumb_media_id"] = thumb_media_id
 
         draft_media_id = create_draft(
             access_token,
             article,
             api_base=api_base,
             proxies=proxies,
+            api_key=api_key,
         )
         print(
             f"[成功] 已写入公众号草稿箱 ({kind})，draft media_id={draft_media_id} "
@@ -1097,6 +1271,7 @@ def run_publish(
                 draft_media_id,
                 api_base=api_base,
                 proxies=proxies,
+                api_key=api_key,
             )
             print(f"[成功] 已提交公众号静默发布，publish_id={publish_id}")
         elif resolved_mode == "sendall":
@@ -1106,6 +1281,7 @@ def run_publish(
                 tag_id=tag_id,
                 api_base=api_base,
                 proxies=proxies,
+                api_key=api_key,
             )
             target = f"标签 {tag_id}" if tag_id is not None else "全体粉丝"
             print(f"[成功] 已提交公众号群发（{target}），msg_id={msg_id}")

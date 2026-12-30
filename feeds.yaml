@@ -62,6 +62,12 @@ categories:
       - name: NPR World
         url: https://feeds.npr.org/1004/rss.xml
         max_items: 4
+      - name: DW 德国之声中文
+        url: https://rss.dw.com/xml/rss-chi-all
+        max_items: 4
+      - name: RFI 华语
+        url: https://www.rfi.fr/cn/rss
+        max_items: 3
 
   - name: 财经洞察
     quota: 10
@@ -81,6 +87,15 @@ categories:
       - name: Financial Times
         url: https://www.ft.com/rss/home
         max_items: 4
+      - name: FT中文网每日
+        url: https://www.ftchinese.com/rss/news
+        max_items: 4
+      - name: 华尔街见闻
+        url: https://dedicated.wallstreetcn.com/rss.xml
+        max_items: 4
+      - name: 虎嗅网
+        url: https://www.huxiu.com/rss/0.xml
+        max_items: 3
 
   - name: 科技与前沿
     quota: 20
@@ -140,4 +155,13 @@ categories:
         max_items: 3
       - name: HelloGitHub
         url: https://hellogithub.com/rss
+        max_items: 2
+      - name: 量子位
+        url: https://www.qbitai.com/feed
+        max_items: 3
+      - name: InfoQ 中文
+        url: https://www.infoq.cn/feed
+        max_items: 3
+      - name: 爱范儿
+        url: https://www.ifanr.com/feed
         max_items: 2

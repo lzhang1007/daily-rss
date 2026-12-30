@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Tuple
+from typing import Any, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
 
 from scripts.config import STATIC_DIR
+from scripts.text_utils import clean_summary_noise, smart_truncate, to_simplified
 
 COVER_WIDTH = 900
 COVER_HEIGHT = 383
@@ -65,6 +66,242 @@ def _load_font(path: str | None, size: int) -> ImageFont.FreeTypeFont | ImageFon
 
 def _has_non_ascii(text: str) -> bool:
     return any(ord(ch) > 127 for ch in text)
+
+
+def _wrap_text(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    max_width: int,
+    max_lines: int = 3,
+) -> list[str]:
+    """Pixel-width-aware text wrapping for mixed CJK/ASCII strings without false ellipses."""
+    cleaned = " ".join((text or "").split()).strip()
+    if not cleaned:
+        return []
+    lines: list[str] = []
+    pos = 0
+    n = len(cleaned)
+    while pos < n and len(lines) < max_lines:
+        is_last = len(lines) == max_lines - 1
+        while pos < n and cleaned[pos] == " " and not lines:
+            pos += 1
+        if lines:
+            while pos < n and cleaned[pos] == " ":
+                pos += 1
+        if pos >= n:
+            break
+        cur = ""
+        while pos < n:
+            cand = cur + cleaned[pos]
+            if draw.textlength(cand, font=font) <= max_width or not cur:
+                cur = cand
+                pos += 1
+            else:
+                break
+        if is_last and pos < n:
+            last = cur.rstrip()
+            while last and draw.textlength(last + "…", font=font) > max_width:
+                last = last[:-1]
+            lines.append((last.rstrip() + "…") if last else "…")
+        else:
+            lines.append(cur.rstrip())
+    return lines
+
+
+def generate_brief_card(
+    output_path: Path,
+    *,
+    site_title: str = "老张的每日书签",
+    issue_number: int = 1,
+    digest_date: str = "",
+    total_count: int = 40,
+    tldr: list[str] | None = None,
+    major_news: list[dict[str, str]] | None = None,
+    cross_insight: str = "",
+    footer_host: str = "news.lzhang.tech",
+) -> Path:
+    """Render a crisp 1080px-wide inline WeChat '今日速览' infographic PNG with dynamic height."""
+    width = 1080
+    pad_x = 56
+    inner_w = width - pad_x * 2
+
+    cjk_path = _find_font(CJK_BOLD_CANDIDATES)
+    mono_path = _find_font(MONO_CANDIDATES)
+    latin_path = _find_font(LATIN_BOLD_CANDIDATES)
+
+    def safe_txt(val: str, fallback: str) -> str:
+        t = clean_summary_noise(to_simplified(val or ""))
+        if not cjk_path and _has_non_ascii(t):
+            return fallback
+        return t
+
+    if cjk_path:
+        f_brand = _load_font(cjk_path, 38)
+        f_section = _load_font(cjk_path, 26)
+        f_body = _load_font(cjk_path, 24)
+        f_card_title = _load_font(cjk_path, 27)
+        f_small = _load_font(cjk_path, 21)
+        f_meta = _load_font(mono_path or cjk_path, 22)
+    else:
+        f_brand = _load_font(latin_path or mono_path, 34)
+        f_section = _load_font(latin_path or mono_path, 22)
+        f_body = _load_font(mono_path or latin_path, 20)
+        f_card_title = _load_font(latin_path or mono_path, 23)
+        f_small = _load_font(mono_path or latin_path, 18)
+        f_meta = _load_font(mono_path or latin_path, 20)
+
+    # Scratch draw for exact measurement
+    tmp_img = Image.new("RGB", (width, 100), (11, 18, 32))
+    md = ImageDraw.Draw(tmp_img)
+
+    title_txt = safe_txt(site_title, "LAOZHANG BOOKMARKS")
+    badge_txt = f"#{issue_number:03d}" + (f" · {digest_date}" if digest_date else "")
+    count_txt = safe_txt(f"共 {total_count} 篇精选", f"{total_count} articles")
+
+    tldr_lines_list: list[list[str]] = []
+    for item in (tldr or [])[:3]:
+        s = safe_txt(str(item), "Key signal summary")
+        if s:
+            tldr_lines_list.append(_wrap_text(md, s, f_body, inner_w - 92, max_lines=2))
+
+    cross_txt = safe_txt(cross_insight, "")
+    cross_lines = _wrap_text(md, f"跨界脉络：{cross_txt}", f_small, inner_w - 56, max_lines=3) if cross_txt else []
+
+    major_blocks: list[dict[str, Any]] = []
+    for idx, mn in enumerate((major_news or [])[:3], start=1):
+        cat = safe_txt(str(mn.get("category") or ""), "NEWS")
+        src = safe_txt(str(mn.get("source") or ""), "")
+        m_title = safe_txt(str(mn.get("title") or ""), f"Top Story {idx}")
+        m_impact = safe_txt(str(mn.get("impact") or mn.get("reason") or ""), "")
+        t_lines = _wrap_text(md, m_title, f_card_title, inner_w - 64, max_lines=2)
+        imp_label = "影响：" if mn.get("impact") else "看点："
+        i_lines = _wrap_text(md, f"{imp_label}{m_impact}", f_small, inner_w - 64, max_lines=2) if m_impact else []
+        major_blocks.append(
+            {
+                "idx": idx,
+                "meta": f"TOP {idx}" + (f" · {cat}" if cat else "") + (f" · {src}" if src else ""),
+                "title_lines": t_lines,
+                "impact_lines": i_lines,
+            }
+        )
+
+    # Compute exact dynamic height
+    y = 48
+    header_h = 112
+    y += header_h + 26
+
+    tldr_box_h = 0
+    if tldr_lines_list or cross_lines:
+        tldr_box_h = 64  # section header
+        for lines in tldr_lines_list:
+            tldr_box_h += max(1, len(lines)) * 36 + 16
+        if cross_lines:
+            tldr_box_h += 14 + len(cross_lines) * 32 + 10
+        tldr_box_h += 18
+        y += tldr_box_h + 26
+
+    major_box_h = 0
+    if major_blocks:
+        major_box_h = 58
+        for blk in major_blocks:
+            ch = 32 + 10 + max(1, len(blk["title_lines"])) * 38
+            if blk["impact_lines"]:
+                ch += 8 + len(blk["impact_lines"]) * 32
+            ch += 22
+            blk["card_h"] = ch
+            major_box_h += ch + 16
+        major_box_h += 4
+        y += major_box_h + 24
+
+    footer_h = 64
+    total_h = max(720, y + footer_h + 24)
+
+    img = Image.new("RGB", (width, total_h), (11, 18, 32))
+    draw = ImageDraw.Draw(img, "RGBA")
+
+    # Subtle grid background
+    for gx in range(54, width, 54):
+        draw.line([(gx, 0), (gx, total_h)], fill=(56, 189, 248, 12), width=1)
+    for gy in range(54, total_h, 54):
+        draw.line([(0, gy), (width, gy)], fill=(56, 189, 248, 12), width=1)
+
+    # Outer accent border
+    draw.rounded_rectangle((22, 22, width - 22, total_h - 22), radius=24, outline=(56, 189, 248, 70), width=2)
+
+    cur_y = 48
+    # 1. Header bar
+    draw.rounded_rectangle((pad_x, cur_y, width - pad_x, cur_y + header_h), radius=18, fill=(17, 28, 51, 255))
+    draw.rounded_rectangle((pad_x, cur_y + 18, pad_x + 6, cur_y + header_h - 18), radius=3, fill=(56, 189, 248, 255))
+    draw.text((pad_x + 28, cur_y + 22), f"{title_txt} · {badge_txt}", font=f_brand, fill=(248, 250, 252, 255))
+    draw.text((pad_x + 28, cur_y + 72), f"{count_txt} · 今日速览卡", font=f_small, fill=(125, 211, 252, 245))
+    cur_y += header_h + 26
+
+    # 2. 今日核心信号
+    if tldr_box_h:
+        draw.rounded_rectangle(
+            (pad_x, cur_y, width - pad_x, cur_y + tldr_box_h),
+            radius=18,
+            fill=(16, 42, 40, 255),
+            outline=(16, 185, 129, 130),
+            width=2,
+        )
+        draw.text((pad_x + 26, cur_y + 20), safe_txt("今日核心信号", "KEY SIGNALS"), font=f_section, fill=(110, 231, 183, 255))
+        iy = cur_y + 64
+        for idx, lines in enumerate(tldr_lines_list, start=1):
+            draw.text((pad_x + 26, iy + 2), f"{idx:02d}", font=f_meta, fill=(16, 185, 129, 255))
+            for ln in lines:
+                draw.text((pad_x + 68, iy), ln, font=f_body, fill=(241, 245, 249, 255))
+                iy += 36
+            iy += 16
+        if cross_lines:
+            draw.line([(pad_x + 26, iy - 4), (width - pad_x - 26, iy - 4)], fill=(52, 211, 153, 80), width=1)
+            iy += 10
+            for ln in cross_lines:
+                draw.text((pad_x + 26, iy), ln, font=f_small, fill=(167, 243, 208, 245))
+                iy += 32
+        cur_y += tldr_box_h + 26
+
+    # 3. 三大重磅焦点
+    if major_blocks:
+        draw.text((pad_x + 6, cur_y + 6), safe_txt("三大重磅焦点", "TOP 3 FOCUS"), font=f_section, fill=(252, 211, 77, 255))
+        my = cur_y + 50
+        for blk in major_blocks:
+            ch = blk["card_h"]
+            draw.rounded_rectangle(
+                (pad_x, my, width - pad_x, my + ch),
+                radius=16,
+                fill=(17, 28, 51, 255),
+                outline=(245, 158, 11, 120),
+                width=2,
+            )
+            draw.rounded_rectangle((pad_x, my + 16, pad_x + 6, my + ch - 16), radius=3, fill=(245, 158, 11, 255))
+            draw.text((pad_x + 28, my + 14), blk["meta"], font=f_small, fill=(251, 191, 36, 255))
+            ty = my + 48
+            for ln in blk["title_lines"]:
+                draw.text((pad_x + 28, ty), ln, font=f_card_title, fill=(248, 250, 252, 255))
+                ty += 38
+            if blk["impact_lines"]:
+                ty += 6
+                for ln in blk["impact_lines"]:
+                    draw.text((pad_x + 28, ty), ln, font=f_small, fill=(148, 163, 184, 245))
+                    ty += 32
+            my += ch + 16
+        cur_y += major_box_h + 24
+
+    # 4. Footer bar
+    fy = total_h - footer_h - 24
+    draw.line([(pad_x, fy), (width - pad_x, fy)], fill=(148, 163, 184, 55), width=1)
+    draw.ellipse((pad_x, fy + 27, pad_x + 10, fy + 37), fill=(16, 185, 129, 255))
+    footer_msg = safe_txt(
+        f"{footer_host} · 每天早 8:30 为你降噪 · 完整 {total_count} 篇见下文",
+        f"{footer_host} · Daily Briefing · {total_count} articles below",
+    )
+    draw.text((pad_x + 22, fy + 18), footer_msg, font=f_small, fill=(203, 213, 225, 240))
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(output_path, format="PNG", optimize=True)
+    return output_path
 
 
 def generate_cover(

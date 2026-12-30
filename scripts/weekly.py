@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from scripts import ai
+from scripts import ai, fetch
 from scripts.config import (
     DATA_DIR,
     FEEDS_FILE,
@@ -19,6 +19,7 @@ from scripts.config import (
     get_timezone,
     load_config,
 )
+from scripts.text_utils import smart_truncate, to_simplified
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 WEEK_FILE_RE = re.compile(r"^(\d{4})-W(\d{2})\.json$")
@@ -44,6 +45,94 @@ def prune_old_weeklies(weekly_dir: Path, keep_weeks: int) -> list[str]:
         old_file.unlink(missing_ok=True)
         removed.append(old_file.name)
     return removed
+
+
+def build_weekly_timelines(all_items: list[dict[str, Any]], max_timelines: int = 4) -> list[dict[str, Any]]:
+    """Group multi-day recurring topics across >= 2 distinct source_dates into chronological timelines."""
+    if len(all_items) < 2:
+        return []
+
+    clusters: list[dict[str, Any]] = []
+    for it in sorted(all_items, key=lambda x: str(x.get("source_date") or "")):
+        toks = fetch._topic_tokens(it)
+        slug = fetch._extract_repo_slug(it)
+        if not toks and not slug:
+            continue
+
+        matched_idx = -1
+        for idx, cl in enumerate(clusters):
+            if slug and cl["slug"] and slug == cl["slug"]:
+                matched_idx = idx
+                break
+            c_toks = cl["tokens"]
+            if toks and c_toks:
+                shared = len(toks & c_toks)
+                min_len = min(len(toks), len(c_toks))
+                if (shared >= 2 and min_len > 0 and (shared / min_len) >= 0.35) or shared >= 3:
+                    matched_idx = idx
+                    break
+
+        if matched_idx >= 0:
+            cl = clusters[matched_idx]
+            cl["items"].append(it)
+            cl["tokens"] |= toks
+            if not cl["slug"] and slug:
+                cl["slug"] = slug
+        else:
+            clusters.append(
+                {
+                    "tokens": set(toks),
+                    "slug": slug,
+                    "items": [it],
+                }
+            )
+
+    timelines: list[dict[str, Any]] = []
+    for cl in clusters:
+        c_items = cl["items"]
+        distinct_dates = sorted({str(x.get("source_date") or "") for x in c_items if x.get("source_date")})
+        if len(distinct_dates) < 2:
+            continue
+        # Deduplicate keeping up to 1 representative item per date/source pair, sorted chronologically
+        c_items.sort(key=lambda x: (str(x.get("source_date") or ""), str(x.get("published_at") or "")))
+        events: list[dict[str, str]] = []
+        seen_keys: set[tuple[str, str]] = set()
+        for it in c_items:
+            d_str = str(it.get("source_date") or "")
+            src = str(it.get("source") or "")
+            key = (d_str, src)
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            title = to_simplified(str(it.get("title_zh") or it.get("title") or ""))
+            note = smart_truncate(to_simplified(str(it.get("summary_zh") or it.get("summary") or "")), 42)
+            events.append(
+                {
+                    "date": d_str,
+                    "title": title,
+                    "source": src,
+                    "link": str(it.get("link") or ""),
+                    "note": note,
+                }
+            )
+            if len(events) >= 5:
+                break
+        if len(events) < 2:
+            continue
+        topic_title = smart_truncate(events[0]["title"], 26)
+        cat = str(c_items[0].get("category") or "")
+        timelines.append(
+            {
+                "topic": topic_title,
+                "category": cat,
+                "summary": f"横跨 {len(distinct_dates)} 天、共 {len(c_items)} 篇相关报道。",
+                "days_span": len(distinct_dates),
+                "events": events,
+            }
+        )
+
+    timelines.sort(key=lambda t: (t["days_span"], len(t["events"])), reverse=True)
+    return timelines[:max_timelines]
 
 
 def build_weekly_digest(
@@ -154,7 +243,13 @@ def build_weekly_digest(
     )
 
     cat_counts = Counter(str(it.get("category") or "未分类") for it in selected)
-    weekly_brief = ai.synthesize_weekly(selected, week_label, date_range)
+    candidate_timelines = build_weekly_timelines(all_items, max_timelines=4)
+    weekly_brief = ai.synthesize_weekly(
+        selected,
+        week_label,
+        date_range,
+        candidate_timelines=candidate_timelines,
+    )
     if not weekly_brief:
         top_cats = "、".join(f"{name}({cnt})" for name, cnt in cat_counts.most_common(3))
         weekly_brief = {
@@ -177,6 +272,8 @@ def build_weekly_digest(
             "model": "rule-based",
         }
 
+    final_timelines = list(weekly_brief.get("timelines") or []) or candidate_timelines
+
     digest_payload: dict[str, Any] = {
         "week": week_label,
         "date_range": date_range,
@@ -189,6 +286,7 @@ def build_weekly_digest(
         "categories": ordered_cats,
         "highlight_ids": sorted(highlighted_ids & selected_ids),
         "weekly_brief": weekly_brief,
+        "timelines": final_timelines,
         "items": selected,
     }
 

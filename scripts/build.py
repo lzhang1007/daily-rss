@@ -17,6 +17,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from scripts.ai import is_mostly_english
 from scripts.config import (
+    AUDIO_CACHE_DIR,
     DATA_DIR,
     DIST_DIR,
     FEEDS_FILE,
@@ -240,6 +241,7 @@ def build_site(
     config_path: Path = FEEDS_FILE,
     data_dir: Path = DATA_DIR,
     weekly_dir: Path | None = None,
+    audio_dir: Path = AUDIO_CACHE_DIR,
     dist_dir: Path = DIST_DIR,
     templates_dir: Path = TEMPLATES_DIR,
     static_dir: Path = STATIC_DIR,
@@ -266,9 +268,17 @@ def build_site(
     assets_dir = dist_dir / "assets"
     archive_dir = dist_dir / "archive"
     weekly_out_dir = dist_dir / "weekly"
+    dist_audio_dir = dist_dir / "audio"
     assets_dir.mkdir(parents=True, exist_ok=True)
     archive_dir.mkdir(parents=True, exist_ok=True)
     weekly_out_dir.mkdir(parents=True, exist_ok=True)
+
+    if audio_dir and audio_dir.exists():
+        audio_files = list(audio_dir.glob("*.mp3")) + list(audio_dir.glob("*.json"))
+        if audio_files:
+            dist_audio_dir.mkdir(parents=True, exist_ok=True)
+            for af in audio_files:
+                shutil.copy2(af, dist_audio_dir / af.name)
 
     for filename in ("style.css", "app.js"):
         src = static_dir / filename
@@ -360,6 +370,7 @@ def build_site(
                     "title": to_simplified(str(entry.get("title") or src_it["display_title"]).strip()),
                     "summary": to_simplified(str(entry.get("summary") or src_it["display_summary"]).strip()),
                     "reason": to_simplified(str(entry.get("reason") or "").strip()),
+                    "impact": to_simplified(str(entry.get("impact") or "").strip()),
                     "link": str(src_it.get("link") or ""),
                     "source": str(src_it.get("source") or ""),
                     "category": str(src_it.get("category") or ""),
@@ -459,9 +470,31 @@ def build_site(
         ai_brief = dict(day.get("ai_brief") or {})
         if ai_brief.get("tldr"):
             ai_brief["tldr"] = [to_simplified(str(x)) for x in ai_brief["tldr"] if str(x).strip()]
+        if ai_brief.get("cross_insight"):
+            ai_brief["cross_insight"] = to_simplified(str(ai_brief["cross_insight"]).strip())
         highlight_ids = {str(x) for x in (ai_brief.get("highlight_ids") or [])}
         prepared_items = prepare_items(day.get("items") or [], highlight_ids)
         issue_number = int(day.get("issue_number") or compute_issue_number(str(day["date"]), site))
+
+        audio_info: dict[str, str] | None = None
+        mp3_cand = dist_audio_dir / f"{day['date']}.mp3"
+        if mp3_cand.exists():
+            meta_cand = dist_audio_dir / f"{day['date']}.json"
+            dur = ""
+            voice_name = ""
+            if meta_cand.exists():
+                try:
+                    m = json.loads(meta_cand.read_text(encoding="utf-8"))
+                    dur = str(m.get("est_duration") or "")
+                    voice_name = str(m.get("voice") or "")
+                except (OSError, json.JSONDecodeError):
+                    pass
+            audio_prefix = "audio/" if is_index else "../audio/"
+            audio_info = {
+                "src": f"{audio_prefix}{day['date']}.mp3",
+                "duration": dur,
+                "voice": voice_name,
+            }
 
         ordered_cats: list[str] = []
         ep_cat = str((cfg.get("editor_picks") or {}).get("category") or "主理人私藏")
@@ -503,6 +536,7 @@ def build_site(
             day=day,
             issue_number=issue_number,
             ai_brief=ai_brief,
+            audio_info=audio_info,
             major_news=major_news,
             has_bilingual=any(it["has_bilingual"] for it in prepared_items),
             has_highlights=any(it["is_highlight"] or it["is_editor_pick"] for it in prepared_items),
@@ -539,6 +573,7 @@ def build_site(
                 site=site,
                 weekly=None,
                 weekly_brief={},
+                timelines=[],
                 pick_reasons={},
                 items=[],
                 total_count=0,
@@ -560,10 +595,12 @@ def build_site(
         }
         highlight_ids = {str(x) for x in (weekly.get("highlight_ids") or [])} | set(pick_reasons.keys())
         prepared_items = prepare_items(weekly.get("items") or [], highlight_ids)
+        timelines = list(weekly.get("timelines") or [])
         return weekly_template.render(
             site=site,
             weekly=weekly,
             weekly_brief=brief,
+            timelines=timelines,
             pick_reasons=pick_reasons,
             items=prepared_items,
             total_count=len(prepared_items),
