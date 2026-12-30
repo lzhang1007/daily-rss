@@ -1231,8 +1231,8 @@ class TestTop3Upgrades(unittest.TestCase):
         self.assertIn(long_top_title, content)
         self.assertIn("white-space:nowrap;", content)
         self.assertIn("01 · 时政要闻 <span", content)
-        self.assertIn("font-size:16.5px", content)
-        self.assertIn("font-size:15px", content)
+        self.assertIn("font-size:17.5px", content)
+        self.assertIn("font-size:16px", content)
         self.assertIn("border-bottom:1px solid #eee", content)
 
     def test_fetch_normalizes_cached_traditional_items(self) -> None:
