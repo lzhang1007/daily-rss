@@ -7,6 +7,8 @@ import json
 import os
 import re
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -145,28 +147,55 @@ def call_ai_json(
     label = cfg.get("label") or model
 
     if provider == "openai_compat":
+        is_gh_models = "models.github.ai" in cfg["base_url"].lower()
         url = f"{cfg['base_url'].rstrip('/')}/chat/completions"
         headers = {
             "Authorization": f"Bearer {cfg['api_key']}",
             "Content-Type": "application/json",
         }
-        body: dict[str, Any] = {
-            "model": model,
-            "temperature": 0.25,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": prompt},
-            ],
-        }
-        resp = requests.post(url, headers=headers, json=body, timeout=timeout)
-        resp.raise_for_status()
-        data = resp.json()
-        choices = data.get("choices") or []
-        if not choices:
-            raise RuntimeError("OpenAI 兼容接口未返回 choices")
-        content = str((choices[0].get("message") or {}).get("content") or "")
-        return _parse_json_response(content), label
+        if is_gh_models:
+            headers["Accept"] = "application/vnd.github+json"
+            headers["X-GitHub-Api-Version"] = "2022-11-28"
+
+        models_to_try = [model]
+        if is_gh_models and model == "openai/gpt-4o-mini":
+            models_to_try.append("openai/gpt-4.1-mini")
+
+        last_err: Exception | None = None
+        for idx, attempt_model in enumerate(models_to_try):
+            body: dict[str, Any] = {
+                "model": attempt_model,
+                "temperature": 0.25,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+            }
+            if not is_gh_models:
+                body["response_format"] = {"type": "json_object"}
+
+            try:
+                resp = requests.post(url, headers=headers, json=body, timeout=timeout)
+                if resp.status_code >= 400:
+                    err_snippet = resp.text[:240].replace("\n", " ")
+                    err = RuntimeError(f"HTTP {resp.status_code} ({attempt_model}): {err_snippet}")
+                    if is_gh_models and resp.status_code in (400, 404) and idx + 1 < len(models_to_try):
+                        last_err = err
+                        continue
+                    raise err
+                data = resp.json()
+                choices = data.get("choices") or []
+                if not choices:
+                    raise RuntimeError("OpenAI 兼容接口未返回 choices")
+                content = str((choices[0].get("message") or {}).get("content") or "")
+                used_label = f"github-models/{attempt_model}" if is_gh_models else label
+                return _parse_json_response(content), used_label
+            except Exception as exc:
+                last_err = exc
+                if not (is_gh_models and idx + 1 < len(models_to_try)):
+                    break
+        assert last_err is not None
+        raise last_err
 
     if provider == "gemini":
         url = f"{cfg['base_url'].rstrip('/')}/models/{model}:generateContent"
@@ -193,6 +222,69 @@ def call_ai_json(
         return _parse_json_response(content), label
 
     raise ValueError(f"不支持的 AI provider: {provider!r}")
+
+
+def translate_text_to_zh(text: str, timeout: int = 8) -> str:
+    """Zero-key free fallback translation from English to Simplified Chinese via Google Translate gtx."""
+    cleaned = (text or "").strip()
+    if not cleaned or not is_mostly_english(cleaned):
+        return ""
+    try:
+        resp = requests.get(
+            "https://translate.googleapis.com/translate_a/single",
+            params={
+                "client": "gtx",
+                "sl": "auto",
+                "tl": "zh-CN",
+                "dt": "t",
+                "q": cleaned[:480],
+            },
+            timeout=timeout,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        if not isinstance(data, list) or not data or not isinstance(data[0], list):
+            return ""
+        translated = "".join(str(seg[0]) for seg in data[0] if isinstance(seg, list) and seg and seg[0])
+        return to_simplified(translated.strip())
+    except Exception:
+        return ""
+
+
+def _fallback_translate_items(items: list[dict[str, Any]], max_workers: int = 6) -> tuple[int, int]:
+    """Translate any remaining English title/summary lacking Chinese fields using free gtx endpoint."""
+    tasks: list[tuple[dict[str, Any], str, str]] = []
+    for it in items:
+        raw_title = str(it.get("title") or "").strip()
+        if raw_title and is_mostly_english(raw_title) and not str(it.get("title_zh") or "").strip():
+            tasks.append((it, "title_zh", raw_title))
+        raw_summary = str(it.get("summary") or it.get("excerpt") or "").strip()
+        if raw_summary and is_mostly_english(raw_summary) and not str(it.get("summary_zh") or "").strip():
+            tasks.append((it, "summary_zh", raw_summary))
+
+    if not tasks:
+        return 0, 0
+
+    t_count = 0
+    s_count = 0
+    with ThreadPoolExecutor(max_workers=min(max_workers, len(tasks))) as executor:
+        futures = {
+            executor.submit(translate_text_to_zh, text): (it, field)
+            for it, field, text in tasks
+        }
+        for future in as_completed(futures):
+            it, field = futures[future]
+            try:
+                translated = future.result()
+            except Exception:
+                translated = ""
+            if translated:
+                it[field] = translated
+                if field == "title_zh":
+                    t_count += 1
+                else:
+                    s_count += 1
+    return t_count, s_count
 
 
 def _find_target_archive(data_dir: Path, target_date: str | None) -> Path | None:
@@ -239,84 +331,96 @@ def enrich_daily(
         print(
             f"[DRY-RUN] 日期: {archive.get('date')} | 文章数: {len(items)} | "
             f"待概括/翻译: {len(pending_items)} | "
-            f"AI 提供商: {provider_cfg['label'] if provider_cfg else '（未配置）'}"
-        )
-        return 0
-
-    if not provider_cfg:
-        print(
-            "跳过 AI 增强: 未检测到 AI_API_KEY / DEEPSEEK_API_KEY / GEMINI_API_KEY / "
-            "GROQ_API_KEY / SILICONFLOW_API_KEY / GITHUB_TOKEN，将保留原始抓取内容。"
+            f"AI 提供商: {provider_cfg['label'] if provider_cfg else '（未配置，将使用免费机器翻译兜底）'}"
         )
         return 0
 
     item_updates: dict[str, dict[str, str]] = {}
-    model_name = provider_cfg.get("label") or provider_cfg["model"]
+    model_name = provider_cfg.get("label") or provider_cfg["model"] if provider_cfg else "gtx-fallback"
     enriched_count = 0
     translated_count = 0
 
-    # Step 1: Process items in small batches so free-tier token limits are respected
-    for start in range(0, len(pending_items), BATCH_SIZE):
-        batch = pending_items[start : start + BATCH_SIZE]
-        compact = []
-        for it in batch:
-            iid = str(it.get("id") or "")
-            title = str(it.get("title") or "")
-            context = str(it.get("excerpt") or it.get("summary") or "")[:360]
-            need_title_zh = is_mostly_english(title)
-            compact.append(
-                {
-                    "id": iid,
-                    "category": it.get("category", ""),
-                    "source": it.get("source", ""),
-                    "title": title[:160],
-                    "context": context,
-                    "need_title_zh": need_title_zh,
-                }
-            )
-
-        prompt = (
-            "请为以下新闻/技术文章逐条生成**让读者读完标题和简介就能立刻明白核心意思**的中文结果。\n"
-            "要求：\n"
-            "- 如果 need_title_zh=true，提供自然准确的中文标题 title_zh；否则可省略 title_zh 或留空。\n"
-            "- 无论中英文文章，都必须提供 summary_zh：45–85 个汉字，直接说清「发生了什么 + 核心内容/结论或影响」。"
-            "禁止写「本文介绍了」「点击查看」等空话；如果 context 较少，请结合 title 与 source 给出客观克制的要点说明，不要编造未提及的数字。\n"
-            "严格只返回 JSON：\n"
-            '{"items":{"id":{"title_zh":"...","summary_zh":"..."}}}\n\n'
-            "待处理列表：\n"
-            + json.dumps(compact, ensure_ascii=False)
-        )
-        try:
-            result, model_name = call_ai_json(prompt, provider_cfg=provider_cfg)
-        except Exception as exc:
-            print(f"[警告] AI 批次 {start // BATCH_SIZE + 1} 失败，跳过本批: {exc}", file=sys.stderr)
-            continue
-
-        # Accept both {"items": {...}} and legacy {"translations": {...}}
-        mapping = result.get("items") or result.get("translations") or {}
-        if isinstance(mapping, dict):
+    # Step 1: Process items in small batches via AI when configured
+    if provider_cfg:
+        for batch_idx, start in enumerate(range(0, len(pending_items), BATCH_SIZE)):
+            if batch_idx > 0:
+                time.sleep(1.2)
+            batch = pending_items[start : start + BATCH_SIZE]
+            compact = []
             for it in batch:
                 iid = str(it.get("id") or "")
-                upd = mapping.get(iid)
-                if not isinstance(upd, dict):
-                    continue
-                t_zh = to_simplified(str(upd.get("title_zh") or "").strip())
-                s_zh = to_simplified(str(upd.get("summary_zh") or "").strip())
-                if t_zh and is_mostly_english(str(it.get("title") or "")):
-                    it["title_zh"] = t_zh
-                    item_updates.setdefault(iid, {})["title_zh"] = t_zh
-                    translated_count += 1
-                if s_zh:
-                    it["summary_zh"] = s_zh
-                    item_updates.setdefault(iid, {})["summary_zh"] = s_zh
-                    enriched_count += 1
+                title = str(it.get("title") or "")
+                context = str(it.get("excerpt") or it.get("summary") or "")[:480]
+                need_title_zh = is_mostly_english(title)
+                compact.append(
+                    {
+                        "id": iid,
+                        "category": it.get("category", ""),
+                        "source": it.get("source", ""),
+                        "title": title[:160],
+                        "context": context,
+                        "need_title_zh": need_title_zh,
+                    }
+                )
+
+            prompt = (
+                "请为以下新闻/技术文章逐条生成**让读者读完标题和简介就能立刻明白核心意思**的中文结果。\n"
+                "要求：\n"
+                "- 如果 need_title_zh=true，提供自然准确的中文标题 title_zh；否则可省略 title_zh 或留空。\n"
+                "- 无论中英文文章，都必须提供 summary_zh：60–105 个汉字，直接说清「发生了什么 + 关键细节/结论或影响」。"
+                "禁止写「本文介绍了」「点击查看」等空话；如果 context 较少，请结合 title 与 source 给出客观克制的要点说明，不要编造未提及的数字。\n"
+                "严格只返回 JSON：\n"
+                '{"items":{"id":{"title_zh":"...","summary_zh":"..."}}}\n\n'
+                "待处理列表：\n"
+                + json.dumps(compact, ensure_ascii=False)
+            )
+            try:
+                result, model_name = call_ai_json(prompt, provider_cfg=provider_cfg)
+            except Exception as exc:
+                print(f"[警告] AI 批次 {batch_idx + 1} 失败，跳过本批: {exc}", file=sys.stderr)
+                continue
+
+            mapping = result.get("items") or result.get("translations") or {}
+            if isinstance(mapping, dict):
+                for it in batch:
+                    iid = str(it.get("id") or "")
+                    upd = mapping.get(iid)
+                    if not isinstance(upd, dict):
+                        continue
+                    t_zh = to_simplified(str(upd.get("title_zh") or "").strip())
+                    s_zh = to_simplified(str(upd.get("summary_zh") or "").strip())
+                    if t_zh and is_mostly_english(str(it.get("title") or "")):
+                        it["title_zh"] = t_zh
+                        item_updates.setdefault(iid, {})["title_zh"] = t_zh
+                        translated_count += 1
+                    if s_zh:
+                        it["summary_zh"] = s_zh
+                        item_updates.setdefault(iid, {})["summary_zh"] = s_zh
+                        enriched_count += 1
+    else:
+        print(
+            "提示: 未检测到 AI API Key，将跳过 TL;DR 并启用免费翻译兜底将英文标题与摘要转为简体中文。"
+        )
+
+    # Step 1.5: Guarantee NO English title or summary stays untranslated (free zero-key fallback)
+    fb_t, fb_s = _fallback_translate_items(items[:max_items])
+    if fb_t or fb_s:
+        print(f"[兜底翻译] 已免费补充翻译标题 {fb_t} 篇、摘要 {fb_s} 篇")
+        translated_count += fb_t
+        enriched_count += fb_s
+        for it in items[:max_items]:
+            iid = str(it.get("id") or "")
+            if it.get("title_zh"):
+                item_updates.setdefault(iid, {})["title_zh"] = str(it["title_zh"])
+            if it.get("summary_zh"):
+                item_updates.setdefault(iid, {})["summary_zh"] = str(it["summary_zh"])
 
     # Step 2: Generate concise cross-category TL;DR + 3 highlight IDs + 3 major news recommendations
     existing_brief = archive.get("ai_brief") or {}
     tldr = [to_simplified(str(x)) for x in (existing_brief.get("tldr") or []) if str(x).strip()]
     highlight_ids = list(existing_brief.get("highlight_ids") or [])
     major_news: list[dict[str, str]] = list(existing_brief.get("major_news") or [])
-    if force or not tldr or not major_news or pending_items:
+    if provider_cfg and (force or not tldr or not major_news or pending_items):
         brief_input = [
             {
                 "id": str(it.get("id") or ""),

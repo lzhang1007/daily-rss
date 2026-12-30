@@ -225,13 +225,23 @@ class TestAIEnrichment(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            # No key -> skip gracefully
-            with patch.dict(os.environ, {}, clear=True):
+            # No key -> uses free translate fallback (mocked) gracefully
+            with patch.dict(os.environ, {}, clear=True), patch(
+                "scripts.ai.translate_text_to_zh",
+                side_effect=lambda txt, **kw: "模拟中文译文",
+            ):
                 rc = ai.enrich_daily(data_dir=root, run_result_file=run_result)
             self.assertEqual(rc, 0)
+            fb_saved = json.loads(archive_path.read_text(encoding="utf-8"))
+            self.assertEqual(fb_saved["items"][0]["title_zh"], "模拟中文译文")
+            self.assertEqual(fb_saved["items"][0]["summary_zh"], "模拟中文译文")
+
+            # Reset for OpenAI-compat test
+            archive_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
             # OpenAI-compat batched summary + brief synthesis calls
             batch_resp = MagicMock()
+            batch_resp.status_code = 200
             batch_resp.raise_for_status.return_value = None
             batch_resp.json.return_value = {
                 "choices": [
@@ -243,6 +253,7 @@ class TestAIEnrichment(unittest.TestCase):
                 ]
             }
             brief_resp = MagicMock()
+            brief_resp.status_code = 200
             brief_resp.raise_for_status.return_value = None
             brief_resp.json.return_value = {
                 "choices": [
@@ -272,7 +283,9 @@ class TestAIEnrichment(unittest.TestCase):
                 os.environ,
                 {"GEMINI_API_KEY": "gk-test"},
                 clear=True,
-            ), patch("scripts.ai.requests.post", side_effect=RuntimeError("boom")):
+            ), patch("scripts.ai.requests.post", side_effect=RuntimeError("boom")), patch(
+                "scripts.ai.translate_text_to_zh", return_value=""
+            ):
                 rc = ai.enrich_daily(data_dir=root, run_result_file=run_result, force=True)
             self.assertEqual(rc, 0)
 
@@ -935,6 +948,36 @@ class TestTop3Upgrades(unittest.TestCase):
         self.assertIn("重磅科技三", art["content"])
         self.assertNotIn("25%", art["content"])
         self.assertNotIn("50%", art["content"])
+        self.assertNotIn("未响应", art["content"])
+        self.assertNotIn("抓取失败", art["content"])
+
+    def test_wechat_loads_full_archive_even_on_small_delta(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "2026-12-30.json"
+            run_res = root / ".tmp_run_result.json"
+            archive.write_text(
+                json.dumps(
+                    {
+                        "date": "2026-12-30",
+                        "issue_number": 2,
+                        "categories": ["时政要闻"],
+                        "items": [
+                            {"id": f"i{i}", "title": f"条目 {i}", "summary": "中文内容说明", "source": "BBC", "category": "时政要闻"}
+                            for i in range(10)
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            run_res.write_text(
+                json.dumps({"date": "2026-12-30", "new_count": 1, "new_items": [{"id": "i0"}]}),
+                encoding="utf-8",
+            )
+            loaded = wechat_mp._load_full_daily_payload(run_result_file=run_res, data_dir=root, force=False)
+            self.assertEqual(loaded["new_count"], 10)
+            self.assertEqual(len(loaded["new_items"]), 10)
 
     def test_quota_hydration_and_strict_category_order(self) -> None:
         self.assertTrue(fetch.is_weak_summary(""))

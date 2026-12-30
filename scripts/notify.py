@@ -148,8 +148,6 @@ def compose_digest(
             footer_notes.append(f"还有 {hidden_count} 篇，[点击查看完整网页版]({page_url})")
         else:
             footer_notes.append(f"还有 {hidden_count} 篇，请前往网页版查看")
-    if failed_feeds:
-        footer_notes.append(f"⚠️ 本次有 {len(failed_feeds)} 个订阅源抓取失败")
     if footer_notes:
         lines.append("---")
         lines.extend(footer_notes)

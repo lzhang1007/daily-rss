@@ -328,17 +328,6 @@
   <p>同步于 {{ generated_display }}（{{ site.timezone }}）</p>
   {% endif %}
 
-  {% if failed_feeds %}
-  <details class="failed-feeds">
-    <summary>本次有 {{ failed_feeds|length }} 个订阅源暂时未响应</summary>
-    <ul>
-      {% for f in failed_feeds %}
-      <li><strong>{{ f.name }}</strong>：{{ f.error }}</li>
-      {% endfor %}
-    </ul>
-  </details>
-  {% endif %}
-
   <p class="footer-links">
     {% if site.repo_url %}
     <a href="{{ site.repo_url }}" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>

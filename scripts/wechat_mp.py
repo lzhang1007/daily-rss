@@ -414,10 +414,10 @@ def _render_article_item(
 
     if compact:
         out = (
-            '<p style="margin:9px 0 2px;font-size:14px;color:#0f172a;line-height:1.45;">'
+            '<p style="margin:8px 0 1px;font-size:14px;color:#0f172a;line-height:1.45;">'
             f'<b>{idx:02d}. {html.escape(display_title)}</b>'
             + (
-                f'<span style="color:#64748b;font-size:11.5px;"> · {html.escape(source)}</span>'
+                f'<span style="color:#64748b;font-size:11px;"> · {html.escape(source)}</span>'
                 if source
                 else ""
             )
@@ -425,7 +425,7 @@ def _render_article_item(
         )
         if display_summary:
             out += (
-                '<p style="margin:0 0 8px;font-size:12.5px;color:#475569;line-height:1.52;">'
+                '<p style="margin:0 0 7px;font-size:12.5px;color:#475569;line-height:1.55;">'
                 f'{html.escape(display_summary)}</p>'
             )
         return out
@@ -479,16 +479,11 @@ def _render_footer_cta(
     cta_text: str,
     page_url: str,
     hidden_count: int = 0,
-    failed_feeds_count: int = 0,
 ) -> str:
-    extra = ""
-    if hidden_count > 0:
-        extra += f"另有 {hidden_count} 篇可在网页版查看。"
-    if failed_feeds_count > 0:
-        extra += f"（本次 {failed_feeds_count} 个源未响应）"
+    extra = f"另有 {hidden_count} 篇可在网页版查看。" if hidden_count > 0 else ""
     url_line = (
-        f'<p style="margin:8px 0 0;font-size:12px;color:#7dd3fc;">'
-        f'点击左下角「阅读原文」打开网页版，支持中英切换与近 30 天搜索。</p>'
+        '<p style="margin:8px 0 0;font-size:12px;color:#7dd3fc;">'
+        '点击左下角「阅读原文」打开网页版，支持中英切换与近 30 天搜索。</p>'
         if page_url
         else ""
     )
@@ -605,7 +600,6 @@ def _build_daily_html(
             cta_text=cta_text,
             page_url=page_url,
             hidden_count=hidden_count,
-            failed_feeds_count=failed_feeds_count,
         )
     )
     parts.append("</section>")
@@ -675,13 +669,13 @@ def compose_wechat_article(
 
     est_minutes = max(1, math.ceil(max(1, count) / 5))
 
-    # Progressive budget fitting to guarantee <= WECHAT_MAX_HTML_LEN (avoids errcode 45002)
+    # Default to pure Simplified Chinese with rich summaries; fit cleanly under 20,000 chars
     render_attempts = (
-        {"show_en": True, "summary_limit": 110, "compact": False},
-        {"show_en": False, "summary_limit": 95, "compact": False},
-        {"show_en": False, "summary_limit": 72, "compact": True},
-        {"show_en": False, "summary_limit": 48, "compact": True},
-        {"show_en": False, "summary_limit": 30, "compact": True},
+        {"show_en": False, "summary_limit": 135, "compact": False},
+        {"show_en": False, "summary_limit": 120, "compact": True},
+        {"show_en": False, "summary_limit": 95, "compact": True},
+        {"show_en": False, "summary_limit": 65, "compact": True},
+        {"show_en": False, "summary_limit": 40, "compact": True},
         {"show_en": False, "summary_limit": 0, "compact": True},
     )
     content_html = ""
@@ -832,6 +826,59 @@ def compose_weekly_wechat_article(
     }
 
 
+def _load_full_daily_payload(
+    run_result_file: Path = RUN_RESULT_FILE,
+    data_dir: Path = DATA_DIR,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Always load full today's data/YYYY-MM-DD.json so WeChat publishes ALL 40 items, not just delta."""
+    run_meta: dict[str, Any] = {}
+    if run_result_file.exists():
+        try:
+            run_meta = json.loads(run_result_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            run_meta = {}
+
+    target_date = str(run_meta.get("date") or "").strip()
+    archive_data: dict[str, Any] | None = None
+    if target_date:
+        candidate = data_dir / f"{target_date}.json"
+        if candidate.exists():
+            archive_data = json.loads(candidate.read_text(encoding="utf-8"))
+    if archive_data is None and data_dir.exists():
+        day_files = sorted(
+            (p for p in data_dir.glob("*.json") if re.match(r"^\d{4}-\d{2}-\d{2}\.json$", p.name)),
+            reverse=True,
+        )
+        if day_files:
+            archive_data = json.loads(day_files[0].read_text(encoding="utf-8"))
+
+    if archive_data is None:
+        return {"date": "", "new_count": 0, "new_items": [], "failed_feeds": []}
+
+    all_items = list(archive_data.get("items") or [])
+    if run_meta and not force and int(run_meta.get("new_count", 0)) == 0:
+        return {
+            "date": str(archive_data.get("date") or ""),
+            "issue_number": archive_data.get("issue_number"),
+            "new_count": 0,
+            "categories": archive_data.get("categories") or [],
+            "ai_brief": archive_data.get("ai_brief") or {},
+            "new_items": [],
+            "failed_feeds": [],
+        }
+
+    return {
+        "date": str(archive_data.get("date") or ""),
+        "issue_number": archive_data.get("issue_number"),
+        "new_count": len(all_items),
+        "categories": archive_data.get("categories") or [],
+        "ai_brief": archive_data.get("ai_brief") or {},
+        "new_items": all_items,
+        "failed_feeds": [],
+    }
+
+
 def _load_weekly_payload(
     weekly_result_file: Path = WEEKLY_RESULT_FILE,
     weekly_dir: Path = WEEKLY_DIR,
@@ -888,7 +935,11 @@ def run_publish(
         )
         item_count = int(payload.get("total_count", len(payload.get("items") or [])))
     else:
-        payload = _load_payload(run_result_file=run_result_file, data_dir=data_dir, force=force)
+        payload = _load_full_daily_payload(
+            run_result_file=run_result_file,
+            data_dir=data_dir,
+            force=force,
+        )
         item_count = int(payload.get("new_count", 0))
 
     resolved_mode = (mode or os.getenv("WECHAT_MP_MODE") or "draft").strip().lower()

@@ -135,7 +135,7 @@ class _PageExcerptParser(HTMLParser):
             self._buf.append(data)
 
 
-def strip_html(raw: str, max_length: int = 220) -> str:
+def strip_html(raw: str, max_length: int = 260) -> str:
     """Convert HTML snippet to clean single-line plain text and truncate cleanly."""
     if not raw:
         return ""
@@ -150,9 +150,9 @@ def strip_html(raw: str, max_length: int = 220) -> str:
 
 
 def is_weak_summary(summary: str) -> bool:
-    """Return True if a summary is empty, too short, or boilerplate (e.g. HN metadata)."""
+    """Return True if a summary is empty, too short (<90 chars), or boilerplate."""
     cleaned = (summary or "").strip()
-    if len(cleaned) < 50:
+    if len(cleaned) < 90:
         return True
     if BOILERPLATE_SUMMARY_RE.match(cleaned):
         return True
@@ -171,7 +171,7 @@ def sanitize_summary(summary: str) -> str:
     return cleaned
 
 
-def extract_page_excerpt(markup: str, max_length: int = 420) -> str:
+def extract_page_excerpt(markup: str, max_length: int = 520) -> str:
     """Extract clean article excerpt text from raw HTML markup."""
     if not markup:
         return ""
@@ -226,7 +226,7 @@ def _fetch_one_excerpt(url: str, timeout: int = 6) -> str:
             text = raw.decode(encoding, errors="replace")
         except LookupError:
             text = raw.decode("utf-8", errors="replace")
-        return extract_page_excerpt(text, max_length=420)
+        return extract_page_excerpt(text, max_length=520)
     except Exception:
         return ""
 
@@ -257,7 +257,7 @@ def hydrate_weak_summaries(items: list[dict[str, Any]], timeout: int = 6) -> int
                 excerpt = to_simplified(excerpt)
                 item["excerpt"] = excerpt
                 if is_weak_summary(str(item.get("summary") or "")):
-                    short = excerpt if len(excerpt) <= 180 else excerpt[:179].rstrip() + "…"
+                    short = excerpt if len(excerpt) <= 240 else excerpt[:239].rstrip() + "…"
                     item["summary"] = short
                 hydrated += 1
     return hydrated
@@ -487,13 +487,7 @@ def select_by_category_quota(
                 break
         selected.extend(picked)
 
-    # Append any remaining categories not listed in cfg_categories
-    for cat_name, pool in by_cat.items():
-        if cat_name in seen_cats or cat_name == editor_pick_category:
-            continue
-        pool.sort(key=lambda it: str(it.get("published_at") or ""), reverse=True)
-        selected.extend(pool)
-
+    # Drop items from retired categories not listed in cfg_categories
     return selected
 
 
@@ -537,7 +531,7 @@ def extract_entry_summary(entry: Any) -> str:
             first = content[0]
             if isinstance(first, dict):
                 raw = first.get("value") or ""
-    cleaned = strip_html(str(raw), max_length=220)
+    cleaned = strip_html(str(raw), max_length=260)
     return sanitize_summary(cleaned)
 
 
