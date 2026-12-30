@@ -26,6 +26,7 @@ from scripts.config import (
     WEEKLY_RESULT_FILE,
     compute_issue_number,
     load_config,
+    prioritize_category_items,
 )
 from scripts.cover import generate_brief_card, generate_cover
 from scripts.notify import _load_payload
@@ -711,6 +712,7 @@ def compose_wechat_article(
     author: str = "",
     thumb_media_id: str = "",
     brief_image_url: str = "",
+    categories_cfg: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compose a clean table-free daily mpnews article guaranteed under WeChat's 20,000-char limit."""
     digest_date = str(payload.get("date") or "")
@@ -748,6 +750,19 @@ def compose_wechat_article(
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in regular_items:
         grouped[str(item.get("category") or "未分类")].append(item)
+
+    if categories_cfg:
+        cat_prio_map = {
+            str(c.get("name") or ""): (
+                c.get("priority_keywords") or [],
+                int(c.get("priority_slots") or 0),
+            )
+            for c in categories_cfg
+        }
+        for c_name, c_items in list(grouped.items()):
+            p_kw, p_slots = cat_prio_map.get(c_name, ([], 0))
+            if p_kw and p_slots > 0:
+                grouped[c_name] = prioritize_category_items(c_items, p_kw, p_slots)
 
     ordered_cat_names: list[str] = []
     for name in list(payload.get("categories") or []):
@@ -1118,6 +1133,7 @@ def run_publish(
             site_url=resolved_site_url,
             author=author,
             thumb_media_id=thumb_media_id,
+            categories_cfg=cfg["categories"],
         )
 
     if dry_run:
@@ -1249,6 +1265,7 @@ def run_publish(
                 author=author,
                 thumb_media_id=thumb_media_id,
                 brief_image_url=brief_image_url,
+                categories_cfg=cfg["categories"],
             )
         else:
             article["thumb_media_id"] = thumb_media_id

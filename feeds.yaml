@@ -99,6 +99,13 @@ categories:
 
   - name: 科技与前沿
     quota: 20
+    priority_slots: 3
+    priority_keywords:
+      - android
+      - google
+      - kotlin
+      - 谷歌
+      - 安卓
     feeds:
       # 国外大厂官方技术与 AI 博客
       - name: Google AI Blog

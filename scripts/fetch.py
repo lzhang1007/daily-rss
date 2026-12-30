@@ -28,6 +28,8 @@ from scripts.config import (
     compute_issue_number,
     get_timezone,
     load_config,
+    match_priority_tier,
+    prioritize_category_items,
 )
 from scripts.text_utils import clean_summary_noise, smart_truncate, to_simplified
 
@@ -458,14 +460,33 @@ def select_by_category_quota(
         )
 
         if quota <= 0 or len(pool) <= quota:
-            selected.extend(pool)
+            selected.extend(
+                prioritize_category_items(
+                    pool,
+                    cat_cfg.get("priority_keywords") or [],
+                    int(cat_cfg.get("priority_slots") or 0),
+                )
+            )
             continue
 
-        # Source-diverse round-robin so one noisy feed never crowds out others
+        prio_kw = cat_cfg.get("priority_keywords") or []
+        prio_slots = int(cat_cfg.get("priority_slots") or 0)
         picked: list[dict[str, Any]] = []
+        remaining_pool = pool
+        if prio_kw and prio_slots > 0:
+            reserve_limit = min(prio_slots, quota)
+            tier2 = [i for i, it in enumerate(pool) if match_priority_tier(it, prio_kw) == 2]
+            tier1 = [i for i, it in enumerate(pool) if match_priority_tier(it, prio_kw) == 1]
+            reserved_indices = (tier2 + tier1)[:reserve_limit]
+            reserved_set = set(reserved_indices)
+            if reserved_indices:
+                picked.extend(pool[i] for i in reserved_indices)
+                remaining_pool = [it for i, it in enumerate(pool) if i not in reserved_set]
+
+        # Source-diverse round-robin so one noisy feed never crowds out others
         by_source: dict[str, list[dict[str, Any]]] = defaultdict(list)
         source_order: list[str] = []
-        for it in pool:
+        for it in remaining_pool:
             src = str(it.get("source") or "unknown")
             if src not in by_source:
                 source_order.append(src)
@@ -480,7 +501,7 @@ def select_by_category_quota(
                     added = True
             if not added:
                 break
-        selected.extend(picked)
+        selected.extend(prioritize_category_items(picked, prio_kw, prio_slots))
 
     # Drop items from retired categories not listed in cfg_categories
     return selected
@@ -489,9 +510,10 @@ def select_by_category_quota(
 def _sort_items_by_category_order(
     items: list[dict[str, Any]],
     category_order: list[str],
+    cfg_categories: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     rank_map = {name: idx for idx, name in enumerate(category_order)}
-    return sorted(
+    sorted_items = sorted(
         items,
         key=lambda it: (
             0 if it.get("is_editor_pick") else 1,
@@ -502,6 +524,34 @@ def _sort_items_by_category_order(
             else 0.0,
         ),
     )
+    if not cfg_categories:
+        return sorted_items
+
+    prio_map = {
+        str(c.get("name") or ""): (
+            c.get("priority_keywords") or [],
+            int(c.get("priority_slots") or 0),
+        )
+        for c in cfg_categories
+    }
+    editor_picks = [it for it in sorted_items if it.get("is_editor_pick")]
+    regular = [it for it in sorted_items if not it.get("is_editor_pick")]
+    by_cat: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    seen_order: list[str] = []
+    for it in regular:
+        cat_name = str(it.get("category") or "")
+        if cat_name not in by_cat:
+            seen_order.append(cat_name)
+        by_cat[cat_name].append(it)
+
+    result = list(editor_picks)
+    for cat_name in seen_order:
+        cat_items = by_cat[cat_name]
+        kw, slots = prio_map.get(cat_name, ([], 0))
+        if kw and slots > 0:
+            cat_items = prioritize_category_items(cat_items, kw, slots)
+        result.extend(cat_items)
+    return result
 
 
 def parse_entry_timestamp(entry: Any) -> datetime | None:
@@ -809,7 +859,11 @@ def run_fetch(
         editor_pick_category=ep_cat,
     )
     full_order = ([ep_cat] if any(it.get("is_editor_pick") for it in merged_items) else []) + category_order
-    merged_items = _sort_items_by_category_order(merged_items, full_order)
+    merged_items = _sort_items_by_category_order(
+        merged_items,
+        full_order,
+        cfg_categories=cfg["categories"],
+    )
 
     # Keep only new items that survived quota selection for today's run result
     merged_ids = {str(it.get("id") or "") for it in merged_items}

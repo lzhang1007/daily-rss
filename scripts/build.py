@@ -26,6 +26,7 @@ from scripts.config import (
     compute_issue_number,
     get_timezone,
     load_config,
+    prioritize_category_items,
 )
 from scripts.cover import generate_cover
 from scripts.text_utils import to_simplified
@@ -252,6 +253,10 @@ def build_site(
     site = cfg["site"]
     local_tz = get_timezone(cfg)
     cfg_categories = [c["name"] for c in cfg["categories"]]
+    cat_prio_map = {
+        c["name"]: (c.get("priority_keywords") or [], int(c.get("priority_slots") or 0))
+        for c in cfg["categories"]
+    }
     resolved_weekly_dir = weekly_dir if weekly_dir is not None else (data_dir / "weekly")
     resolved_site_url = (
         site_url or os.getenv("SITE_URL") or str(site.get("url") or "https://news.lzhang.tech")
@@ -519,6 +524,9 @@ def build_site(
             cat_items = grouped_map.get(cat_name)
             if not cat_items:
                 continue
+            p_kw, p_slots = cat_prio_map.get(cat_name, ([], 0))
+            if p_kw and p_slots > 0:
+                cat_items = prioritize_category_items(cat_items, p_kw, p_slots)
             sec_idx += 1
             category_sections.append(
                 {

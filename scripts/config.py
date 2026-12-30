@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -68,6 +69,54 @@ def _normalize_keywords(raw: Any) -> list[str]:
         if kw and kw not in result:
             result.append(kw)
     return result
+
+
+def _kw_matches(text: str, kw: str) -> bool:
+    if not text or not kw:
+        return False
+    if kw.isascii():
+        return re.search(rf"\b{re.escape(kw)}\b", text, re.IGNORECASE) is not None
+    return kw.lower() in text.lower()
+
+
+def match_priority_tier(item: dict[str, Any], keywords: list[str]) -> int:
+    """Return priority tier for an item: 2 (title/source), 1 (summary), or 0 (no match)."""
+    if not keywords:
+        return 0
+    primary_blob = " ".join(
+        str(item.get(k) or "") for k in ("title", "title_zh", "source")
+    )
+    if any(_kw_matches(primary_blob, kw) for kw in keywords):
+        return 2
+    secondary_blob = " ".join(
+        str(item.get(k) or "") for k in ("summary", "summary_zh")
+    )
+    if any(_kw_matches(secondary_blob, kw) for kw in keywords):
+        return 1
+    return 0
+
+
+def prioritize_category_items(
+    items: list[dict[str, Any]],
+    priority_keywords: list[str],
+    priority_slots: int,
+) -> list[dict[str, Any]]:
+    """Promote up to priority_slots matching items to the front (Tier 2 before Tier 1)."""
+    if not items or not priority_keywords or priority_slots <= 0:
+        return list(items)
+    tier2: list[int] = []
+    tier1: list[int] = []
+    for idx, it in enumerate(items):
+        tier = match_priority_tier(it, priority_keywords)
+        if tier == 2:
+            tier2.append(idx)
+        elif tier == 1:
+            tier1.append(idx)
+    promoted = (tier2 + tier1)[:priority_slots]
+    if not promoted:
+        return list(items)
+    promoted_set = set(promoted)
+    return [items[i] for i in promoted] + [it for i, it in enumerate(items) if i not in promoted_set]
 
 
 def compute_issue_number(target_date_str: str, site_cfg: dict[str, Any]) -> int:
@@ -163,6 +212,8 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
         ratio_label = str(cat.get("ratio_label") or "").strip()
         cat_include = _normalize_keywords(cat.get("include_keywords"))
         cat_exclude = _normalize_keywords(cat.get("exclude_keywords"))
+        priority_keywords = _normalize_keywords(cat.get("priority_keywords"))
+        priority_slots = max(0, int(cat.get("priority_slots") or 0))
         feeds_raw = cat.get("feeds") or []
         if not isinstance(feeds_raw, list):
             raise ValueError(f"分类 {cat_name!r} 的 feeds 必须为列表")
@@ -193,6 +244,8 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
                 "ratio_label": ratio_label,
                 "include_keywords": cat_include,
                 "exclude_keywords": cat_exclude,
+                "priority_keywords": priority_keywords,
+                "priority_slots": priority_slots,
                 "feeds": feeds,
             }
         )

@@ -12,7 +12,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts import ai, alert, audio, build, cover, fetch, health, notify, picks, text_utils, trending, wechat_mp, weekly
+from scripts import ai, alert, audio, build, config, cover, fetch, health, notify, picks, text_utils, trending, wechat_mp, weekly
 
 
 class TestFetchHelpers(unittest.TestCase):
@@ -1576,6 +1576,82 @@ class TestTop3Upgrades(unittest.TestCase):
             wk_html = (dist_dir / "weekly" / "2026-W53.html").read_text(encoding="utf-8")
             self.assertIn("本周连续热点时间线", wk_html)
             self.assertIn("timeline-dot", wk_html)
+
+    def test_tech_priority_android_google_kotlin(self) -> None:
+        kws = ["android", "google", "kotlin", "谷歌", "安卓"]
+
+        # 0 matches -> original order unchanged
+        no_match = [
+            {"id": "n1", "title": "Meta news", "source": "Meta", "summary": "AI"},
+            {"id": "n2", "title": "Apple news", "source": "Apple", "summary": "Mac"},
+        ]
+        self.assertEqual([x["id"] for x in config.prioritize_category_items(no_match, kws, 3)], ["n1", "n2"])
+
+        # 2 matches -> promoted to 1..2, slot 3 filled by other tech news
+        two_match = [
+            {"id": "o1", "title": "Cloudflare DNS", "source": "Cloudflare", "summary": "Edge"},
+            {"id": "g1", "title": "Kotlin 2.2 released", "source": "JetBrains", "summary": "Fast"},
+            {"id": "o2", "title": "AWS update", "source": "AWS", "summary": "EC2"},
+            {"id": "g2", "title": "安卓新特性预览", "source": "少数派", "summary": "权限优化"},
+        ]
+        self.assertEqual(
+            [x["id"] for x in config.prioritize_category_items(two_match, kws, 3)],
+            ["g1", "g2", "o1", "o2"],
+        )
+
+        # 4+ matches mixing Tier 2 (title/source) and Tier 1 (summary) -> Tier 2 before Tier 1, 4th stays normal
+        four_match = [
+            {"id": "o1", "title": "Rust 1.90", "source": "Rust", "summary": "Compiler"},
+            {"id": "s1", "title": "Security talk", "source": "GitHub Blog", "summary": "Mentions Google Safe Browsing"},
+            {"id": "t1", "title": "Android 17 beta", "source": "The Verge", "summary": "UI"},
+            {"id": "o2", "title": "Docker news", "source": "Docker", "summary": "Build"},
+            {"id": "t2", "title": "谷歌发布新模型", "source": "量子位", "summary": "性能提升"},
+            {"id": "t3", "title": "Kotlin coroutines tips", "source": "InfoQ 中文", "summary": "Async"},
+        ]
+        res4 = [x["id"] for x in config.prioritize_category_items(four_match, kws, 3)]
+        self.assertEqual(res4[:3], ["t1", "t2", "t3"])
+        self.assertEqual(res4[3:], ["o1", "s1", "o2"])
+
+        # select_by_category_quota preserves priority item even when pool > quota
+        cfg_cats = [
+            {
+                "name": "科技与前沿",
+                "quota": 3,
+                "priority_keywords": kws,
+                "priority_slots": 3,
+            }
+        ]
+        pool = [
+            {"id": "a1", "category": "科技与前沿", "source": "S1", "title": "Other 1", "summary": "x" * 100, "published_at": "2026-12-30T10:00:00+08:00"},
+            {"id": "a2", "category": "科技与前沿", "source": "S2", "title": "Other 2", "summary": "x" * 100, "published_at": "2026-12-30T09:00:00+08:00"},
+            {"id": "a3", "category": "科技与前沿", "source": "S3", "title": "Other 3", "summary": "x" * 100, "published_at": "2026-12-30T08:00:00+08:00"},
+            {"id": "a4", "category": "科技与前沿", "source": "S4", "title": "Kotlin Multiplatform guide", "summary": "x" * 100, "published_at": "2026-12-30T01:00:00+08:00"},
+        ]
+        picked = fetch.select_by_category_quota(pool, cfg_cats)
+        self.assertEqual(len(picked), 3)
+        self.assertEqual(picked[0]["id"], "a4")
+
+        # WeChat and build.py reflect priority order
+        wechat_art = wechat_mp.compose_wechat_article(
+            {
+                "date": "2026-12-30",
+                "issue_number": 2,
+                "new_count": 3,
+                "categories": ["科技与前沿"],
+                "new_items": [
+                    {"id": "o1", "category": "科技与前沿", "source": "TechCrunch", "title_zh": "普通科技新闻", "summary_zh": "摘要"},
+                    {"id": "g1", "category": "科技与前沿", "source": "Google AI Blog", "title_zh": "谷歌重大更新", "summary_zh": "摘要"},
+                    {"id": "k1", "category": "科技与前沿", "source": "InfoQ 中文", "title_zh": "Kotlin 实践", "summary_zh": "摘要"},
+                ],
+            },
+            {"title": "老张的每日书签", "wechat_author": "老张"},
+            categories_cfg=cfg_cats,
+        )
+        tech_sec = wechat_art["content"][wechat_art["content"].find("01 · 科技与前沿"):]
+        p_g = tech_sec.find("谷歌重大更新")
+        p_k = tech_sec.find("Kotlin 实践")
+        p_o = tech_sec.find("普通科技新闻")
+        self.assertTrue(0 < p_g < p_k < p_o)
 
 
 if __name__ == "__main__":
