@@ -15,6 +15,7 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from scripts.ai import is_mostly_english
 from scripts.config import (
     DATA_DIR,
     DIST_DIR,
@@ -26,6 +27,7 @@ from scripts.config import (
     load_config,
 )
 from scripts.cover import generate_cover
+from scripts.text_utils import to_simplified
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 WEEK_FILE_RE = re.compile(r"^(\d{4})-W(\d{2})\.json$")
@@ -129,9 +131,9 @@ def build_search_index(days: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if not iid or iid in seen:
                 continue
             seen.add(iid)
-            raw_title = str(it.get("title") or "")
-            title_zh = str(it.get("title_zh") or "")
-            summary = str(it.get("summary_zh") or it.get("summary") or "")
+            raw_title = to_simplified(str(it.get("title") or ""))
+            title_zh = to_simplified(str(it.get("title_zh") or ""))
+            summary = to_simplified(str(it.get("summary_zh") or it.get("summary") or ""))
             entry: dict[str, Any] = {
                 "id": iid,
                 "d": d_str,
@@ -335,16 +337,91 @@ def build_site(
     day_template = env.get_template("day.html")
     weekly_template = env.get_template("weekly.html")
 
+    def resolve_major_news(
+        prepared_items: list[dict[str, Any]],
+        ai_brief: dict[str, Any],
+        ordered_cats: list[str],
+    ) -> list[dict[str, Any]]:
+        item_map = {str(it.get("id") or ""): it for it in prepared_items}
+        resolved: list[dict[str, Any]] = []
+        used_ids: set[str] = set()
+
+        for entry in ai_brief.get("major_news") or []:
+            if not isinstance(entry, dict):
+                continue
+            mid = str(entry.get("id") or "").strip()
+            src_it = item_map.get(mid)
+            if not src_it or mid in used_ids:
+                continue
+            used_ids.add(mid)
+            resolved.append(
+                {
+                    "id": mid,
+                    "title": to_simplified(str(entry.get("title") or src_it["display_title"]).strip()),
+                    "summary": to_simplified(str(entry.get("summary") or src_it["display_summary"]).strip()),
+                    "reason": to_simplified(str(entry.get("reason") or "").strip()),
+                    "link": str(src_it.get("link") or ""),
+                    "source": str(src_it.get("source") or ""),
+                    "category": str(src_it.get("category") or ""),
+                }
+            )
+            if len(resolved) >= 3:
+                return resolved
+
+        # Automatic fallback: pick top 1 from each category (时政 → 财经 → 科技)
+        for cat_name in ordered_cats:
+            if len(resolved) >= 3:
+                break
+            candidate = next(
+                (it for it in prepared_items if it.get("category") == cat_name and str(it.get("id") or "") not in used_ids),
+                None,
+            )
+            if candidate:
+                cid = str(candidate.get("id") or "")
+                used_ids.add(cid)
+                resolved.append(
+                    {
+                        "id": cid,
+                        "title": candidate["display_title"],
+                        "summary": candidate["display_summary"],
+                        "reason": "",
+                        "link": str(candidate.get("link") or ""),
+                        "source": str(candidate.get("source") or ""),
+                        "category": str(candidate.get("category") or ""),
+                    }
+                )
+        for it in prepared_items:
+            if len(resolved) >= 3:
+                break
+            cid = str(it.get("id") or "")
+            if cid and cid not in used_ids:
+                used_ids.add(cid)
+                resolved.append(
+                    {
+                        "id": cid,
+                        "title": it["display_title"],
+                        "summary": it["display_summary"],
+                        "reason": "",
+                        "link": str(it.get("link") or ""),
+                        "source": str(it.get("source") or ""),
+                        "category": str(it.get("category") or ""),
+                    }
+                )
+        return resolved
+
     def prepare_items(raw_items: list[dict[str, Any]], highlight_ids: set[str]) -> list[dict[str, Any]]:
         prepared = []
         for it in raw_items:
             iid = str(it.get("id") or "")
-            raw_title = str(it.get("title") or "")
-            title_zh = str(it.get("title_zh") or "")
-            raw_summary = str(it.get("summary") or "")
-            summary_zh = str(it.get("summary_zh") or "")
-            note = str(it.get("editor_note") or "")
+            raw_title = to_simplified(str(it.get("title") or ""))
+            title_zh = to_simplified(str(it.get("title_zh") or ""))
+            raw_summary = to_simplified(str(it.get("summary") or ""))
+            summary_zh = to_simplified(str(it.get("summary_zh") or ""))
+            note = to_simplified(str(it.get("editor_note") or ""))
             related = list(it.get("related_sources") or [])
+            has_zh_title = bool(title_zh and title_zh != raw_title)
+            has_zh_summary = bool(summary_zh and summary_zh != raw_summary)
+            is_english = bool(is_mostly_english(raw_title) or has_zh_title)
             search_blob = " ".join(
                 (
                     raw_title,
@@ -359,9 +436,16 @@ def build_site(
             prepared.append(
                 {
                     **it,
+                    "raw_title": raw_title,
+                    "title_zh": title_zh,
+                    "raw_summary": raw_summary,
+                    "summary_zh": summary_zh,
+                    "editor_note": note,
                     "display_title": title_zh or raw_title,
-                    "original_title": raw_title if (title_zh and title_zh != raw_title) else "",
+                    "original_title": raw_title if has_zh_title else "",
                     "display_summary": summary_zh or raw_summary,
+                    "has_bilingual": bool(has_zh_title or has_zh_summary),
+                    "is_english": is_english,
                     "is_highlight": iid in highlight_ids,
                     "is_editor_pick": bool(it.get("is_editor_pick")),
                     "is_hot_topic": bool(it.get("is_hot_topic") or related),
@@ -372,15 +456,13 @@ def build_site(
         return prepared
 
     def render_day(day: dict[str, Any], *, is_index: bool) -> str:
-        ai_brief = day.get("ai_brief") or {}
+        ai_brief = dict(day.get("ai_brief") or {})
+        if ai_brief.get("tldr"):
+            ai_brief["tldr"] = [to_simplified(str(x)) for x in ai_brief["tldr"] if str(x).strip()]
         highlight_ids = {str(x) for x in (ai_brief.get("highlight_ids") or [])}
         prepared_items = prepare_items(day.get("items") or [], highlight_ids)
         issue_number = int(day.get("issue_number") or compute_issue_number(str(day["date"]), site))
 
-        ratio_map = {
-            str(c["name"]): str(c.get("ratio_label") or "")
-            for c in cfg["categories"]
-        }
         ordered_cats: list[str] = []
         ep_cat = str((cfg.get("editor_picks") or {}).get("category") or "主理人私藏")
         if any(it["is_editor_pick"] for it in prepared_items):
@@ -409,17 +491,20 @@ def build_site(
                 {
                     "index": sec_idx,
                     "name": cat_name,
-                    "ratio_label": ratio_map.get(cat_name, ""),
                     "is_editor_section": all(it["is_editor_pick"] for it in cat_items),
                     "items": cat_items,
                 }
             )
+
+        major_news = resolve_major_news(prepared_items, ai_brief, ordered_cats)
 
         return day_template.render(
             site=site,
             day=day,
             issue_number=issue_number,
             ai_brief=ai_brief,
+            major_news=major_news,
+            has_bilingual=any(it["has_bilingual"] for it in prepared_items),
             has_highlights=any(it["is_highlight"] or it["is_editor_pick"] for it in prepared_items),
             filtered_count=int(day.get("filtered_count", 0)),
             clustered_count=int(day.get("clustered_count", 0)),
@@ -428,7 +513,7 @@ def build_site(
             category_sections=category_sections,
             total_count=len(prepared_items),
             category_tabs=[
-                {"name": s["name"], "count": len(s["items"]), "ratio_label": s["ratio_label"]}
+                {"name": s["name"], "count": len(s["items"])}
                 for s in category_sections
             ],
             failed_feeds=day.get("failed_feeds") or [],

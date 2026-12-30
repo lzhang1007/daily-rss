@@ -11,6 +11,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import requests
 
+from scripts.text_utils import to_simplified
+
 REPO_SLUG_RE = re.compile(r"github\.com[:/]([^/\s]+/[^/\s\.]+?)(?:\.git)?/?$", re.IGNORECASE)
 URL_RE = re.compile(r"https?://[^\s<>()\"'\]]+")
 FORM_SECTION_RE = re.compile(r"^###\s+(.+?)\s*$", re.MULTILINE)
@@ -135,7 +137,8 @@ def parse_issue_pick(
                 category = val
                 break
 
-    title = raw_title if raw_title else link
+    title = to_simplified(raw_title if raw_title else link)
+    editor_note = to_simplified(editor_note)
     now = now_utc or datetime.now(timezone.utc)
     created_str = str(issue.get("created_at") or "").strip()
     pub_dt = now

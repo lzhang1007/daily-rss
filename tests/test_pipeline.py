@@ -12,7 +12,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from scripts import ai, alert, build, cover, fetch, notify, picks, trending, wechat_mp, weekly
+from scripts import ai, alert, build, cover, fetch, notify, picks, text_utils, trending, wechat_mp, weekly
 
 
 class TestFetchHelpers(unittest.TestCase):
@@ -489,6 +489,9 @@ categories:
             self.assertNotIn("<script>alert('xss')</script>", index_html)
             self.assertIn("&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;", index_html)
             self.assertIn("今日核心信号", index_html)
+            self.assertIn("今日三条重大新闻推荐", index_html)
+            self.assertIn("translate-toggle", index_html)
+            self.assertIn("bilingual-box", index_html)
             self.assertIn("中文安全标题", index_html)
             self.assertIn("★ 今日必读", index_html)
             self.assertIn("card-summary-text", index_html)
@@ -645,9 +648,12 @@ class TestWeChatMP(unittest.TestCase):
         self.assertLessEqual(len(article["digest"]), 120)
         self.assertIn("#001 · 2026-12-29", article["content"])
         self.assertIn("今日核心信号", article["content"])
-        self.assertIn("★ 今日必读", article["content"])
+        self.assertIn("今日三条重大新闻推荐", article["content"])
+        self.assertIn("★ 必读", article["content"])
         self.assertIn("开源项目新突破", article["content"])
-        self.assertIn("已滤噪 3", article["content"])
+        self.assertNotIn("<table", article["content"].lower())
+        self.assertNotIn("25%", article["content"])
+        self.assertNotIn("50%", article["content"])
         self.assertNotIn("dispatch", article["content"])
         self.assertNotIn("$ open", article["content"])
         self.assertNotIn("<script>", article["content"])
@@ -864,9 +870,71 @@ class TestTop3Upgrades(unittest.TestCase):
         art = wechat_mp.compose_wechat_article(payload, site_cfg, site_url="https://news.lzhang.tech")
         self.assertIn("📌 主理人特别推荐", art["content"])
         self.assertIn("老张点评：今天最值得读的一篇", art["content"])
-        self.assertIn("🔥 多源热议 · 2源", art["content"])
-        self.assertIn("热点聚合 1", art["content"])
+        self.assertIn("2源热议", art["content"])
+        self.assertNotIn("<table", art["content"].lower())
         self.assertNotIn("<script>x</script>", art["content"])
+
+    def test_simplified_conversion_and_40_item_wechat_budget(self) -> None:
+        self.assertEqual(text_utils.to_simplified("台灣與國際經濟觀察"), "台湾与国际经济观察")
+        self.assertEqual(text_utils.to_simplified("Pure ASCII Title"), "Pure ASCII Title")
+
+        items_40 = []
+        for i in range(10):
+            items_40.append({
+                "id": f"p{i}",
+                "title": f"Global Policy Update {i}",
+                "title_zh": f"国际时政重大动态第 {i} 条",
+                "summary_zh": "这是关于国际关系与地缘局势的重要进展，各方正在评估后续政策走向与经济影响。" * 2,
+                "source": "BBC 中文",
+                "category": "时政要闻",
+            })
+        for i in range(10):
+            items_40.append({
+                "id": f"f{i}",
+                "title": f"Market Analysis {i}",
+                "title_zh": f"全球财经市场解读第 {i} 条",
+                "summary_zh": "受央行利率预期与通胀数据影响，主要股指与债市出现明显波动，机构建议关注流动性变化。" * 2,
+                "source": "CNBC Finance",
+                "category": "财经洞察",
+            })
+        for i in range(20):
+            items_40.append({
+                "id": f"t{i}",
+                "title": f"AI Engineering Breakthrough {i}",
+                "title_zh": f"科技前沿与开源突破第 {i} 条",
+                "summary_zh": "新一代开源模型与工具链显著提升了推理效率，降低了中小团队本地部署成本。" * 2,
+                "source": "OpenAI News",
+                "category": "科技与前沿",
+            })
+        payload = {
+            "date": "2026-12-30",
+            "issue_number": 2,
+            "new_count": 40,
+            "categories": ["时政要闻", "财经洞察", "科技与前沿"],
+            "ai_brief": {
+                "tldr": ["国际局势升温", "利率预期分化", "开源推理提速"],
+                "highlight_ids": ["p0", "f0", "t0"],
+                "major_news": [
+                    {"id": "p0", "title": "重磅时政一", "summary": "概要一", "reason": "影响全局"},
+                    {"id": "f0", "title": "重磅财经二", "summary": "概要二", "reason": "市场焦点"},
+                    {"id": "t0", "title": "重磅科技三", "summary": "概要三", "reason": "技术拐点"},
+                ],
+            },
+            "new_items": items_40,
+        }
+        art = wechat_mp.compose_wechat_article(
+            payload,
+            {"title": "老张的每日书签", "wechat_author": "老张", "wechat_max_per_category": 20, "wechat_max_total": 40},
+            site_url="https://news.lzhang.tech",
+        )
+        self.assertNotIn("<table", art["content"].lower())
+        self.assertLessEqual(len(art["content"]), 19500)
+        self.assertIn("今日三条重大新闻推荐", art["content"])
+        self.assertIn("重磅时政一", art["content"])
+        self.assertIn("重磅财经二", art["content"])
+        self.assertIn("重磅科技三", art["content"])
+        self.assertNotIn("25%", art["content"])
+        self.assertNotIn("50%", art["content"])
 
     def test_quota_hydration_and_strict_category_order(self) -> None:
         self.assertTrue(fetch.is_weak_summary(""))

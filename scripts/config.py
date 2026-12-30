@@ -30,8 +30,8 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "notify_max_per_category": 3,
     "notify_max_total": 12,
     "wechat_author": "老张",
-    "wechat_max_per_category": 15,
-    "wechat_max_total": 25,
+    "wechat_max_per_category": 20,
+    "wechat_max_total": 40,
     "issue_start_date": "2026-12-29",
     "wechat_footer_cta": "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8:30「老张的每日书签」继续为你降噪。",
     "weekly_retention_weeks": 12,
@@ -50,7 +50,7 @@ DEFAULT_GITHUB_TRENDING: dict[str, Any] = {
     "enabled": True,
     "category": "科技与前沿",
     "since": "daily",
-    "max_items": 3,
+    "max_items": 4,
     "languages": [""],
 }
 

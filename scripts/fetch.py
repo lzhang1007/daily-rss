@@ -29,6 +29,7 @@ from scripts.config import (
     get_timezone,
     load_config,
 )
+from scripts.text_utils import to_simplified
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 WHITESPACE_RE = re.compile(r"\s+")
@@ -253,6 +254,7 @@ def hydrate_weak_summaries(items: list[dict[str, Any]], timeout: int = 6) -> int
             except Exception:
                 excerpt = ""
             if excerpt and len(excerpt) >= 30:
+                excerpt = to_simplified(excerpt)
                 item["excerpt"] = excerpt
                 if is_weak_summary(str(item.get("summary") or "")):
                     short = excerpt if len(excerpt) <= 180 else excerpt[:179].rstrip() + "…"
@@ -633,7 +635,9 @@ def fetch_single_feed(
     filtered_count = 0
     candidates: list[tuple[datetime, dict[str, Any]]] = []
     for entry in entries:
-        title = WHITESPACE_RE.sub(" ", html.unescape(str(entry.get("title") or ""))).strip()
+        title = to_simplified(
+            WHITESPACE_RE.sub(" ", html.unescape(str(entry.get("title") or ""))).strip()
+        )
         if not title:
             continue
         link = sanitize_url(str(entry.get("link") or ""))
@@ -650,7 +654,7 @@ def fetch_single_feed(
                 continue
             published_utc = now_utc
 
-        summary = extract_entry_summary(entry)
+        summary = to_simplified(extract_entry_summary(entry))
         if not matches_filters(title, summary, include_keywords, exclude_keywords):
             filtered_count += 1
             continue

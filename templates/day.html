@@ -75,6 +75,38 @@
   </nav>
 </header>
 
+{% if major_news %}
+<section class="major-news-panel" aria-label="今日三条重大新闻推荐">
+  <div class="major-head">
+    <span>今日三条重大新闻推荐</span>
+  </div>
+  <div class="major-list">
+    {% for mn in major_news %}
+    <article class="major-card">
+      <div class="major-meta">
+        <span class="major-idx">TOP {{ loop.index }}</span>
+        {% if mn.category %}<span class="major-cat">{{ mn.category }}</span>{% endif %}
+        {% if mn.source %}<span class="major-src">{{ mn.source }}</span>{% endif %}
+      </div>
+      <h3 class="major-title">
+        {% if mn.link %}
+        <a href="{{ mn.link }}" target="_blank" rel="noopener noreferrer">{{ mn.title }}</a>
+        {% else %}
+        <span>{{ mn.title }}</span>
+        {% endif %}
+      </h3>
+      {% if mn.summary %}
+      <p class="major-summary">{{ mn.summary }}</p>
+      {% endif %}
+      {% if mn.reason %}
+      <p class="major-reason">看点：{{ mn.reason }}</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if ai_brief and ai_brief.tldr %}
 <section class="tldr-panel" aria-label="今日核心信号">
   <div class="tldr-head">
@@ -108,7 +140,7 @@
       data-category-filter="{{ tab.name }}"
       aria-pressed="false"
     >
-      {{ "%02d"|format(loop.index) }} · {{ tab.name }}{% if tab.ratio_label %} {{ tab.ratio_label }}{% endif %} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
+      {{ "%02d"|format(loop.index) }} · {{ tab.name }} <span class="pill-count">{{ "%02d"|format(tab.count) }}</span>
     </button>
     {% endfor %}
   </div>
@@ -132,6 +164,17 @@
     >
       搜30天
     </button>
+    {% if has_bilingual %}
+    <button
+      type="button"
+      id="translate-toggle"
+      class="chip-btn chip-emerald is-active"
+      aria-pressed="true"
+      title="开启或关闭英文新闻默认中文翻译"
+    >
+      中译开
+    </button>
+    {% endif %}
     {% if has_highlights %}
     <button
       type="button"
@@ -167,9 +210,6 @@
         <h2 class="section-title">
           <span class="section-idx">{{ "%02d"|format(sec.index) }}</span>
           <span>{{ sec.name }}</span>
-          {% if sec.ratio_label %}
-          <span class="section-ratio">{{ sec.ratio_label }}</span>
-          {% endif %}
         </h2>
         <span class="section-count">{{ sec["items"]|length }} 篇</span>
       </div>
@@ -206,22 +246,40 @@
               target="_blank"
               rel="noopener noreferrer"
               class="card-title"
+              data-zh="{{ item.title_zh or item.raw_title }}"
+              data-orig="{{ item.raw_title }}"
             >{{ item.display_title }}</a>
             {% else %}
-            <span class="card-title">{{ item.display_title }}</span>
+            <span
+              class="card-title"
+              data-zh="{{ item.title_zh or item.raw_title }}"
+              data-orig="{{ item.raw_title }}"
+            >{{ item.display_title }}</span>
             {% endif %}
           </h3>
-
-          {% if item.original_title %}
-          <p class="card-en-title">EN: {{ item.original_title }}</p>
-          {% endif %}
 
           {% if item.editor_note %}
           <p class="editor-note-box">💬 老张点评：{{ item.editor_note }}</p>
           {% endif %}
 
           {% if item.display_summary and item.display_summary != item.editor_note %}
-          <p class="card-summary-text">{{ item.display_summary }}</p>
+          <p
+            class="card-summary-text"
+            data-zh="{{ item.summary_zh or item.raw_summary }}"
+            data-orig="{{ item.raw_summary }}"
+          >{{ item.display_summary }}</p>
+          {% endif %}
+
+          {% if item.has_bilingual %}
+          <details class="bilingual-box" data-alt-zh="{{ item.title_zh or item.raw_title }}" data-alt-zh-sum="{{ item.summary_zh or '' }}" data-alt-orig="{{ item.raw_title }}" data-alt-orig-sum="{{ item.raw_summary or '' }}">
+            <summary class="bilingual-toggle-label">查看英文原文</summary>
+            <div class="bilingual-content">
+              <p class="bilingual-title">{{ item.raw_title }}</p>
+              {% if item.raw_summary and item.raw_summary != item.summary_zh %}
+              <p class="bilingual-summary">{{ item.raw_summary }}</p>
+              {% endif %}
+            </div>
+          </details>
           {% endif %}
 
           {% if item.related_sources %}

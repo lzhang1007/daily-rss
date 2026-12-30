@@ -9,8 +9,8 @@ site:
   notify_max_per_category: 3
   notify_max_total: 12
   wechat_author: 老张
-  wechat_max_per_category: 15
-  wechat_max_total: 25
+  wechat_max_per_category: 20
+  wechat_max_total: 40
   issue_start_date: "2026-12-29"
   wechat_footer_cta: "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8:30「老张的每日书签」继续为你降噪。"
   weekly_retention_weeks: 12
@@ -24,12 +24,12 @@ editor_picks:
   category: 主理人私藏
   source_name: 主理人推荐
 
-# GitHub Trending 每日热门开源项目（并入「科技与前沿」60% 配额内参与轮选）
+# GitHub Trending 每日热门开源项目（并入「科技与前沿」）
 github_trending:
   enabled: true
   category: 科技与前沿
   since: daily
-  max_items: 3
+  max_items: 4
   languages:
     - ""
 
@@ -45,45 +45,45 @@ filters:
     - 招聘启事
   include_keywords: []
 
-# 严格按顺序展示与推送：时政（20%）→ 财经（20%）→ 科技与前沿（60%）
+# 严格按顺序展示与推送：时政要闻（10）→ 财经洞察（10）→ 科技与前沿（20），每日共 40 条
 categories:
   - name: 时政要闻
-    quota: 5
-    ratio_label: "20%"
+    quota: 10
     feeds:
       - name: BBC 中文
         url: https://feeds.bbci.co.uk/zhongwen/simp/rss.xml
-        max_items: 4
+        max_items: 6
       - name: BBC World
         url: https://feeds.bbci.co.uk/news/world/rss.xml
-        max_items: 4
+        max_items: 5
       - name: 纽约时报中文网
         url: https://cn.nytimes.com/rss/
-        max_items: 4
+        max_items: 5
       - name: NPR World
         url: https://feeds.npr.org/1004/rss.xml
-        max_items: 3
+        max_items: 4
 
   - name: 财经洞察
-    quota: 5
-    ratio_label: "20%"
+    quota: 10
     feeds:
       - name: BBC Business
         url: https://feeds.bbci.co.uk/news/business/rss.xml
-        max_items: 4
+        max_items: 6
       - name: CNBC Finance
         url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664
-        max_items: 4
+        max_items: 5
+      - name: CNBC Top
+        url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114
+        max_items: 5
       - name: MarketWatch
         url: https://feeds.content.dowjones.io/public/rss/mw_topstories
-        max_items: 3
+        max_items: 4
       - name: Financial Times
         url: https://www.ft.com/rss/home
-        max_items: 3
+        max_items: 4
 
   - name: 科技与前沿
-    quota: 15
-    ratio_label: "60%"
+    quota: 20
     feeds:
       # 国外大厂官方技术与 AI 博客
       - name: Google AI Blog
@@ -122,7 +122,7 @@ categories:
         max_items: 4
       - name: The Verge
         url: https://www.theverge.com/rss/index.xml
-        max_items: 3
+        max_items: 4
       - name: Ars Technica
         url: https://feeds.arstechnica.com/arstechnica/index
         max_items: 3
@@ -131,7 +131,7 @@ categories:
         max_items: 4
       - name: Simon Willison's Weblog
         url: https://simonwillison.net/atom/everything/
-        max_items: 2
+        max_items: 3
       - name: 阮一峰的网络日志
         url: https://www.ruanyifeng.com/blog/atom.xml
         max_items: 2

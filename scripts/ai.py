@@ -13,6 +13,7 @@ from typing import Any
 import requests
 
 from scripts.config import DATA_DIR, RUN_RESULT_FILE
+from scripts.text_utils import to_simplified
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
@@ -214,7 +215,7 @@ def enrich_daily(
     dry_run: bool = False,
     data_dir: Path = DATA_DIR,
     run_result_file: Path = RUN_RESULT_FILE,
-    max_items: int = 30,
+    max_items: int = 45,
 ) -> int:
     """Enrich daily items in safe batches with Chinese headlines, 45-85 char summaries, TL;DR & highlights."""
     archive_path = _find_target_archive(data_dir, target_date)
@@ -299,8 +300,8 @@ def enrich_daily(
                 upd = mapping.get(iid)
                 if not isinstance(upd, dict):
                     continue
-                t_zh = str(upd.get("title_zh") or "").strip()
-                s_zh = str(upd.get("summary_zh") or "").strip()
+                t_zh = to_simplified(str(upd.get("title_zh") or "").strip())
+                s_zh = to_simplified(str(upd.get("summary_zh") or "").strip())
                 if t_zh and is_mostly_english(str(it.get("title") or "")):
                     it["title_zh"] = t_zh
                     item_updates.setdefault(iid, {})["title_zh"] = t_zh
@@ -310,11 +311,12 @@ def enrich_daily(
                     item_updates.setdefault(iid, {})["summary_zh"] = s_zh
                     enriched_count += 1
 
-    # Step 2: Generate concise cross-category TL;DR + 3 highlight IDs
+    # Step 2: Generate concise cross-category TL;DR + 3 highlight IDs + 3 major news recommendations
     existing_brief = archive.get("ai_brief") or {}
-    tldr = list(existing_brief.get("tldr") or [])
+    tldr = [to_simplified(str(x)) for x in (existing_brief.get("tldr") or []) if str(x).strip()]
     highlight_ids = list(existing_brief.get("highlight_ids") or [])
-    if force or not tldr or pending_items:
+    major_news: list[dict[str, str]] = list(existing_brief.get("major_news") or [])
+    if force or not tldr or not major_news or pending_items:
         brief_input = [
             {
                 "id": str(it.get("id") or ""),
@@ -327,32 +329,57 @@ def enrich_daily(
         ]
         brief_prompt = (
             f"以下是 {archive.get('date')} 精选的 {len(brief_input)} 条新闻（涵盖时政要闻、财经洞察、科技与前沿）。\n"
-            "请返回 JSON：\n"
-            '{"tldr":["要点1","要点2","要点3"],"highlight_ids":["id1","id2","id3"]}\n'
+            "请全部使用简体中文，严格返回 JSON：\n"
+            '{"tldr":["要点1","要点2","要点3"],'
+            '"highlight_ids":["id1","id2","id3"],'
+            '"major_news":[{"id":"id1","title":"精炼中文标题","summary":"45-70字核心概要","reason":"15-30字重磅看点"}]}\n'
             "要求：\n"
             "- tldr 提炼 3 条今日最核心信号（尽量兼顾时政/财经/科技），每条 20–45 字，直接给结论。\n"
-            "- highlight_ids 挑选 3 篇最值得精读的 id（必须是列表中真实存在的 id，尽量分布在不同分类）。\n\n"
+            "- highlight_ids 挑选 3 篇最值得精读的 id（必须是列表中真实存在的 id，尽量分布在不同分类）。\n"
+            "- major_news 精选 3 条今日最重磅的新闻推荐（尽量时政、财经、科技各 1 条），id 必须真实存在，标题和概要用简体中文直击要点。\n\n"
             + json.dumps(brief_input, ensure_ascii=False)
         )
         try:
             brief_res, model_name = call_ai_json(brief_prompt, provider_cfg=provider_cfg)
             valid_ids = {str(it.get("id") or "") for it in items}
-            new_tldr = [str(x).strip() for x in (brief_res.get("tldr") or []) if str(x).strip()][:4]
+            new_tldr = [
+                to_simplified(str(x).strip())
+                for x in (brief_res.get("tldr") or [])
+                if str(x).strip()
+            ][:4]
             new_hl = [
                 str(hid).strip()
                 for hid in (brief_res.get("highlight_ids") or [])
                 if str(hid).strip() in valid_ids
             ][:3]
+            new_major: list[dict[str, str]] = []
+            for entry in brief_res.get("major_news") or []:
+                if not isinstance(entry, dict):
+                    continue
+                mid = str(entry.get("id") or "").strip()
+                if mid not in valid_ids:
+                    continue
+                new_major.append(
+                    {
+                        "id": mid,
+                        "title": to_simplified(str(entry.get("title") or "").strip()),
+                        "summary": to_simplified(str(entry.get("summary") or "").strip()),
+                        "reason": to_simplified(str(entry.get("reason") or "").strip()),
+                    }
+                )
             if new_tldr:
                 tldr = new_tldr
             if new_hl:
                 highlight_ids = new_hl
+            if new_major:
+                major_news = new_major[:3]
         except Exception as exc:
             print(f"[警告] AI 今日核心信号生成失败，保留旧值: {exc}", file=sys.stderr)
 
     ai_brief = {
         "tldr": tldr,
         "highlight_ids": highlight_ids,
+        "major_news": major_news,
         "model": model_name,
     }
     archive["ai_brief"] = ai_brief
@@ -429,12 +456,12 @@ def synthesize_weekly(
         pid = str(p.get("id") or "").strip()
         reason = str(p.get("reason") or "").strip()
         if pid in valid_ids and reason:
-            top_picks.append({"id": pid, "reason": reason})
+            top_picks.append({"id": pid, "reason": to_simplified(reason)})
 
     return {
-        "theme_title": str(result.get("theme_title") or "").strip(),
-        "intro": str(result.get("intro") or "").strip(),
-        "trends": [str(t).strip() for t in (result.get("trends") or []) if str(t).strip()][:4],
+        "theme_title": to_simplified(str(result.get("theme_title") or "").strip()),
+        "intro": to_simplified(str(result.get("intro") or "").strip()),
+        "trends": [to_simplified(str(t).strip()) for t in (result.get("trends") or []) if str(t).strip()][:4],
         "top_picks": top_picks[:3],
         "model": model_name,
     }

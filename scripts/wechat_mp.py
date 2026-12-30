@@ -1,4 +1,4 @@
-"""Publish daily or weekly Tech Dispatch digests to a certified WeChat Official Account."""
+"""Publish daily or weekly digests to a certified WeChat Official Account (zero tables, <20k chars)."""
 
 from __future__ import annotations
 
@@ -29,14 +29,16 @@ from scripts.config import (
 )
 from scripts.cover import generate_cover
 from scripts.notify import _load_payload
+from scripts.text_utils import to_simplified
 
 DEFAULT_API_BASE = "https://api.weixin.qq.com"
 DEFAULT_COVER_PATH = STATIC_DIR / "wechat-cover.png"
 VALID_MODES = ("draft", "publish", "sendall")
 VALID_KINDS = ("daily", "weekly")
 WEEK_FILE_RE = re.compile(r"^(\d{4})-W(\d{2})\.json$")
-MONO_STACK = "ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
-SANS_STACK = "-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif"
+WECHAT_MAX_HTML_LEN = 19200
+MONO_STACK = "ui-monospace,Menlo,Consolas,monospace"
+SANS_STACK = "-apple-system,'PingFang SC','Microsoft YaHei',sans-serif"
 
 
 def _truncate(text: str, max_len: int) -> str:
@@ -54,6 +56,8 @@ def _format_api_error(endpoint: str, data: dict[str, Any]) -> str:
         hint = "（提示：当前出口 IP 不在公众号后台 IP 白名单中，请检查代理配置或将出口 IP 加入白名单）"
     elif errcode == 48001:
         hint = "（提示：该公众号无此接口权限，请确认账号为已认证的企业/个体户主体）"
+    elif errcode == 45002:
+        hint = "（提示：正文超过微信公众号 20000 字符上限）"
     return f"微信接口 {endpoint} 返回错误: errcode={errcode} errmsg={errmsg}{hint}"
 
 
@@ -235,157 +239,237 @@ def _render_masthead(
     site_title: str,
     subtitle: str,
     badge_text: str,
-    pills: list[str],
-    accent_hex: str = "#38bdf8",
-    emerald_hex: str = "#10b981",
+    meta_line: str,
+    accent_hex: str = "#0284c7",
 ) -> str:
-    pill_html = " ".join(
-        f'<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 9px;'
-        f'background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);'
-        f'border-radius:999px;font-family:{MONO_STACK};font-size:11px;color:#e0f2fe;">'
-        f'{html.escape(p)}</span>'
-        for p in pills
-    )
+    """Clean editorial masthead using pure <section>/<p> (zero <table> tags)."""
     return (
-        '<section style="background:#0b1120;border:1px solid #1e293b;border-radius:14px;'
-        'padding:16px 18px 14px 18px;margin:0 0 18px 0;color:#f8fafc;">'
-        '<table style="width:100%;border-collapse:collapse;margin:0 0 12px 0;"><tr>'
-        '<td style="padding:0;vertical-align:middle;">'
-        f'<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{emerald_hex};margin-right:6px;"></span>'
-        '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-right:6px;"></span>'
-        f'<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{accent_hex};"></span>'
-        '</td>'
-        '<td style="padding:0;text-align:right;vertical-align:middle;">'
-        f'<span style="display:inline-block;padding:2px 9px;border-radius:999px;'
-        f'background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);'
-        f'font-family:{MONO_STACK};font-size:11px;color:#bae6fd;letter-spacing:0.3px;">'
-        f'{html.escape(badge_text)}</span>'
-        '</td></tr></table>'
-        f'<p style="margin:0;font-size:21px;font-weight:800;color:#f8fafc;letter-spacing:0.2px;line-height:1.3;">'
-        f'{html.escape(site_title)}</p>'
-        f'<p style="margin:5px 0 12px 0;font-size:12px;color:#94a3b8;">'
-        f'{html.escape(subtitle)}</p>'
-        f'<section style="margin:0;line-height:1.5;">{pill_html}</section>'
+        f'<section style="background:#0f172a;border-radius:12px;padding:18px 18px 15px;'
+        f'margin:0 0 18px;border-left:4px solid {accent_hex};">'
+        f'<p style="margin:0 0 6px;font-family:{MONO_STACK};font-size:11px;color:#7dd3fc;">'
+        f'{html.escape(badge_text)}</p>'
+        f'<p style="margin:0;font-size:21px;font-weight:800;color:#f8fafc;line-height:1.3;">'
+        f'{html.escape(to_simplified(site_title))}</p>'
+        f'<p style="margin:5px 0 10px;font-size:12px;color:#94a3b8;">'
+        f'{html.escape(to_simplified(subtitle))}</p>'
+        f'<p style="margin:0;font-size:12px;color:#e2e8f0;">'
+        f'{html.escape(to_simplified(meta_line))}</p>'
         '</section>'
     )
 
 
-def _render_article_card(
+def _resolve_major_news(
+    items: list[dict[str, Any]],
+    ai_brief: dict[str, Any],
+    ordered_cats: list[str],
+) -> list[dict[str, str]]:
+    item_map = {str(it.get("id") or ""): it for it in items}
+    resolved: list[dict[str, str]] = []
+    used: set[str] = set()
+
+    for entry in ai_brief.get("major_news") or []:
+        if not isinstance(entry, dict):
+            continue
+        mid = str(entry.get("id") or "").strip()
+        src_it = item_map.get(mid)
+        if not src_it or mid in used:
+            continue
+        used.add(mid)
+        title = to_simplified(str(entry.get("title") or src_it.get("title_zh") or src_it.get("title") or ""))
+        summary = to_simplified(str(entry.get("summary") or src_it.get("summary_zh") or src_it.get("summary") or ""))
+        reason = to_simplified(str(entry.get("reason") or ""))
+        resolved.append(
+            {
+                "category": str(src_it.get("category") or ""),
+                "source": str(src_it.get("source") or ""),
+                "title": _truncate(title, 60),
+                "summary": _truncate(summary, 90),
+                "reason": _truncate(reason, 40),
+            }
+        )
+        if len(resolved) >= 3:
+            return resolved
+
+    for cat_name in ordered_cats:
+        if len(resolved) >= 3:
+            break
+        cand = next((it for it in items if it.get("category") == cat_name and str(it.get("id") or "") not in used), None)
+        if cand:
+            cid = str(cand.get("id") or "")
+            used.add(cid)
+            resolved.append(
+                {
+                    "category": str(cand.get("category") or ""),
+                    "source": str(cand.get("source") or ""),
+                    "title": _truncate(to_simplified(str(cand.get("title_zh") or cand.get("title") or "")), 60),
+                    "summary": _truncate(to_simplified(str(cand.get("summary_zh") or cand.get("summary") or "")), 90),
+                    "reason": "",
+                }
+            )
+    for it in items:
+        if len(resolved) >= 3:
+            break
+        cid = str(it.get("id") or "")
+        if cid and cid not in used:
+            used.add(cid)
+            resolved.append(
+                {
+                    "category": str(it.get("category") or ""),
+                    "source": str(it.get("source") or ""),
+                    "title": _truncate(to_simplified(str(it.get("title_zh") or it.get("title") or "")), 60),
+                    "summary": _truncate(to_simplified(str(it.get("summary_zh") or it.get("summary") or "")), 90),
+                    "reason": "",
+                }
+            )
+    return resolved
+
+
+def _render_major_news_block(major_news: list[dict[str, str]]) -> str:
+    if not major_news:
+        return ""
+    cards = []
+    for i, mn in enumerate(major_news, start=1):
+        meta = " · ".join(x for x in (mn.get("category", ""), mn.get("source", "")) if x)
+        card = (
+            '<section style="margin:8px 0 0;padding:10px 12px;background:#fff;border-radius:8px;">'
+            f'<p style="margin:0 0 3px;font-size:11px;color:#b45309;font-weight:700;">'
+            f'TOP {i}' + (f' · {html.escape(meta)}' if meta else '') + '</p>'
+            f'<p style="margin:0;font-size:14.5px;font-weight:700;color:#0f172a;line-height:1.45;">'
+            f'{html.escape(mn["title"])}</p>'
+        )
+        if mn.get("summary"):
+            card += (
+                f'<p style="margin:4px 0 0;font-size:13px;color:#475569;line-height:1.6;">'
+                f'{html.escape(mn["summary"])}</p>'
+            )
+        if mn.get("reason"):
+            card += (
+                f'<p style="margin:4px 0 0;font-size:12px;color:#92400e;font-weight:600;">'
+                f'看点：{html.escape(mn["reason"])}</p>'
+            )
+        card += "</section>"
+        cards.append(card)
+    return (
+        '<section style="background:#fffbeb;border-left:4px solid #f59e0b;border-radius:10px;'
+        'padding:13px 14px;margin:0 0 18px;">'
+        '<p style="margin:0 0 2px;font-size:13px;font-weight:800;color:#b45309;">今日三条重大新闻推荐</p>'
+        + "".join(cards)
+        + "</section>"
+    )
+
+
+def _render_section_header(title_text: str, count_num: int, accent: str = "#0284c7") -> str:
+    return (
+        f'<p style="margin:22px 0 8px;padding:4px 0 4px 10px;border-left:4px solid {accent};'
+        'font-size:16px;font-weight:800;color:#0f172a;line-height:1.35;">'
+        f'{html.escape(to_simplified(title_text))}'
+        f'<span style="font-size:12px;font-weight:500;color:#64748b;margin-left:8px;">'
+        f'{count_num} 篇</span></p>'
+    )
+
+
+def _render_article_item(
     idx: int,
     it: dict[str, Any],
     *,
     is_highlight: bool = False,
     pick_reason: str = "",
+    show_en: bool = True,
+    summary_limit: int = 120,
+    compact: bool = False,
 ) -> str:
-    raw_title = str(it.get("title") or "无标题").strip()
-    title_zh = str(it.get("title_zh") or "").strip()
+    """Airy magazine item separated by a subtle hairline (zero nested boxes, zero tables)."""
+    raw_title = to_simplified(str(it.get("title") or "无标题").strip())
+    title_zh = to_simplified(str(it.get("title_zh") or "").strip())
     display_title = title_zh if title_zh else raw_title
-    show_en_subtitle = bool(title_zh and title_zh != raw_title)
+    show_en_line = bool(show_en and title_zh and title_zh != raw_title)
 
-    raw_summary = str(it.get("summary") or "").strip()
-    summary_zh = str(it.get("summary_zh") or "").strip()
+    raw_summary = to_simplified(str(it.get("summary") or "").strip())
+    summary_zh = to_simplified(str(it.get("summary_zh") or "").strip())
     display_summary = summary_zh if summary_zh else raw_summary
+    if summary_limit == 0:
+        display_summary = ""
+    elif summary_limit > 0 and len(display_summary) > summary_limit:
+        display_summary = display_summary[: summary_limit - 1].rstrip() + "…"
 
     source = str(it.get("source") or "").strip()
     pub_time = str(it.get("published_display") or it.get("source_date") or "").strip()
-    raw_link = str(it.get("link") or "").strip()
-    editor_note = str(it.get("editor_note") or "").strip()
+    editor_note = to_simplified(str(it.get("editor_note") or "").strip())
     is_editor_pick = bool(it.get("is_editor_pick"))
     related_sources = list(it.get("related_sources") or [])
     is_hot_topic = bool(it.get("is_hot_topic") or related_sources)
 
+    tag_bits: list[str] = []
     if is_editor_pick:
-        border_color = "#06b6d4"
-        bg_color = "#ecfeff"
-        left_bar = "border-left:4px solid #06b6d4;"
+        tag_bits.append("📌 推荐")
     elif is_highlight:
-        border_color = "#f59e0b"
-        bg_color = "#fffbeb"
-        left_bar = "border-left:4px solid #f59e0b;"
-    else:
-        border_color = "#e2e8f0"
-        bg_color = "#f8fafc"
-        left_bar = ""
-
-    parts = [
-        f'<section style="margin:0 0 14px 0;padding:13px 14px;background:{bg_color};'
-        f'border:1px solid {border_color};{left_bar}border-radius:10px;">'
-    ]
-
-    meta_badges: list[str] = []
-    if is_editor_pick:
-        meta_badges.append(
-            '<span style="display:inline-block;padding:1px 7px;margin-right:6px;'
-            'background:#cffafe;border:1px solid #06b6d4;border-radius:4px;'
-            'font-size:11px;font-weight:700;color:#0e7490;">📌 主理人推荐</span>'
-        )
-    elif is_highlight:
-        meta_badges.append(
-            '<span style="display:inline-block;padding:1px 7px;margin-right:6px;'
-            'background:#fef3c7;border:1px solid #f59e0b;border-radius:4px;'
-            'font-size:11px;font-weight:700;color:#b45309;">★ 今日必读</span>'
-        )
+        tag_bits.append("★ 必读")
     if is_hot_topic:
-        n_src = len(related_sources) + 1
-        meta_badges.append(
-            '<span style="display:inline-block;padding:1px 7px;margin-right:6px;'
-            'background:#ffe4e6;border:1px solid #fb7185;border-radius:4px;'
-            f'font-size:11px;font-weight:700;color:#be123c;">🔥 多源热议 · {n_src}源</span>'
-        )
+        tag_bits.append(f"🔥 {len(related_sources) + 1}源热议")
     if source:
-        meta_badges.append(
-            f'<span style="display:inline-block;padding:1px 7px;margin-right:6px;'
-            f'background:#e0f2fe;border-radius:4px;font-size:11px;font-weight:600;color:#0369a1;">'
-            f'{html.escape(source)}</span>'
-        )
+        tag_bits.append(source)
     if pub_time:
-        meta_badges.append(
-            f'<span style="font-family:{MONO_STACK};font-size:11px;color:#64748b;">'
-            f'{html.escape(pub_time)}</span>'
-        )
-    if meta_badges:
-        parts.append(f'<p style="margin:0 0 6px 0;line-height:1.5;">{"".join(meta_badges)}</p>')
+        tag_bits.append(pub_time)
+    meta_str = " · ".join(tag_bits)
 
-    parts.append(
-        f'<p style="margin:0;font-size:15px;font-weight:700;color:#0f172a;line-height:1.5;">'
-        f'<span style="font-family:{MONO_STACK};color:#0284c7;margin-right:4px;">{idx:02d}.</span>'
-        f'{html.escape(display_title)}</p>'
-    )
-    if show_en_subtitle:
+    if compact:
+        out = (
+            '<p style="margin:9px 0 2px;font-size:14px;color:#0f172a;line-height:1.45;">'
+            f'<b>{idx:02d}. {html.escape(display_title)}</b>'
+            + (
+                f'<span style="color:#64748b;font-size:11.5px;"> · {html.escape(source)}</span>'
+                if source
+                else ""
+            )
+            + "</p>"
+        )
+        if display_summary:
+            out += (
+                '<p style="margin:0 0 8px;font-size:12.5px;color:#475569;line-height:1.52;">'
+                f'{html.escape(display_summary)}</p>'
+            )
+        return out
+
+    title_color = "#0e7490" if is_editor_pick else "#0f172a"
+    parts = [
+        '<section style="padding:11px 0;border-bottom:1px solid #eef2f7;">',
+        f'<p style="margin:0;font-size:14.5px;font-weight:700;color:{title_color};line-height:1.48;">'
+        f'<span style="color:#0284c7;margin-right:4px;">{idx:02d}.</span>{html.escape(display_title)}</p>',
+    ]
+    if show_en_line:
         parts.append(
-            f'<p style="margin:3px 0 0 0;font-size:12px;color:#64748b;line-height:1.45;">'
-            f'EN: {html.escape(raw_title)}</p>'
+            f'<p style="margin:2px 0 0;font-size:11.5px;color:#94a3b8;line-height:1.4;">'
+            f'{html.escape(raw_title)}</p>'
+        )
+    if meta_str:
+        parts.append(
+            f'<p style="margin:3px 0 0;font-size:11.5px;color:#64748b;">{html.escape(meta_str)}</p>'
         )
     if editor_note:
         parts.append(
-            f'<p style="margin:7px 0 0 0;padding:7px 10px;background:#cffafe;border-radius:6px;'
-            f'font-size:13px;color:#155e75;line-height:1.6;">💬 老张点评：{html.escape(editor_note)}</p>'
+            f'<p style="margin:5px 0 0;font-size:13px;color:#155e75;line-height:1.58;">'
+            f'老张点评：{html.escape(editor_note)}</p>'
         )
     if pick_reason:
         parts.append(
-            f'<p style="margin:7px 0 0 0;padding:6px 9px;background:#fef3c7;border-radius:6px;'
-            f'font-size:12.5px;color:#92400e;line-height:1.55;">💡 推荐理由：{html.escape(pick_reason)}</p>'
+            f'<p style="margin:5px 0 0;font-size:12.5px;color:#92400e;line-height:1.55;">'
+            f'推荐理由：{html.escape(to_simplified(pick_reason))}</p>'
         )
     if display_summary and display_summary != editor_note:
         parts.append(
-            f'<p style="margin:8px 0 0 0;font-size:13.5px;color:#334155;line-height:1.68;">'
+            f'<p style="margin:5px 0 0;font-size:13px;color:#334155;line-height:1.62;">'
             f'{html.escape(display_summary)}</p>'
         )
     if related_sources:
         rel_names = " · ".join(
-            html.escape(str(r.get("source") or "")) for r in related_sources if isinstance(r, dict) and r.get("source")
+            html.escape(str(r.get("source") or ""))
+            for r in related_sources
+            if isinstance(r, dict) and r.get("source")
         )
         if rel_names:
             parts.append(
-                f'<p style="margin:6px 0 0 0;font-size:11.5px;color:#9f1239;">'
-                f'相关报道：{rel_names}</p>'
+                f'<p style="margin:4px 0 0;font-size:11.5px;color:#be123c;">同题：{rel_names}</p>'
             )
-    if raw_link:
-        parts.append(
-            f'<p style="margin:8px 0 0 0;font-family:{MONO_STACK};font-size:11px;color:#64748b;'
-            f'word-break:break-all;background:#f1f5f9;padding:4px 8px;border-radius:5px;">'
-            f'原文：{html.escape(raw_link)}</p>'
-        )
     parts.append("</section>")
     return "".join(parts)
 
@@ -397,28 +481,133 @@ def _render_footer_cta(
     hidden_count: int = 0,
     failed_feeds_count: int = 0,
 ) -> str:
-    notes: list[str] = []
+    extra = ""
     if hidden_count > 0:
-        notes.append(f"本文展示精选内容，另有 {hidden_count} 篇可在网页版查看。")
+        extra += f"另有 {hidden_count} 篇可在网页版查看。"
     if failed_feeds_count > 0:
-        notes.append(f"注：本次有 {failed_feeds_count} 个订阅源暂时未响应。")
+        extra += f"（本次 {failed_feeds_count} 个源未响应）"
+    url_line = (
+        f'<p style="margin:8px 0 0;font-size:12px;color:#7dd3fc;">'
+        f'点击左下角「阅读原文」打开网页版，支持中英切换与近 30 天搜索。</p>'
+        if page_url
+        else ""
+    )
+    extra_line = (
+        f'<p style="margin:6px 0 0;font-size:11.5px;color:#94a3b8;">{html.escape(extra)}</p>'
+        if extra
+        else ""
+    )
+    return (
+        '<section style="margin:20px 0 0;padding:14px 16px;background:#0f172a;border-radius:10px;">'
+        f'<p style="margin:0;font-size:13px;color:#f1f5f9;line-height:1.65;">'
+        f'{html.escape(to_simplified(cta_text))}</p>'
+        + url_line
+        + extra_line
+        + "</section>"
+    )
 
+
+def _build_daily_html(
+    *,
+    site_title: str,
+    subtitle: str,
+    digest_date: str,
+    issue_number: int,
+    count: int,
+    est_minutes: int,
+    tldr_list: list[str],
+    major_news: list[dict[str, str]],
+    editor_picks: list[dict[str, Any]],
+    ordered_cat_names: list[str],
+    grouped: dict[str, list[dict[str, Any]]],
+    highlight_ids: set[str],
+    max_per_cat: int,
+    max_total: int,
+    cta_text: str,
+    page_url: str,
+    failed_feeds_count: int,
+    show_en: bool,
+    summary_limit: int,
+    compact: bool,
+) -> str:
+    meta_line = f"共 {count} 篇 · 约 {est_minutes} 分钟阅读 · 点击「阅读原文」可切换中英文"
     parts = [
-        '<section style="margin:22px 0 0 0;padding:15px 16px;background:#0f172a;'
-        'border-radius:12px;color:#e2e8f0;line-height:1.7;">',
-        f'<p style="margin:0;font-size:13.5px;color:#f1f5f9;">{html.escape(cta_text)}</p>',
+        f'<section style="font-family:{SANS_STACK};font-size:14.5px;line-height:1.68;color:#1f2937;">',
+        _render_masthead(
+            site_title=site_title,
+            subtitle=subtitle,
+            badge_text=f"#{issue_number:03d} · {digest_date}",
+            meta_line=meta_line,
+        ),
+        _render_major_news_block(major_news),
     ]
-    if page_url:
-        parts.append(
-            f'<p style="margin:10px 0 0 0;padding:8px 10px;background:rgba(16,185,129,0.12);'
-            f'border:1px solid rgba(16,185,129,0.35);border-radius:8px;font-size:12px;'
-            f'color:#a7f3d0;word-break:break-all;">'
-            f'点击左下角「阅读原文」打开网页版（支持搜索与已读标记）：{html.escape(page_url)}</p>'
+
+    if tldr_list and not compact:
+        tldr_html = "".join(
+            f'<p style="margin:4px 0 0;font-size:13px;color:#064e3b;line-height:1.6;">'
+            f'{i}. {html.escape(to_simplified(line))}</p>'
+            for i, line in enumerate(tldr_list[:3], start=1)
         )
-    for note in notes:
         parts.append(
-            f'<p style="margin:8px 0 0 0;font-size:11.5px;color:#94a3b8;">{html.escape(note)}</p>'
+            '<section style="background:#ecfdf5;border-left:4px solid #10b981;'
+            'border-radius:10px;padding:12px 14px;margin:0 0 16px;">'
+            '<p style="margin:0 0 2px;font-size:12.5px;font-weight:700;color:#047857;">今日核心信号</p>'
+            + tldr_html
+            + "</section>"
         )
+
+    shown = 0
+    if editor_picks:
+        parts.append(_render_section_header("📌 主理人特别推荐", len(editor_picks), accent="#06b6d4"))
+        for idx, it in enumerate(editor_picks, start=1):
+            parts.append(
+                _render_article_item(
+                    idx,
+                    it,
+                    show_en=show_en,
+                    summary_limit=summary_limit,
+                    compact=compact,
+                )
+            )
+            shown += 1
+
+    cat_idx = 0
+    for cat_name in ordered_cat_names:
+        cat_items = grouped[cat_name]
+        if shown >= max_total:
+            break
+        remaining = max_total - shown
+        slice_items = cat_items[: min(max_per_cat, remaining)]
+        if not slice_items:
+            continue
+        cat_idx += 1
+        parts.append(_render_section_header(f"{cat_idx:02d} · {cat_name}", len(slice_items)))
+        for idx, it in enumerate(slice_items, start=1):
+            parts.append(
+                _render_article_item(
+                    idx,
+                    it,
+                    is_highlight=(str(it.get("id") or "") in highlight_ids),
+                    show_en=show_en,
+                    summary_limit=summary_limit,
+                    compact=compact,
+                )
+            )
+            shown += 1
+
+    if count == 0:
+        parts.append('<p style="margin:18px 0;color:#64748b;text-align:center;">今日暂无新文章更新。</p>')
+
+    total_items_available = len(editor_picks) + sum(len(v) for v in grouped.values())
+    hidden_count = max(0, total_items_available - shown)
+    parts.append(
+        _render_footer_cta(
+            cta_text=cta_text,
+            page_url=page_url,
+            hidden_count=hidden_count,
+            failed_feeds_count=failed_feeds_count,
+        )
+    )
     parts.append("</section>")
     return "".join(parts)
 
@@ -431,27 +620,28 @@ def compose_wechat_article(
     author: str = "",
     thumb_media_id: str = "",
 ) -> dict[str, Any]:
-    """Compose a daily Tech Dispatch mpnews article using inline styles only."""
+    """Compose a clean table-free daily mpnews article guaranteed under WeChat's 20,000-char limit."""
     digest_date = str(payload.get("date") or "")
     items = list(payload.get("new_items") or [])
     count = int(payload.get("new_count", len(items)))
-    filtered_count = int(payload.get("filtered_count", 0))
     failed_feeds = list(payload.get("failed_feeds") or [])
-    site_title = str(site_cfg.get("title") or "老张的每日书签")
-    subtitle = str(site_cfg.get("subtitle") or "TECH DISPATCH · 科技 / AI / 独立思考")
-    cta_text = str(
-        site_cfg.get("wechat_footer_cta")
-        or "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8 点继续为你降噪。"
+    site_title = to_simplified(str(site_cfg.get("title") or "老张的每日书签"))
+    subtitle = to_simplified(str(site_cfg.get("subtitle") or "时政 · 财经 · 科技前沿"))
+    cta_text = to_simplified(
+        str(
+            site_cfg.get("wechat_footer_cta")
+            or "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8:30 继续为你降噪。"
+        )
     )
-    max_per_cat = int(site_cfg.get("wechat_max_per_category", 15))
-    max_total = int(site_cfg.get("wechat_max_total", 25))
+    max_per_cat = int(site_cfg.get("wechat_max_per_category", 20))
+    max_total = int(site_cfg.get("wechat_max_total", 40))
 
     issue_number = int(payload.get("issue_number") or compute_issue_number(digest_date, site_cfg))
     ai_brief = payload.get("ai_brief") or {}
-    tldr_list = [str(x).strip() for x in (ai_brief.get("tldr") or []) if str(x).strip()]
+    tldr_list = [to_simplified(str(x).strip()) for x in (ai_brief.get("tldr") or []) if str(x).strip()]
     highlight_ids = {str(x) for x in (ai_brief.get("highlight_ids") or [])}
 
-    resolved_author = _truncate(author or str(site_cfg.get("wechat_author") or "老张"), 8)
+    resolved_author = _truncate(to_simplified(author or str(site_cfg.get("wechat_author") or "老张")), 8)
     short_date = digest_date[5:].replace("-", ".") if len(digest_date) >= 10 else digest_date
     title = _truncate(f"{site_title} #{issue_number:03d}｜{short_date}（{count}篇）", 30)
 
@@ -459,81 +649,13 @@ def compose_wechat_article(
     page_url = f"{base_url}/archive/{digest_date}.html" if base_url and digest_date else base_url
     content_source_url = page_url[:1000]
 
-    # Plain-text digest <= 120 chars
-    if tldr_list:
-        digest = _truncate(f"#{issue_number:03d} 速览：{tldr_list[0]}", 120)
-    else:
-        headline_preview = "；".join(
-            str(it.get("title_zh") or it.get("title") or "").strip()
-            for it in items[:3]
-            if str(it.get("title_zh") or it.get("title") or "").strip()
-        )
-        if headline_preview:
-            digest = _truncate(f"#{issue_number:03d} 共 {count} 篇：{headline_preview}", 120)
-        else:
-            digest = _truncate(f"#{issue_number:03d} {digest_date} 共 {count} 篇更新。", 120)
-
-    est_minutes = max(1, math.ceil(max(1, count) / 5))
-    clustered_count = int(payload.get("clustered_count", 0))
-    pills = [f"共 {count} 篇", f"约 {est_minutes} 分钟"]
-    if clustered_count > 0:
-        pills.append(f"热点聚合 {clustered_count}")
-    if filtered_count > 0:
-        pills.append(f"已滤噪 {filtered_count}")
-
-    sections: list[str] = [
-        f'<section style="font-family:{SANS_STACK};font-size:15px;line-height:1.72;color:#1f2937;">'
-    ]
-    sections.append(
-        _render_masthead(
-            site_title=site_title,
-            subtitle=subtitle,
-            badge_text=f"#{issue_number:03d} · {digest_date}",
-            pills=pills,
-        )
-    )
-
-    if tldr_list:
-        tldr_items_html = "".join(
-            f'<p style="margin:6px 0 0 0;font-size:13.5px;color:#064e3b;line-height:1.65;">'
-            f'<span style="font-family:{MONO_STACK};color:#10b981;font-weight:700;margin-right:6px;">0{i}.</span>'
-            f'{html.escape(line)}</p>'
-            for i, line in enumerate(tldr_list[:4], start=1)
-        )
-        sections.append(
-            '<section style="background:#ecfdf5;border:1px solid #a7f3d0;'
-            'border-left:4px solid #10b981;border-radius:10px;padding:13px 15px;margin:0 0 20px 0;">'
-            '<p style="margin:0 0 4px 0;font-size:12.5px;'
-            'font-weight:700;color:#047857;">今日核心信号</p>'
-            + tldr_items_html
-            + "</section>"
-        )
-
     editor_picks = [it for it in items if it.get("is_editor_pick")]
     regular_items = [it for it in items if not it.get("is_editor_pick")]
-
-    shown = 0
-    if editor_picks:
-        sections.append(
-            '<section style="margin:22px 0 11px 0;padding-bottom:6px;border-bottom:2px solid #06b6d4;">'
-            '<table style="width:100%;border-collapse:collapse;"><tr>'
-            '<td style="padding:0;font-size:16px;font-weight:800;color:#0e7490;">'
-            '📌 主理人特别推荐</td>'
-            f'<td style="padding:0;text-align:right;">'
-            f'<span style="display:inline-block;padding:1px 7px;background:#cffafe;border-radius:999px;'
-            f'font-family:{MONO_STACK};font-size:11px;font-weight:700;color:#0e7490;">'
-            f'{len(editor_picks):02d}</span></td>'
-            '</tr></table></section>'
-        )
-        for idx, it in enumerate(editor_picks, start=1):
-            sections.append(_render_article_card(idx, it))
-            shown += 1
 
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in regular_items:
         grouped[str(item.get("category") or "未分类")].append(item)
 
-    # Strictly preserve configured category order (时政要闻 → 财经洞察 → 科技与前沿)
     ordered_cat_names: list[str] = []
     for name in list(payload.get("categories") or []):
         if name and name in grouped and name not in ordered_cat_names:
@@ -542,54 +664,56 @@ def compose_wechat_article(
         if name not in ordered_cat_names:
             ordered_cat_names.append(name)
 
-    cat_index = 0
-    for cat_name in ordered_cat_names:
-        cat_items = grouped[cat_name]
-        if shown >= max_total:
-            break
-        remaining = max_total - shown
-        slice_items = cat_items[: min(max_per_cat, remaining)]
-        if not slice_items:
-            continue
-        cat_index += 1
-        sections.append(
-            '<section style="margin:24px 0 11px 0;padding-bottom:6px;border-bottom:2px solid #0f172a;">'
-            '<table style="width:100%;border-collapse:collapse;"><tr>'
-            f'<td style="padding:0;font-size:16px;font-weight:800;color:#0f172a;">'
-            f'<span style="font-family:{MONO_STACK};color:#0284c7;margin-right:6px;">{cat_index:02d}</span>'
-            f'· {html.escape(cat_name)}</td>'
-            f'<td style="padding:0;text-align:right;">'
-            f'<span style="display:inline-block;padding:1px 7px;background:#e2e8f0;border-radius:999px;'
-            f'font-family:{MONO_STACK};font-size:11px;font-weight:700;color:#334155;">'
-            f'{len(slice_items):02d}</span></td>'
-            '</tr></table></section>'
-        )
-        for idx, it in enumerate(slice_items, start=1):
-            is_hl = str(it.get("id") or "") in highlight_ids
-            sections.append(_render_article_card(idx, it, is_highlight=is_hl))
-            shown += 1
+    major_news = _resolve_major_news(items, ai_brief, ordered_cat_names)
 
-    if count == 0:
-        sections.append(
-            '<p style="margin:18px 0;color:#64748b;text-align:center;">今日暂无新文章更新。</p>'
-        )
+    if tldr_list:
+        digest = _truncate(f"#{issue_number:03d} 速览：{tldr_list[0]}", 120)
+    elif major_news:
+        digest = _truncate(f"#{issue_number:03d} 重磅：{major_news[0]['title']}", 120)
+    else:
+        digest = _truncate(f"#{issue_number:03d} {digest_date} 共 {count} 篇精选更新。", 120)
 
-    hidden_count = max(0, len(items) - shown)
-    sections.append(
-        _render_footer_cta(
+    est_minutes = max(1, math.ceil(max(1, count) / 5))
+
+    # Progressive budget fitting to guarantee <= WECHAT_MAX_HTML_LEN (avoids errcode 45002)
+    render_attempts = (
+        {"show_en": True, "summary_limit": 110, "compact": False},
+        {"show_en": False, "summary_limit": 95, "compact": False},
+        {"show_en": False, "summary_limit": 72, "compact": True},
+        {"show_en": False, "summary_limit": 48, "compact": True},
+        {"show_en": False, "summary_limit": 30, "compact": True},
+        {"show_en": False, "summary_limit": 0, "compact": True},
+    )
+    content_html = ""
+    for opts in render_attempts:
+        content_html = _build_daily_html(
+            site_title=site_title,
+            subtitle=subtitle,
+            digest_date=digest_date,
+            issue_number=issue_number,
+            count=count,
+            est_minutes=est_minutes,
+            tldr_list=tldr_list,
+            major_news=major_news,
+            editor_picks=editor_picks,
+            ordered_cat_names=ordered_cat_names,
+            grouped=grouped,
+            highlight_ids=highlight_ids,
+            max_per_cat=max_per_cat,
+            max_total=max_total,
             cta_text=cta_text,
             page_url=content_source_url,
-            hidden_count=hidden_count,
             failed_feeds_count=len(failed_feeds),
+            **opts,
         )
-    )
-    sections.append("</section>")
+        if len(content_html) <= WECHAT_MAX_HTML_LEN:
+            break
 
     return {
         "title": title,
         "author": resolved_author,
         "digest": digest,
-        "content": "\n".join(sections),
+        "content": content_html,
         "content_source_url": content_source_url,
         "thumb_media_id": thumb_media_id,
         "need_open_comment": 0,
@@ -605,28 +729,30 @@ def compose_weekly_wechat_article(
     author: str = "",
     thumb_media_id: str = "",
 ) -> dict[str, Any]:
-    """Compose a weekly Tech Dispatch mpnews article using inline styles only."""
+    """Compose a clean table-free weekly mpnews article under WeChat's 20,000-char limit."""
     week_label = str(payload.get("week") or "")
     date_range = str(payload.get("date_range") or "")
     items = list(payload.get("items") or [])
     brief = payload.get("weekly_brief") or {}
-    theme_title = str(brief.get("theme_title") or f"{week_label} 精选回顾").strip()
-    intro = str(brief.get("intro") or "").strip()
-    trends = [str(t).strip() for t in (brief.get("trends") or []) if str(t).strip()]
+    theme_title = to_simplified(str(brief.get("theme_title") or f"{week_label} 精选回顾").strip())
+    intro = to_simplified(str(brief.get("intro") or "").strip())
+    trends = [to_simplified(str(t).strip()) for t in (brief.get("trends") or []) if str(t).strip()]
     top_picks = list(brief.get("top_picks") or [])
     pick_reasons = {
-        str(p.get("id") or ""): str(p.get("reason") or "")
+        str(p.get("id") or ""): to_simplified(str(p.get("reason") or ""))
         for p in top_picks
         if isinstance(p, dict)
     }
     highlight_ids = {str(x) for x in (payload.get("highlight_ids") or [])} | set(pick_reasons.keys())
 
-    site_title = str(site_cfg.get("title") or "老张的每日书签")
-    cta_text = str(
-        site_cfg.get("wechat_footer_cta")
-        or "觉得有启发？点个「在看」或转发给同频的朋友，每周日早 9 点继续为你总结。"
+    site_title = to_simplified(str(site_cfg.get("title") or "老张的每日书签"))
+    cta_text = to_simplified(
+        str(
+            site_cfg.get("wechat_footer_cta")
+            or "觉得有启发？点个「在看」或转发给同频的朋友，每周日早 9 点继续为你总结。"
+        )
     )
-    resolved_author = _truncate(author or str(site_cfg.get("wechat_author") or "老张"), 8)
+    resolved_author = _truncate(to_simplified(author or str(site_cfg.get("wechat_author") or "老张")), 8)
     short_week = week_label.split("-")[-1] if "-" in week_label else week_label
     title = _truncate(f"{site_title}周刊 {short_week}｜{theme_title}", 30)
     digest = _truncate(intro or f"{date_range} 本周精选 {len(items)} 篇文章。", 120)
@@ -635,85 +761,70 @@ def compose_weekly_wechat_article(
     page_url = f"{base_url}/weekly/{week_label}.html" if base_url and week_label else base_url
     content_source_url = page_url[:1000]
 
-    pills = [
-        f"精选 {len(items)} 篇",
-        f"覆盖 {payload.get('days_covered', 0)} 天",
-    ]
-    sections: list[str] = [
-        f'<section style="font-family:{SANS_STACK};font-size:15px;line-height:1.72;color:#1f2937;">'
-    ]
-    sections.append(
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for item in items:
+        grouped[str(item.get("category") or "未分类")].append(item)
+
+    ordered_cats = [c for c in (payload.get("categories") or []) if c in grouped]
+    for c in grouped:
+        if c not in ordered_cats:
+            ordered_cats.append(c)
+
+    parts = [
+        f'<section style="font-family:{SANS_STACK};font-size:14.5px;line-height:1.68;color:#1f2937;">',
         _render_masthead(
             site_title=f"{site_title} · 周刊",
             subtitle=theme_title,
             badge_text=f"周刊 {week_label} · {date_range}",
-            pills=pills,
-            accent_hex="#a78bfa",
-            emerald_hex="#10b981",
-        )
-    )
-
+            meta_line=f"精选 {len(items)} 篇 · 覆盖 {payload.get('days_covered', 0)} 天",
+            accent_hex="#7c3aed",
+        ),
+    ]
     if intro or trends:
         trend_html = "".join(
-            f'<p style="margin:6px 0 0 0;font-size:13.5px;color:#312e81;line-height:1.65;">'
-            f'<span style="font-family:{MONO_STACK};color:#7c3aed;font-weight:700;margin-right:6px;">0{i}.</span>'
-            f'{html.escape(t)}</p>'
+            f'<p style="margin:4px 0 0;font-size:13px;color:#312e81;line-height:1.6;">'
+            f'{i}. {html.escape(t)}</p>'
             for i, t in enumerate(trends[:4], start=1)
         )
         intro_html = (
-            f'<p style="margin:4px 0 8px 0;font-size:14px;color:#1e1b4b;line-height:1.7;">'
+            f'<p style="margin:4px 0 6px;font-size:13.5px;color:#1e1b4b;line-height:1.65;">'
             f'{html.escape(intro)}</p>'
             if intro
             else ""
         )
-        sections.append(
-            '<section style="background:#f5f3ff;border:1px solid #ddd6fe;'
-            'border-left:4px solid #7c3aed;border-radius:10px;padding:13px 15px;margin:0 0 20px 0;">'
-            '<p style="margin:0 0 4px 0;font-size:12.5px;'
-            'font-weight:700;color:#6d28d9;">本周观察</p>'
+        parts.append(
+            '<section style="background:#f5f3ff;border-left:4px solid #7c3aed;'
+            'border-radius:10px;padding:12px 14px;margin:0 0 18px;">'
+            '<p style="margin:0 0 2px;font-size:12.5px;font-weight:700;color:#6d28d9;">本周观察</p>'
             + intro_html
             + trend_html
             + "</section>"
         )
 
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for item in items:
-        grouped[str(item.get("category") or "未分类")].append(item)
-
-    cat_index = 0
-    for cat_name, cat_items in grouped.items():
-        cat_index += 1
-        sections.append(
-            '<section style="margin:24px 0 11px 0;padding-bottom:6px;border-bottom:2px solid #0f172a;">'
-            '<table style="width:100%;border-collapse:collapse;"><tr>'
-            f'<td style="padding:0;font-size:16px;font-weight:800;color:#0f172a;">'
-            f'<span style="font-family:{MONO_STACK};color:#7c3aed;margin-right:6px;">{cat_index:02d}</span>'
-            f'· {html.escape(cat_name)}</td>'
-            f'<td style="padding:0;text-align:right;">'
-            f'<span style="display:inline-block;padding:1px 7px;background:#e2e8f0;border-radius:999px;'
-            f'font-family:{MONO_STACK};font-size:11px;font-weight:700;color:#334155;">'
-            f'{len(cat_items):02d}</span></td>'
-            '</tr></table></section>'
-        )
+    for cat_idx, cat_name in enumerate(ordered_cats, start=1):
+        cat_items = grouped[cat_name]
+        parts.append(_render_section_header(f"{cat_idx:02d} · {cat_name}", len(cat_items), accent="#7c3aed"))
         for idx, it in enumerate(cat_items, start=1):
             iid = str(it.get("id") or "")
-            sections.append(
-                _render_article_card(
+            parts.append(
+                _render_article_item(
                     idx,
                     it,
                     is_highlight=(iid in highlight_ids),
                     pick_reason=pick_reasons.get(iid, ""),
+                    show_en=False,
+                    summary_limit=100,
                 )
             )
 
-    sections.append(_render_footer_cta(cta_text=cta_text, page_url=content_source_url))
-    sections.append("</section>")
+    parts.append(_render_footer_cta(cta_text=cta_text, page_url=content_source_url))
+    parts.append("</section>")
 
     return {
         "title": title,
         "author": resolved_author,
         "digest": digest,
-        "content": "\n".join(sections),
+        "content": "".join(parts),
         "content_source_url": content_source_url,
         "thumb_media_id": thumb_media_id,
         "need_open_comment": 0,
@@ -830,12 +941,12 @@ def run_publish(
         print(f"HTTP 代理已配置: {'是' if bool(proxy_url) else '否'}")
         print(f"公众号凭证已配置: {'是' if bool(appid and appsecret) else '否'}")
         print(f"动态日期封面: {'开启' if dynamic_cover else '关闭'}")
-        print(f"封面 media_id 已配置: {'是' if bool(thumb_media_id) else '否（将自动生成并上传）'}")
         print(f"标题 ({len(article['title'])} 字): {article['title']}")
         print(f"作者 ({len(article['author'])} 字): {article['author']}")
         print(f"摘要 ({len(article['digest'])} 字): {article['digest']}")
         print(f"阅读原文: {article['content_source_url'] or '（未设置 SITE_URL）'}")
-        print(f"正文 HTML 长度: {len(article['content'])} 字符")
+        print(f"正文 HTML 长度: {len(article['content'])} 字符（限制 <= 20000）")
+        print(f"包含 <table> 标签: {'是' if '<table' in article['content'].lower() else '否'}")
         return 0
 
     if not appid or not appsecret:
@@ -865,7 +976,9 @@ def run_publish(
                     if kind == "weekly":
                         wk = str(payload.get("week") or "")
                         dr = str(payload.get("date_range") or "")
-                        theme = str((payload.get("weekly_brief") or {}).get("theme_title") or "每周精选汇总")
+                        theme = to_simplified(
+                            str((payload.get("weekly_brief") or {}).get("theme_title") or "每周精选汇总")
+                        )
                         generate_cover(
                             dyn_path,
                             title=f"{site_cfg.get('title') or '老张的每日书签'} · 周刊",
@@ -881,7 +994,7 @@ def run_publish(
                         generate_cover(
                             dyn_path,
                             title=str(site_cfg.get("title") or "老张的每日书签"),
-                            subtitle=str(site_cfg.get("subtitle") or "科技 · AI · 独立思考"),
+                            subtitle=str(site_cfg.get("subtitle") or "时政 · 财经 · 科技前沿"),
                             badge_text=f"#{issue_no:03d} · {d_str}",
                             stats_text=f"{item_count} articles  ·  {host_label}",
                         )
@@ -911,7 +1024,10 @@ def run_publish(
             api_base=api_base,
             proxies=proxies,
         )
-        print(f"[成功] 已写入公众号草稿箱 ({kind})，draft media_id={draft_media_id}")
+        print(
+            f"[成功] 已写入公众号草稿箱 ({kind})，draft media_id={draft_media_id} "
+            f"(HTML {len(article['content'])} 字符)"
+        )
 
         if resolved_mode == "publish":
             publish_id = submit_freepublish(

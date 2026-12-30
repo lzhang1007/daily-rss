@@ -398,6 +398,147 @@ select {
   cursor: pointer;
 }
 
+/* Major News Spotlight */
+.major-news-panel {
+  background: var(--surface);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-top: 3px solid var(--amber);
+  border-radius: var(--radius);
+  padding: 14px 15px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+
+.major-head {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--amber-text);
+  margin-bottom: 10px;
+}
+
+.major-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.major-card {
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.major-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.major-idx {
+  font-family: var(--mono);
+  font-weight: 800;
+  color: var(--amber-text);
+}
+
+.major-cat {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.major-title {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  font-weight: 700;
+}
+
+.major-title a {
+  text-decoration: none;
+}
+
+.major-title a:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.major-summary {
+  margin: 5px 0 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.major-reason {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--amber-text);
+}
+
+.chip-emerald.is-active {
+  background: var(--emerald-soft);
+  border-color: var(--emerald);
+  color: var(--emerald-text);
+}
+
+.bilingual-box {
+  margin-top: 8px;
+}
+
+.bilingual-box summary {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+
+.bilingual-box summary::-webkit-details-marker {
+  display: none;
+}
+
+.bilingual-box summary::before {
+  content: "▸";
+  margin-right: 4px;
+  font-size: 0.72rem;
+}
+
+.bilingual-box[open] summary::before {
+  content: "▾";
+}
+
+.bilingual-content {
+  margin-top: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.bilingual-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.bilingual-summary {
+  margin: 4px 0 0;
+}
+
 /* TL;DR Briefing Panel */
 .tldr-panel {
   background: var(--emerald-soft);

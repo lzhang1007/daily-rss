@@ -3,6 +3,7 @@
 
   var READ_KEY = "daily_rss_read_v1";
   var THEME_KEY = "daily_rss_theme";
+  var TRANSLATE_KEY = "daily_rss_translate";
   var MAX_READ_IDS = 2000;
 
   function loadReadIds() {
@@ -76,6 +77,7 @@
     var searchInput = document.getElementById("search-input");
     var hideReadBtn = document.getElementById("hide-read-toggle");
     var highlightOnlyBtn = document.getElementById("highlight-only-toggle");
+    var translateBtn = document.getElementById("translate-toggle");
     var globalSearchBtn = document.getElementById("global-search-toggle");
     var visibleCountEl = document.getElementById("visible-count");
     var unreadCountEl = document.getElementById("unread-count");
@@ -89,6 +91,52 @@
     var searchQuery = "";
     var hideRead = false;
     var highlightOnly = false;
+    var showZh = true;
+    try {
+      var savedLang = localStorage.getItem(TRANSLATE_KEY);
+      if (savedLang === "orig") showZh = false;
+    } catch (e) {}
+
+    function applyLanguagePreference() {
+      if (translateBtn) {
+        translateBtn.classList.toggle("is-active", showZh);
+        translateBtn.setAttribute("aria-pressed", showZh ? "true" : "false");
+        translateBtn.textContent = showZh ? "中译开" : "原文";
+      }
+      cards.forEach(function (card) {
+        var box = card.querySelector(".bilingual-box");
+        if (!box) return;
+        var titleEl = card.querySelector(".card-title[data-zh]");
+        if (titleEl) {
+          titleEl.textContent = showZh
+            ? titleEl.getAttribute("data-zh")
+            : titleEl.getAttribute("data-orig");
+        }
+        var sumEl = card.querySelector(".card-summary-text[data-zh]");
+        if (sumEl) {
+          var targetSum = showZh
+            ? sumEl.getAttribute("data-zh")
+            : sumEl.getAttribute("data-orig");
+          sumEl.textContent = targetSum || sumEl.getAttribute("data-zh");
+        }
+        var labelEl = box.querySelector(".bilingual-toggle-label");
+        if (labelEl) {
+          labelEl.textContent = showZh ? "查看英文原文" : "查看中文翻译";
+        }
+        var altTitleEl = box.querySelector(".bilingual-title");
+        if (altTitleEl) {
+          altTitleEl.textContent = showZh
+            ? box.getAttribute("data-alt-orig")
+            : box.getAttribute("data-alt-zh");
+        }
+        var altSumEl = box.querySelector(".bilingual-summary");
+        if (altSumEl) {
+          altSumEl.textContent = showZh
+            ? box.getAttribute("data-alt-orig-sum")
+            : box.getAttribute("data-alt-zh-sum");
+        }
+      });
+    }
     var globalMode = false;
     var searchIndexCache = null;
     var searchIndexLoading = false;
@@ -375,6 +423,18 @@
         applyFilters();
       });
     }
+
+    if (translateBtn) {
+      translateBtn.addEventListener("click", function () {
+        showZh = !showZh;
+        try {
+          localStorage.setItem(TRANSLATE_KEY, showZh ? "zh" : "orig");
+        } catch (e) {}
+        applyLanguagePreference();
+      });
+    }
+
+    applyLanguagePreference();
 
     if (hideReadBtn) {
       hideReadBtn.addEventListener("click", function () {
