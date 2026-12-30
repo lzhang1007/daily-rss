@@ -29,7 +29,7 @@ from scripts.config import (
 )
 from scripts.cover import generate_cover
 from scripts.notify import _load_payload
-from scripts.text_utils import to_simplified
+from scripts.text_utils import clean_summary_noise, smart_truncate, to_simplified
 
 DEFAULT_API_BASE = "https://api.weixin.qq.com"
 DEFAULT_COVER_PATH = STATIC_DIR / "wechat-cover.png"
@@ -42,10 +42,7 @@ SANS_STACK = "-apple-system,'PingFang SC','Microsoft YaHei',sans-serif"
 
 
 def _truncate(text: str, max_len: int) -> str:
-    cleaned = " ".join(text.split()).strip()
-    if len(cleaned) <= max_len:
-        return cleaned
-    return cleaned[: max_len - 1].rstrip() + "…"
+    return smart_truncate(text, max_len)
 
 
 def _format_api_error(endpoint: str, data: dict[str, Any]) -> str:
@@ -276,15 +273,17 @@ def _resolve_major_news(
             continue
         used.add(mid)
         title = to_simplified(str(entry.get("title") or src_it.get("title_zh") or src_it.get("title") or ""))
-        summary = to_simplified(str(entry.get("summary") or src_it.get("summary_zh") or src_it.get("summary") or ""))
-        reason = to_simplified(str(entry.get("reason") or ""))
+        summary = clean_summary_noise(
+            to_simplified(str(entry.get("summary") or src_it.get("summary_zh") or src_it.get("summary") or ""))
+        )
+        reason = clean_summary_noise(to_simplified(str(entry.get("reason") or "")))
         resolved.append(
             {
                 "category": str(src_it.get("category") or ""),
                 "source": str(src_it.get("source") or ""),
-                "title": _truncate(title, 60),
-                "summary": _truncate(summary, 90),
-                "reason": _truncate(reason, 40),
+                "title": _truncate(title, 85),
+                "summary": _truncate(summary, 115),
+                "reason": _truncate(reason, 50),
             }
         )
         if len(resolved) >= 3:
@@ -301,8 +300,11 @@ def _resolve_major_news(
                 {
                     "category": str(cand.get("category") or ""),
                     "source": str(cand.get("source") or ""),
-                    "title": _truncate(to_simplified(str(cand.get("title_zh") or cand.get("title") or "")), 60),
-                    "summary": _truncate(to_simplified(str(cand.get("summary_zh") or cand.get("summary") or "")), 90),
+                    "title": _truncate(to_simplified(str(cand.get("title_zh") or cand.get("title") or "")), 85),
+                    "summary": _truncate(
+                        clean_summary_noise(to_simplified(str(cand.get("summary_zh") or cand.get("summary") or ""))),
+                        115,
+                    ),
                     "reason": "",
                 }
             )
@@ -316,8 +318,11 @@ def _resolve_major_news(
                 {
                     "category": str(it.get("category") or ""),
                     "source": str(it.get("source") or ""),
-                    "title": _truncate(to_simplified(str(it.get("title_zh") or it.get("title") or "")), 60),
-                    "summary": _truncate(to_simplified(str(it.get("summary_zh") or it.get("summary") or "")), 90),
+                    "title": _truncate(to_simplified(str(it.get("title_zh") or it.get("title") or "")), 85),
+                    "summary": _truncate(
+                        clean_summary_noise(to_simplified(str(it.get("summary_zh") or it.get("summary") or ""))),
+                        115,
+                    ),
                     "reason": "",
                 }
             )
@@ -362,7 +367,7 @@ def _render_section_header(title_text: str, count_num: int, accent: str = "#0284
     return (
         f'<p style="margin:22px 0 8px;padding:4px 0 4px 10px;border-left:4px solid {accent};'
         'font-size:16px;font-weight:800;color:#0f172a;line-height:1.35;">'
-        f'{html.escape(to_simplified(title_text))}'
+        f'{html.escape(to_simplified(title_text))} '
         f'<span style="font-size:12px;font-weight:500;color:#64748b;margin-left:8px;">'
         f'{count_num} 篇</span></p>'
     )
@@ -386,11 +391,11 @@ def _render_article_item(
 
     raw_summary = to_simplified(str(it.get("summary") or "").strip())
     summary_zh = to_simplified(str(it.get("summary_zh") or "").strip())
-    display_summary = summary_zh if summary_zh else raw_summary
+    display_summary = clean_summary_noise(summary_zh if summary_zh else raw_summary)
     if summary_limit == 0:
         display_summary = ""
-    elif summary_limit > 0 and len(display_summary) > summary_limit:
-        display_summary = display_summary[: summary_limit - 1].rstrip() + "…"
+    elif summary_limit > 0:
+        display_summary = smart_truncate(display_summary, summary_limit)
 
     source = str(it.get("source") or "").strip()
     pub_time = str(it.get("published_display") or it.get("source_date") or "").strip()
@@ -417,7 +422,7 @@ def _render_article_item(
             '<p style="margin:8px 0 1px;font-size:14px;color:#0f172a;line-height:1.45;">'
             f'<b>{idx:02d}. {html.escape(display_title)}</b>'
             + (
-                f'<span style="color:#64748b;font-size:11px;"> · {html.escape(source)}</span>'
+                f' <span style="color:#64748b;font-size:11px;white-space:nowrap;">· {html.escape(source)}</span>'
                 if source
                 else ""
             )
@@ -524,6 +529,7 @@ def _build_daily_html(
     show_en: bool,
     summary_limit: int,
     compact: bool,
+    show_tldr: bool = True,
 ) -> str:
     meta_line = f"共 {count} 篇 · 约 {est_minutes} 分钟阅读 · 点击「阅读原文」可切换中英文"
     parts = [
@@ -537,7 +543,7 @@ def _build_daily_html(
         _render_major_news_block(major_news),
     ]
 
-    if tldr_list and not compact:
+    if tldr_list and show_tldr:
         tldr_html = "".join(
             f'<p style="margin:4px 0 0;font-size:13px;color:#064e3b;line-height:1.6;">'
             f'{i}. {html.escape(to_simplified(line))}</p>'
@@ -671,12 +677,12 @@ def compose_wechat_article(
 
     # Default to pure Simplified Chinese with rich summaries; fit cleanly under 20,000 chars
     render_attempts = (
-        {"show_en": False, "summary_limit": 135, "compact": False},
-        {"show_en": False, "summary_limit": 120, "compact": True},
-        {"show_en": False, "summary_limit": 95, "compact": True},
-        {"show_en": False, "summary_limit": 65, "compact": True},
-        {"show_en": False, "summary_limit": 40, "compact": True},
-        {"show_en": False, "summary_limit": 0, "compact": True},
+        {"show_en": False, "summary_limit": 135, "compact": False, "show_tldr": True},
+        {"show_en": False, "summary_limit": 125, "compact": True, "show_tldr": True},
+        {"show_en": False, "summary_limit": 100, "compact": True, "show_tldr": True},
+        {"show_en": False, "summary_limit": 80, "compact": True, "show_tldr": False},
+        {"show_en": False, "summary_limit": 55, "compact": True, "show_tldr": False},
+        {"show_en": False, "summary_limit": 0, "compact": True, "show_tldr": False},
     )
     content_html = ""
     for opts in render_attempts:

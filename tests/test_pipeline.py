@@ -1035,6 +1035,262 @@ class TestTop3Upgrades(unittest.TestCase):
         pos_tech = art["content"].find("科技与前沿")
         self.assertTrue(0 < pos_pol < pos_fin < pos_tech)
 
+    def test_smart_truncate_and_clean_summary_noise(self) -> None:
+        nyt = (
+            "分析认为，超级大国应将世界划分为各自控制区域的想法或为北京加大对台施压提供更多空间。"
+            " The New York Times 周一，哈瓦那一处古巴海军基地遭到美国打击后冒起滚滚浓烟。"
+        )
+        self.assertEqual(
+            text_utils.clean_summary_noise(nyt),
+            "分析认为，超级大国应将世界划分为各自控制区域的想法或为北京加大对台施压提供更多空间。",
+        )
+
+        reuters = (
+            "特朗普的言论也与习近平推动的议程一致。"
+            " Ann Wang/Reuters 台北的天际线。"
+        )
+        self.assertEqual(
+            text_utils.clean_summary_noise(reuters),
+            "特朗普的言论也与习近平推动的议程一致。",
+        )
+
+        wp = "When DNS failed, root cause was unclear. The post Re-architecting GitHub's DNS appeared first on The GitHub Blog."
+        self.assertEqual(
+            text_utils.clean_summary_noise(wp),
+            "When DNS failed, root cause was unclear.",
+        )
+
+        zh_long = "这是一条非常完整的新闻陈述句，说明了核心事件与影响。紧接着是第二句补充说明，包含很多额外的背景细节与后续展望。"
+        trunc_zh = text_utils.smart_truncate(zh_long, 35)
+        self.assertTrue(trunc_zh.endswith("。"))
+        self.assertLessEqual(len(trunc_zh), 35)
+
+        en_long = "UN Secretary General accused the US of breaching international law with the strike in Havana today."
+        trunc_en = text_utils.smart_truncate(en_long, 68)
+        self.assertTrue(trunc_en.endswith("…"))
+        self.assertNotIn("strik…", trunc_en)
+        self.assertNotIn("breachin…", trunc_en)
+        self.assertLessEqual(len(trunc_en), 68)
+
+    def test_ai_deepseek_upgrades_fallback_and_edge_batch_mock(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "2026-12-30.json"
+            run_res = root / ".tmp_run_result.json"
+            archive.write_text(
+                json.dumps(
+                    {
+                        "date": "2026-12-30",
+                        "issue_number": 2,
+                        "categories": ["时政要闻"],
+                        "items": [
+                            {
+                                "id": "it1",
+                                "title": "US defends attack on Cuba at UN",
+                                "title_zh": "机器翻译旧标题",
+                                "summary": "UN accused US of breaching law.",
+                                "summary_zh": "机器翻译旧摘要",
+                                "ai_source": "translate_fallback",
+                                "source": "BBC World",
+                                "category": "时政要闻",
+                            }
+                        ],
+                        "ai_brief": {"tldr": [], "highlight_ids": [], "major_news": [], "model": "edge-translate"},
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            run_res.write_text(
+                json.dumps(
+                    {
+                        "date": "2026-12-30",
+                        "new_count": 1,
+                        "new_items": [{"id": "it1"}],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            mock_batch_resp = MagicMock(status_code=200)
+            mock_batch_resp.json.return_value = {
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "items": {
+                                        "it1": {
+                                            "title_zh": "美国在联合国为打击古巴行动辩护",
+                                            "summary_zh": "联合国秘书长指责美国打击古巴违反国际法，中俄在紧急会议上提出严厉批评。",
+                                        }
+                                    }
+                                },
+                                ensure_ascii=False,
+                            )
+                        }
+                    }
+                ]
+            }
+            mock_brief_resp = MagicMock(status_code=200)
+            mock_brief_resp.json.return_value = {
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "tldr": ["联合国紧急会议聚焦美古冲突。"],
+                                    "highlight_ids": ["it1"],
+                                    "major_news": [
+                                        {
+                                            "id": "it1",
+                                            "title": "美国在联合国为打击古巴行动辩护",
+                                            "summary": "中俄在紧急会议上提出严厉批评，联合国秘书长指其违反国际法。",
+                                            "reason": "影响西半球局势",
+                                        }
+                                    ],
+                                },
+                                ensure_ascii=False,
+                            )
+                        }
+                    }
+                ]
+            }
+
+            with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "sk-test-key"}, clear=True):
+                with patch("scripts.ai.requests.post", side_effect=[mock_batch_resp, mock_brief_resp]) as mock_post:
+                    rc = ai.enrich_daily(
+                        target_date="2026-12-30",
+                        data_dir=root,
+                        run_result_file=run_res,
+                    )
+            self.assertEqual(rc, 0)
+            self.assertEqual(mock_post.call_count, 2)
+            updated = json.loads(archive.read_text(encoding="utf-8"))
+            self.assertEqual(updated["items"][0]["title_zh"], "美国在联合国为打击古巴行动辩护")
+            self.assertEqual(updated["items"][0]["ai_source"], "deepseek-chat")
+            self.assertEqual(updated["ai_brief"]["model"], "deepseek-chat")
+            self.assertEqual(len(updated["ai_brief"]["major_news"]), 1)
+
+            updated_run = json.loads(run_res.read_text(encoding="utf-8"))
+            self.assertEqual(updated_run["new_items"][0]["ai_source"], "deepseek-chat")
+
+        # Edge batch translation mock
+        mock_auth = MagicMock(status_code=200, text="jwt-token")
+        mock_auth.raise_for_status.return_value = None
+        mock_edge = MagicMock(status_code=200)
+        mock_edge.raise_for_status.return_value = None
+        mock_edge.json.return_value = [
+            {"translations": [{"text": "全球市场动态"}]},
+            {"translations": [{"text": "开源模型性能提升"}]},
+        ]
+        with patch("scripts.ai.requests.get", return_value=mock_auth), patch(
+            "scripts.ai.requests.post", return_value=mock_edge
+        ):
+            out = ai._translate_batch_edge(["Global market update", "Open model speeds up"])
+        self.assertEqual(out, ["全球市场动态", "开源模型性能提升"])
+
+    def test_wechat_layout_details_and_tldr_in_compact_40(self) -> None:
+        long_top_title = "美国在联合国紧急会议上为打击古巴行动进行辩护并遭多方强烈谴责，局势持续升温引关注"
+        self.assertLessEqual(len(long_top_title), 85)
+        items_40 = [
+            {
+                "id": f"i{i}",
+                "title": f"Headline {i}",
+                "title_zh": long_top_title if i == 0 else f"新闻标题第 {i} 条关注国际财经与前沿科技动态",
+                "summary_zh": "这是一段完整的新闻摘要说明，清晰阐述核心事实与潜在市场影响。" * 2,
+                "source": "Netflix TechBlog" if i == 1 else "BBC 中文",
+                "category": "时政要闻" if i < 10 else ("财经洞察" if i < 20 else "科技与前沿"),
+            }
+            for i in range(40)
+        ]
+        payload = {
+            "date": "2026-12-30",
+            "issue_number": 2,
+            "new_count": 40,
+            "categories": ["时政要闻", "财经洞察", "科技与前沿"],
+            "ai_brief": {
+                "tldr": ["信号一", "信号二", "信号三"],
+                "highlight_ids": ["i0"],
+                "major_news": [
+                    {"id": "i0", "title": long_top_title, "summary": "核心摘要", "reason": "影响全球"},
+                ],
+            },
+            "new_items": items_40,
+        }
+        art = wechat_mp.compose_wechat_article(
+            payload,
+            {"title": "老张的每日书签", "wechat_author": "老张", "wechat_max_per_category": 20, "wechat_max_total": 40},
+            site_url="https://news.lzhang.tech",
+        )
+        content = art["content"]
+        self.assertNotIn("<table", content.lower())
+        self.assertLessEqual(len(content), 19200)
+        self.assertIn("今日核心信号", content)
+        self.assertIn(long_top_title, content)
+        self.assertIn("white-space:nowrap;", content)
+        self.assertIn("01 · 时政要闻 <span", content)
+
+    def test_fetch_normalizes_cached_traditional_items(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg_path = root / "feeds.yaml"
+            data_dir = root / "data"
+            res_file = root / ".tmp_run_result.json"
+            data_dir.mkdir()
+            cfg_path.write_text(
+                "\n".join(
+                    [
+                        "site:",
+                        "  title: 测试日报",
+                        "  timezone: Asia/Shanghai",
+                        "  lookback_hours: 24",
+                        "  retention_days: 30",
+                        "github_trending:",
+                        "  enabled: false",
+                        "editor_picks:",
+                        "  enabled: false",
+                        "categories:",
+                        "  - name: 时政要闻",
+                        "    quota: 10",
+                        "    feeds: []",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            (data_dir / "2026-12-30.json").write_text(
+                json.dumps(
+                    {
+                        "date": "2026-12-30",
+                        "issue_number": 2,
+                        "categories": ["时政要闻"],
+                        "items": [
+                            {
+                                "id": "trad1",
+                                "title": "國安案件判決、五年規劃——2026港澳年終回顧",
+                                "summary": "2026年「國家安全」仍是主軸。 The New York Times 現場畫面。",
+                                "source": "BBC 中文",
+                                "category": "时政要闻",
+                                "published_at": "2026-12-30T08:00:00+08:00",
+                            }
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            fetch.run_fetch(
+                config_path=cfg_path,
+                data_dir=data_dir,
+                result_file=res_file,
+                target_date_str="2026-12-30",
+                hydrate=False,
+            )
+            updated = json.loads((data_dir / "2026-12-30.json").read_text(encoding="utf-8"))
+            self.assertEqual(updated["items"][0]["title"], "国安案件判决、五年规划——2026港澳年终回顾")
+            self.assertEqual(updated["items"][0]["summary"], "2026年“国家安全”仍是主轴。")
+
 
 if __name__ == "__main__":
     unittest.main()

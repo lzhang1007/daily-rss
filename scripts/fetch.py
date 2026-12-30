@@ -29,7 +29,7 @@ from scripts.config import (
     get_timezone,
     load_config,
 )
-from scripts.text_utils import to_simplified
+from scripts.text_utils import clean_summary_noise, smart_truncate, to_simplified
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 WHITESPACE_RE = re.compile(r"\s+")
@@ -144,9 +144,7 @@ def strip_html(raw: str, max_length: int = 260) -> str:
     parser.close()
     text = html.unescape(parser.get_text())
     text = WHITESPACE_RE.sub(" ", text).strip()
-    if len(text) <= max_length:
-        return text
-    return text[: max_length - 1].rstrip() + "…"
+    return smart_truncate(text, max_length)
 
 
 def is_weak_summary(summary: str) -> bool:
@@ -168,7 +166,7 @@ def sanitize_summary(summary: str) -> str:
         return ""
     if BOILERPLATE_SUMMARY_RE.match(cleaned) and len(cleaned) < 100:
         return ""
-    return cleaned
+    return clean_summary_noise(cleaned)
 
 
 def extract_page_excerpt(markup: str, max_length: int = 520) -> str:
@@ -188,10 +186,8 @@ def extract_page_excerpt(markup: str, max_length: int = 520) -> str:
         combined = f"{best} {para_text}".strip() if best and best not in para_text else para_text
     else:
         combined = best or para_text
-    combined = WHITESPACE_RE.sub(" ", combined).strip()
-    if len(combined) <= max_length:
-        return combined
-    return combined[: max_length - 1].rstrip() + "…"
+    combined = clean_summary_noise(combined)
+    return smart_truncate(combined, max_length)
 
 
 def _fetch_one_excerpt(url: str, timeout: int = 6) -> str:
@@ -254,11 +250,10 @@ def hydrate_weak_summaries(items: list[dict[str, Any]], timeout: int = 6) -> int
             except Exception:
                 excerpt = ""
             if excerpt and len(excerpt) >= 30:
-                excerpt = to_simplified(excerpt)
+                excerpt = clean_summary_noise(to_simplified(excerpt))
                 item["excerpt"] = excerpt
                 if is_weak_summary(str(item.get("summary") or "")):
-                    short = excerpt if len(excerpt) <= 240 else excerpt[:239].rstrip() + "…"
-                    item["summary"] = short
+                    item["summary"] = smart_truncate(excerpt, 240)
                 hydrated += 1
     return hydrated
 
@@ -796,7 +791,14 @@ def run_fetch(
         batch_seen.add(item_id)
         new_items.append(item)
 
-    # 4. Cross-source hot topic clustering
+    # 4. Normalize cached same-day items (Traditional -> Simplified + noise cleanup), then cluster
+    for it in existing_today_items:
+        for field in ("title", "summary", "excerpt", "title_zh", "summary_zh", "editor_note"):
+            if isinstance(it.get(field), str) and it[field]:
+                val = to_simplified(it[field])
+                if field in ("summary", "excerpt", "summary_zh"):
+                    val = clean_summary_noise(val)
+                it[field] = val
     combined_raw = existing_today_items + new_items
     clustered_all, clustered_count = cluster_hot_topics(combined_raw)
 

@@ -15,13 +15,20 @@ from typing import Any
 import requests
 
 from scripts.config import DATA_DIR, RUN_RESULT_FILE
-from scripts.text_utils import to_simplified
+from scripts.text_utils import clean_summary_noise, to_simplified
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 LATIN_RE = re.compile(r"[A-Za-z]")
 CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 BATCH_SIZE = 10
+GH_MODELS_BATCH_SIZE = 5
+BROWSER_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0"
+)
+_gtx_warn_count = 0
+_GTX_MAX_WARNS = 3
 
 
 def is_mostly_english(text: str) -> bool:
@@ -166,6 +173,7 @@ def call_ai_json(
             body: dict[str, Any] = {
                 "model": attempt_model,
                 "temperature": 0.25,
+                "max_tokens": 2400,
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": prompt},
@@ -174,26 +182,42 @@ def call_ai_json(
             if not is_gh_models:
                 body["response_format"] = {"type": "json_object"}
 
-            try:
-                resp = requests.post(url, headers=headers, json=body, timeout=timeout)
-                if resp.status_code >= 400:
-                    err_snippet = resp.text[:240].replace("\n", " ")
-                    err = RuntimeError(f"HTTP {resp.status_code} ({attempt_model}): {err_snippet}")
-                    if is_gh_models and resp.status_code in (400, 404) and idx + 1 < len(models_to_try):
-                        last_err = err
+            for retry in range(2):
+                try:
+                    resp = requests.post(url, headers=headers, json=body, timeout=timeout)
+                    raw_status = getattr(resp, "status_code", 200)
+                    status_code = raw_status if isinstance(raw_status, int) else 200
+                    if status_code >= 400:
+                        err_snippet = str(getattr(resp, "text", ""))[:240].replace("\n", " ")
+                        err = RuntimeError(f"HTTP {status_code} ({attempt_model}): {err_snippet}")
+                        if status_code in (429, 500, 502, 503, 504) and retry == 0:
+                            last_err = err
+                            time.sleep(2.0)
+                            continue
+                        if is_gh_models and status_code in (400, 404) and idx + 1 < len(models_to_try):
+                            last_err = err
+                            break
+                        raise err
+                    data = resp.json()
+                    choices = data.get("choices") or []
+                    if not choices:
+                        raise RuntimeError("OpenAI 兼容接口未返回 choices")
+                    content = str((choices[0].get("message") or {}).get("content") or "")
+                    used_label = f"github-models/{attempt_model}" if is_gh_models else label
+                    return _parse_json_response(content), used_label
+                except requests.exceptions.Timeout as exc:
+                    last_err = exc
+                    if retry == 0:
+                        time.sleep(2.0)
                         continue
-                    raise err
-                data = resp.json()
-                choices = data.get("choices") or []
-                if not choices:
-                    raise RuntimeError("OpenAI 兼容接口未返回 choices")
-                content = str((choices[0].get("message") or {}).get("content") or "")
-                used_label = f"github-models/{attempt_model}" if is_gh_models else label
-                return _parse_json_response(content), used_label
-            except Exception as exc:
-                last_err = exc
-                if not (is_gh_models and idx + 1 < len(models_to_try)):
                     break
+                except Exception as exc:
+                    last_err = exc
+                    break
+            else:
+                continue
+            if not (is_gh_models and idx + 1 < len(models_to_try)):
+                break
         assert last_err is not None
         raise last_err
 
@@ -224,8 +248,59 @@ def call_ai_json(
     raise ValueError(f"不支持的 AI provider: {provider!r}")
 
 
+def _translate_batch_edge(texts: list[str], timeout: int = 10) -> list[str]:
+    """Free batch translation from English to Simplified Chinese via Edge Translator."""
+    if not texts:
+        return []
+    try:
+        auth_resp = requests.get(
+            "https://edge.microsoft.com/translate/auth",
+            headers={"User-Agent": BROWSER_UA},
+            timeout=timeout,
+        )
+        auth_resp.raise_for_status()
+        token = auth_resp.text.strip()
+        if not token:
+            print("[警告] Edge 翻译未返回有效令牌", file=sys.stderr)
+            return []
+
+        results: list[str] = []
+        chunk_size = 12
+        for start in range(0, len(texts), chunk_size):
+            chunk = texts[start : start + chunk_size]
+            body = [{"Text": (t or "").strip()[:480]} for t in chunk]
+            resp = requests.post(
+                "https://api-edge.cognitive.microsofttranslator.com/translate",
+                params={"api-version": "3.0", "to": "zh-Hans"},
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json",
+                    "User-Agent": BROWSER_UA,
+                },
+                json=body,
+                timeout=timeout,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            if not isinstance(data, list) or len(data) != len(chunk):
+                print("[警告] Edge 翻译返回条数不匹配", file=sys.stderr)
+                return []
+            for entry in data:
+                trans_list = entry.get("translations") if isinstance(entry, dict) else None
+                if trans_list and isinstance(trans_list[0], dict):
+                    raw_out = str(trans_list[0].get("text") or "").strip()
+                    results.append(clean_summary_noise(to_simplified(raw_out)))
+                else:
+                    results.append("")
+        return results
+    except Exception as exc:
+        print(f"[警告] Edge 批量翻译失败，将尝试备用翻译: {exc}", file=sys.stderr)
+        return []
+
+
 def translate_text_to_zh(text: str, timeout: int = 8) -> str:
     """Zero-key free fallback translation from English to Simplified Chinese via Google Translate gtx."""
+    global _gtx_warn_count
     cleaned = (text or "").strip()
     if not cleaned or not is_mostly_english(cleaned):
         return ""
@@ -239,6 +314,7 @@ def translate_text_to_zh(text: str, timeout: int = 8) -> str:
                 "dt": "t",
                 "q": cleaned[:480],
             },
+            headers={"User-Agent": BROWSER_UA},
             timeout=timeout,
         )
         resp.raise_for_status()
@@ -246,13 +322,16 @@ def translate_text_to_zh(text: str, timeout: int = 8) -> str:
         if not isinstance(data, list) or not data or not isinstance(data[0], list):
             return ""
         translated = "".join(str(seg[0]) for seg in data[0] if isinstance(seg, list) and seg and seg[0])
-        return to_simplified(translated.strip())
-    except Exception:
+        return clean_summary_noise(to_simplified(translated.strip()))
+    except Exception as exc:
+        if _gtx_warn_count < _GTX_MAX_WARNS:
+            _gtx_warn_count += 1
+            print(f"[警告] gtx 翻译失败 ({_gtx_warn_count}/{_GTX_MAX_WARNS}): {exc}", file=sys.stderr)
         return ""
 
 
-def _fallback_translate_items(items: list[dict[str, Any]], max_workers: int = 6) -> tuple[int, int]:
-    """Translate any remaining English title/summary lacking Chinese fields using free gtx endpoint."""
+def _run_fallback_translation(items: list[dict[str, Any]], max_workers: int = 3) -> tuple[int, int, str]:
+    """Translate remaining English titles/summaries via Edge batch translator, then gtx fallback."""
     tasks: list[tuple[dict[str, Any], str, str]] = []
     for it in items:
         raw_title = str(it.get("title") or "").strip()
@@ -263,27 +342,62 @@ def _fallback_translate_items(items: list[dict[str, Any]], max_workers: int = 6)
             tasks.append((it, "summary_zh", raw_summary))
 
     if not tasks:
-        return 0, 0
+        return 0, 0, ""
 
     t_count = 0
     s_count = 0
-    with ThreadPoolExecutor(max_workers=min(max_workers, len(tasks))) as executor:
-        futures = {
-            executor.submit(translate_text_to_zh, text): (it, field)
-            for it, field, text in tasks
-        }
-        for future in as_completed(futures):
-            it, field = futures[future]
-            try:
-                translated = future.result()
-            except Exception:
-                translated = ""
+    used_edge = False
+    used_gtx = False
+    remaining: list[tuple[dict[str, Any], str, str]] = []
+
+    edge_outputs = _translate_batch_edge([text for _, _, text in tasks])
+    if len(edge_outputs) == len(tasks):
+        for (it, field, text), translated in zip(tasks, edge_outputs):
             if translated:
                 it[field] = translated
+                if it.get("ai_source") in (None, "", "translate_fallback"):
+                    it["ai_source"] = "translate_fallback"
+                used_edge = True
                 if field == "title_zh":
                     t_count += 1
                 else:
                     s_count += 1
+            else:
+                remaining.append((it, field, text))
+    else:
+        remaining = tasks
+
+    if remaining:
+        with ThreadPoolExecutor(max_workers=min(max_workers, len(remaining))) as executor:
+            futures = {
+                executor.submit(translate_text_to_zh, text): (it, field)
+                for it, field, text in remaining
+            }
+            for future in as_completed(futures):
+                it, field = futures[future]
+                try:
+                    translated = future.result()
+                except Exception:
+                    translated = ""
+                if translated:
+                    it[field] = translated
+                    if it.get("ai_source") in (None, "", "translate_fallback"):
+                        it["ai_source"] = "translate_fallback"
+                    used_gtx = True
+                    if field == "title_zh":
+                        t_count += 1
+                    else:
+                        s_count += 1
+
+    backend = "edge-translate" if (used_edge and not used_gtx) else (
+        "edge+gtx-fallback" if (used_edge and used_gtx) else ("gtx-fallback" if used_gtx else "")
+    )
+    return t_count, s_count, backend
+
+
+def _fallback_translate_items(items: list[dict[str, Any]], max_workers: int = 3) -> tuple[int, int]:
+    """Translate any remaining English title/summary lacking Chinese fields."""
+    t_count, s_count, _ = _run_fallback_translation(items, max_workers=max_workers)
     return t_count, s_count
 
 
@@ -321,10 +435,22 @@ def enrich_daily(
         print(f"[{archive.get('date')}] 今日无文章，跳过 AI 增强。")
         return 0
 
+    # Normalize all items first (Traditional -> Simplified + strip photo/wire noise)
+    for it in items:
+        for field in ("title", "summary", "excerpt", "title_zh", "summary_zh"):
+            if isinstance(it.get(field), str) and it[field]:
+                val = to_simplified(it[field])
+                if field in ("summary", "excerpt", "summary_zh"):
+                    val = clean_summary_noise(val)
+                it[field] = val
+
     provider_cfg = detect_ai_provider()
     pending_items = [
         it for it in items[:max_items]
-        if force or not str(it.get("summary_zh") or "").strip()
+        if force
+        or not str(it.get("summary_zh") or "").strip()
+        or (provider_cfg is not None and it.get("ai_source") == "translate_fallback")
+        or (is_mostly_english(str(it.get("title") or "")) and not str(it.get("title_zh") or "").strip())
     ]
 
     if dry_run:
@@ -336,21 +462,24 @@ def enrich_daily(
         return 0
 
     item_updates: dict[str, dict[str, str]] = {}
-    model_name = provider_cfg.get("label") or provider_cfg["model"] if provider_cfg else "gtx-fallback"
+    model_name = provider_cfg.get("label") or provider_cfg["model"] if provider_cfg else "edge-translate"
     enriched_count = 0
     translated_count = 0
+    llm_success_count = 0
 
     # Step 1: Process items in small batches via AI when configured
     if provider_cfg:
-        for batch_idx, start in enumerate(range(0, len(pending_items), BATCH_SIZE)):
+        is_gh_models = "models.github.ai" in provider_cfg.get("base_url", "").lower()
+        effective_batch_size = GH_MODELS_BATCH_SIZE if is_gh_models else BATCH_SIZE
+        for batch_idx, start in enumerate(range(0, len(pending_items), effective_batch_size)):
             if batch_idx > 0:
                 time.sleep(1.2)
-            batch = pending_items[start : start + BATCH_SIZE]
+            batch = pending_items[start : start + effective_batch_size]
             compact = []
             for it in batch:
                 iid = str(it.get("id") or "")
                 title = str(it.get("title") or "")
-                context = str(it.get("excerpt") or it.get("summary") or "")[:480]
+                context = clean_summary_noise(str(it.get("excerpt") or it.get("summary") or ""))[:480]
                 need_title_zh = is_mostly_english(title)
                 compact.append(
                     {
@@ -364,11 +493,12 @@ def enrich_daily(
                 )
 
             prompt = (
-                "请为以下新闻/技术文章逐条生成**让读者读完标题和简介就能立刻明白核心意思**的中文结果。\n"
+                "请为以下新闻/技术文章逐条生成**让读者读完标题和简介就能立刻明白核心意思**的简体中文结果。\n"
                 "要求：\n"
-                "- 如果 need_title_zh=true，提供自然准确的中文标题 title_zh；否则可省略 title_zh 或留空。\n"
-                "- 无论中英文文章，都必须提供 summary_zh：60–105 个汉字，直接说清「发生了什么 + 关键细节/结论或影响」。"
-                "禁止写「本文介绍了」「点击查看」等空话；如果 context 较少，请结合 title 与 source 给出客观克制的要点说明，不要编造未提及的数字。\n"
+                "- 如果 need_title_zh=true，提供自然、准确、简洁的中文标题 title_zh（建议 14–32 个汉字）；否则可省略 title_zh 或留空。\n"
+                "- 无论中英文文章，都必须提供 summary_zh：55–90 个汉字的完整陈述句（必须以中文句号「。」结尾），直接说清「发生了什么 + 关键细节/结论或影响」。"
+                "严禁出现摄影署名或来源图注（如 Reuters、Getty Images、The New York Times 等），禁止写「本文介绍了」「点击查看」等空话；"
+                "如果 context 较少，请结合 title 与 source 给出客观克制的要点说明，不要编造未提及的数字。\n"
                 "严格只返回 JSON：\n"
                 '{"items":{"id":{"title_zh":"...","summary_zh":"..."}}}\n\n'
                 "待处理列表：\n"
@@ -388,39 +518,57 @@ def enrich_daily(
                     if not isinstance(upd, dict):
                         continue
                     t_zh = to_simplified(str(upd.get("title_zh") or "").strip())
-                    s_zh = to_simplified(str(upd.get("summary_zh") or "").strip())
+                    s_zh = clean_summary_noise(to_simplified(str(upd.get("summary_zh") or "").strip()))
+                    updated_by_llm = False
                     if t_zh and is_mostly_english(str(it.get("title") or "")):
                         it["title_zh"] = t_zh
                         item_updates.setdefault(iid, {})["title_zh"] = t_zh
                         translated_count += 1
+                        updated_by_llm = True
                     if s_zh:
                         it["summary_zh"] = s_zh
                         item_updates.setdefault(iid, {})["summary_zh"] = s_zh
                         enriched_count += 1
+                        updated_by_llm = True
+                    if updated_by_llm:
+                        it["ai_source"] = model_name
+                        item_updates.setdefault(iid, {})["ai_source"] = model_name
+                        llm_success_count += 1
     else:
         print(
             "提示: 未检测到 AI API Key，将跳过 TL;DR 并启用免费翻译兜底将英文标题与摘要转为简体中文。"
         )
 
     # Step 1.5: Guarantee NO English title or summary stays untranslated (free zero-key fallback)
-    fb_t, fb_s = _fallback_translate_items(items[:max_items])
+    fb_t, fb_s, fb_backend = _run_fallback_translation(items[:max_items])
     if fb_t or fb_s:
-        print(f"[兜底翻译] 已免费补充翻译标题 {fb_t} 篇、摘要 {fb_s} 篇")
+        print(f"[兜底翻译:{fb_backend}] 已免费补充翻译标题 {fb_t} 篇、摘要 {fb_s} 篇")
         translated_count += fb_t
         enriched_count += fb_s
+        if llm_success_count == 0 and fb_backend:
+            model_name = fb_backend
         for it in items[:max_items]:
             iid = str(it.get("id") or "")
             if it.get("title_zh"):
                 item_updates.setdefault(iid, {})["title_zh"] = str(it["title_zh"])
             if it.get("summary_zh"):
                 item_updates.setdefault(iid, {})["summary_zh"] = str(it["summary_zh"])
+            if it.get("ai_source"):
+                item_updates.setdefault(iid, {})["ai_source"] = str(it["ai_source"])
 
     # Step 2: Generate concise cross-category TL;DR + 3 highlight IDs + 3 major news recommendations
     existing_brief = archive.get("ai_brief") or {}
     tldr = [to_simplified(str(x)) for x in (existing_brief.get("tldr") or []) if str(x).strip()]
     highlight_ids = list(existing_brief.get("highlight_ids") or [])
     major_news: list[dict[str, str]] = list(existing_brief.get("major_news") or [])
-    if provider_cfg and (force or not tldr or not major_news or pending_items):
+    existing_model = str(existing_brief.get("model") or "")
+    if provider_cfg and (
+        force
+        or not tldr
+        or not major_news
+        or pending_items
+        or existing_model in ("", "gtx-fallback", "edge-fallback", "edge-translate", "edge+gtx-fallback")
+    ):
         brief_input = [
             {
                 "id": str(it.get("id") or ""),

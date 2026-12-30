@@ -11,6 +11,11 @@ on:
         type: boolean
         required: false
         default: false
+      force_ai:
+        description: "强制使用 AI 重新翻译并概括今日文章"
+        type: boolean
+        required: false
+        default: false
       lookback_hours:
         description: "覆盖默认抓取时间窗口（小时），留空使用 feeds.yaml 配置"
         type: string
@@ -86,7 +91,13 @@ jobs:
           SILICONFLOW_MODEL: ${{ vars.SILICONFLOW_MODEL }}
           GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python -m scripts.ai
+          FORCE_AI: ${{ inputs.force_ai }}
+        run: |
+          if [ "$FORCE_AI" = "true" ]; then
+            python -m scripts.ai --force
+          else
+            python -m scripts.ai
+          fi
 
       - name: Commit updated archive data
         run: |
