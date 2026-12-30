@@ -1,20 +1,269 @@
 {
   "date": "2026-12-30",
   "issue_number": 2,
-  "generated_at": "2026-12-30T08:56:40.603712+08:00",
-  "total_count": 21,
-  "filtered_count": 9,
+  "generated_at": "2026-12-30T09:14:23.878253+08:00",
+  "total_count": 46,
+  "filtered_count": 0,
   "clustered_count": 0,
+  "hydrated_count": 9,
   "editor_pick_count": 0,
   "categories": [
-    "主理人私藏",
-    "科技与开发",
-    "AI 与前沿",
-    "独立思考",
-    "开源热榜"
+    "时政要闻",
+    "财经洞察",
+    "科技与前沿"
   ],
   "failed_feeds": [],
   "items": [
+    {
+      "id": "bc5edec5330806ea",
+      "title": "特朗普打击古巴或助推北京对台湾武力威慑",
+      "link": "https://cn.nytimes.com/world/20261230/trump-cuba-taiwan-china/?utm_source=RSS",
+      "summary": "特朗普的做法巩固了中国的理念：大国可以将自身意志强加于邻国。分析认为，超级大国应将世界划分为各自控制区域的想法或为北京加大对台施压提供更多空间。 The New York Times 周一，哈瓦那一处古巴海军基地遭到美国打击后冒起滚滚浓烟。",
+      "source": "纽约时报中文网",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T08:40:19+08:00",
+      "published_display": "08:40"
+    },
+    {
+      "id": "13aa33578e9ae3e3",
+      "title": "國安案件判決、宏福苑追責、五年規劃——2026港澳年終回顧",
+      "link": "https://www.bbc.com/zhongwen/articles/ck200jzy0wgno/trad?at_medium=RSS&at_campaign=rss",
+      "summary": "2026年，「國家安全」仍是香港及澳門的主軸；宏福苑大火的影響亦貫穿全年。與此同時，香港逐步趨向融入中國策略。",
+      "source": "BBC 中文",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T08:24:05+08:00",
+      "published_display": "08:24"
+    },
+    {
+      "id": "0a29bcb4d0c7f919",
+      "title": "Four dead after storms in US northeast as West Coast braces for more severe weather",
+      "link": "https://www.bbc.co.uk/news/articles/cmeqqj05qlj4o?at_medium=RSS&at_campaign=rss",
+      "summary": "After already being hit by severe storms last week, parts of the eastern US are struggling with power outages and flooded roads with the latest bad weather.",
+      "source": "BBC World",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T07:46:29+08:00",
+      "published_display": "07:46"
+    },
+    {
+      "id": "b47b6dbd95f2633f",
+      "title": "UN Condemns U.S. Strikes while Miami cheers",
+      "link": "https://www.npr.org/2026/12/29/nx-s1-6094504/un-condemns-u-s-strikes-while-miami-cheers",
+      "summary": "International criticism of the U.S. strikes on Cuba is growing, while reactions from Havana and Miami reflect sharply differing views of Washington's actions.",
+      "source": "NPR World",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T06:11:00+08:00",
+      "published_display": "06:11"
+    },
+    {
+      "id": "7acecd61c0e21469",
+      "title": "特朗普涉台言论暗示重大政策转变？",
+      "link": "https://cn.nytimes.com/usa/20261229/trump-taiwan-china/?utm_source=RSS",
+      "summary": "特朗普最近几周内两次表示台湾是中国的一部分，这似乎释放出信号，表明他至少正在考虑推翻美国数十年来的对台与对华政策。特朗普的言论也与习近平推动的议程一致。 Ann Wang/Reuters 台北的天际线。特朗普关于台湾的言论及其今年的举动与中国专制领导人习近平所推动的议程一致。",
+      "source": "纽约时报中文网",
+      "category": "时政要闻",
+      "published_at": "2026-12-29T12:41:20+08:00",
+      "published_display": "12:41"
+    },
+    {
+      "id": "6a725e6030866b51",
+      "title": "Retirees fear their 401(k)s will run dry. So why do the rest of us treat our paychecks as infinite?",
+      "link": "https://www.marketwatch.com/story/we-fear-our-401-k-will-run-out-so-why-do-we-treat-our-paychecks-as-infinite-77c7751f?mod=mw_rss_topstories",
+      "summary": "“It’s far easier to live off a pile of money than to wonder if you will even earn that pile.”",
+      "source": "MarketWatch",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T07:45:00+08:00",
+      "published_display": "07:45"
+    },
+    {
+      "id": "632247617fc1357a",
+      "title": "My late brother left 70% of his estate to his favorite charities. How can I undo this?",
+      "link": "https://www.marketwatch.com/story/my-brother-left-70-of-his-estate-to-charities-can-i-challenge-these-beneficiary-designations-3130aff3?mod=mw_rss_topstories",
+      "summary": "“Both of my brothers have struggled with mental illness throughout their lives.”",
+      "source": "MarketWatch",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T07:40:00+08:00",
+      "published_display": "07:40"
+    },
+    {
+      "id": "17ddee86c32a55b5",
+      "title": "Selling fast access to Trump’s Truth Social posts probably unconstitutional, judge says",
+      "link": "https://www.ft.com/content/6b075cd8-0712-4931-a827-9a994b77deb9?syn-25a6b1a6=1",
+      "summary": "Court says letting Wall Street firms pay $100,000 a month to view market-moving posts early is most likely against the law",
+      "source": "Financial Times",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T07:02:55+08:00",
+      "published_display": "07:02"
+    },
+    {
+      "id": "977feab2720ffd7c",
+      "title": "Discount retailer Poundstretcher on brink of administration",
+      "link": "https://www.bbc.co.uk/news/articles/cq999y8ezkxxo?at_medium=RSS&at_campaign=rss",
+      "summary": "The firm now has 10 business days of breathing room from its creditors as efforts continue to find a new owner.",
+      "source": "BBC Business",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T00:18:28+08:00",
+      "published_display": "00:18"
+    },
+    {
+      "id": "f988392f4d9a4451",
+      "title": "2026 was a pivotal year for prediction markets. What awaits them in 2027",
+      "link": "https://www.cnbc.com/2026/12/29/what-2027-has-in-store-for-prediction-markets.html",
+      "summary": "Sports helped drive prediction market growth in 2026. Here’s what courts and Congress may do next.",
+      "source": "CNBC Finance",
+      "category": "财经洞察",
+      "published_at": "2026-12-29T22:51:07+08:00",
+      "published_display": "22:51"
+    },
+    {
+      "id": "307960b2b7004a75",
+      "title": "Meta has been selling a sunny story about AI, but in private, its chief AI officer painted a different picture",
+      "link": "https://techcrunch.com/2026/12/29/meta-has-been-selling-a-sunny-story-about-ai-but-in-private-its-chief-ai-officer-painted-a-different-picture/",
+      "summary": "If you think anything is private anymore, ask Alexandr Wang how his day is going.",
+      "source": "TechCrunch",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T08:02:26+08:00",
+      "published_display": "08:02"
+    },
+    {
+      "id": "86f0d9a90acb306d",
+      "title": "Trump’s strikes on Cuba put key energy shipping routes at risk",
+      "link": "https://www.theverge.com/news/1063453/cuba-us-strikes-energy-gas-shipping-costs",
+      "summary": "The Trump administration's attacks on Cuban military facilities this week suddenly thrust the security of major oil and gas shipping lanes into question. The US is the world's biggest exporter of liquefied natural gas (…",
+      "source": "The Verge",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T07:24:45+08:00",
+      "published_display": "07:24"
+    },
+    {
+      "id": "38c697830291ac26",
+      "title": "We dug, we pestered, we published: our favorite scoops of 2026",
+      "link": "https://techcrunch.com/2026/12/29/we-dug-we-pestered-we-published-our-favorite-scoops-of-2026/",
+      "summary": "Below is a list of some of our favorites that covered cybersecurity and defense, AI, EVs and autonomous vehicles, venture capital, and climate tech.",
+      "source": "TechCrunch",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T07:23:56+08:00",
+      "published_display": "07:23"
+    },
+    {
+      "id": "1e753c59111cefed",
+      "title": "Meta’s AI chief called humans ‘stupid’ and predicted a post-AI society where humans don’t work",
+      "link": "https://www.theverge.com/ai-artificial-intelligence/1063402/meta-ai-alexandr-wang-recording",
+      "summary": "Alexandr Wang, Meta's 29-year-old AI chief, told a room of startup founders at a private event this year that the AI his company and others are developing would \"obviously\" outrun their capabilities at some point, repor…",
+      "source": "The Verge",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T06:44:41+08:00",
+      "published_display": "06:44"
+    },
+    {
+      "id": "3475446aa9fd384b",
+      "title": "Politics overrules personal experience: partisanship and antidepressants",
+      "link": "https://arstechnica.com/science/2026/12/rfk-jr-may-have-exacerbated-partisan-polarization-on-antidepressants/",
+      "summary": "Reading people info on RFK Jr.'s statements makes an existing polarization worse.",
+      "source": "Ars Technica",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T04:41:40+08:00",
+      "published_display": "04:41"
+    },
+    {
+      "id": "05ae997afa853400",
+      "title": "XPeng CEO says humanoid robots could become more profitable than its cars",
+      "link": "https://techcrunch.com/2026/12/29/xpeng-ceo-says-humanoid-robots-could-become-more-profitable-than-its-cars/",
+      "summary": "XPeng founder and CEO He Xiaopeng told TechCrunch that he expects the company’s humanoid robotics business to generate more profit than its automotive business within three to four years.",
+      "source": "TechCrunch",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T04:15:00+08:00",
+      "published_display": "04:15"
+    },
+    {
+      "id": "895c9011676b7e25",
+      "title": "Eggs survive 13-meter drop thanks to sponge soaked in hydrogel",
+      "link": "https://arstechnica.com/science/2026/12/eggs-survive-13-meter-drop-thanks-to-sponge-soaked-in-hydrogel/",
+      "summary": "Five out of six times, the egg (including the yolk) was still intact after impact.",
+      "source": "Ars Technica",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T02:10:01+08:00",
+      "published_display": "02:10"
+    },
+    {
+      "id": "403870212f3c7980",
+      "title": "The Beats Powerbeats Pro 2 are $80 off, marking a new low price",
+      "link": "https://www.theverge.com/gadgets/1063007/beats-powerbeats-pro-2-google-nest-thermostat-deal-sale",
+      "summary": "If getting more exercise is on your list of New Year’s resolutions, some of our favorite fitness earbuds, the Beats Powerbeats Pro 2, have dropped to a new low price. Now through December 31st, you can buy the black-and…",
+      "source": "The Verge",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T00:30:00+08:00",
+      "published_display": "00:30"
+    },
+    {
+      "id": "376c6c9453f30ec9",
+      "title": "Niels Provos on bcrypt, honeypots, AI agents, and imagining how things go wrong",
+      "link": "https://blog.github.com/security/niels-provos-on-bcrypt-honeypots-ai-agents-and-imagining-how-things-go-wrong/",
+      "summary": "The co-creator of bcrypt talks about writing crypto code in Canada, the alleged birth of the hackathon, Google Safe Browsing, securing AI agents, cybersecurity EDM, and the forge. The post Niels Provos on bcrypt, honeyp…",
+      "source": "GitHub Blog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T00:00:00+08:00",
+      "published_display": "00:00"
+    },
+    {
+      "id": "e69ef195ac7c9208",
+      "title": "The latest AI news we announced in December 2026",
+      "link": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-december-2026/",
+      "summary": "Curved arc highlighting Frontier & creative models above cards for Gemini Titanium, Nano Banana 3, and Lyria 4 on light blue.",
+      "source": "Google AI Blog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-29T23:00:00+08:00",
+      "published_display": "23:00"
+    },
+    {
+      "id": "cfa353ab78cfbcc4",
+      "title": "60 of our biggest announcements in 2026",
+      "link": "https://blog.google/innovation-and-ai/technology/ai/google-announcements-recap-2026/",
+      "summary": "Large cream 2026 over a dark grid of animated 3D colored blocks displaying Google product, hardware, and AI launch visuals",
+      "source": "Google AI Blog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-29T23:00:00+08:00",
+      "published_display": "23:00"
+    },
+    {
+      "id": "b41b729e14ae0d92",
+      "title": "A look ahead at health news to watch in 2027 after a brutal year with RFK Jr.",
+      "link": "https://arstechnica.com/health/2026/12/a-look-ahead-at-health-news-to-watch-in-2027-after-a-brutal-year-with-rfk-jr/",
+      "summary": "There's plenty to look forward to, despite RFK Jr.'s anti-vaccine agenda.",
+      "source": "Ars Technica",
+      "category": "科技与前沿",
+      "published_at": "2026-12-29T21:00:18+08:00",
+      "published_display": "21:00"
+    },
+    {
+      "id": "2317c0d08a774347",
+      "title": "Astryx: Building a Design System With the Community",
+      "link": "https://engineering.fb.com/2026/12/28/open-source/astryx-building-a-design-system-with-the-community/",
+      "summary": "In June 2026, we open-sourced Astryx, a design system built from eight years of lessons learned from our own internal usage at Meta. Astryx rebuilds that foundation for customization, open contribution, and interfaces c…",
+      "source": "Meta Engineering",
+      "category": "科技与前沿",
+      "published_at": "2026-12-29T01:00:17+08:00",
+      "published_display": "01:00"
+    },
+    {
+      "id": "7b9dde763949f34c",
+      "title": "From Nine Hours to One: Rethinking How Netflix Runs Machine Learning on its Catalog",
+      "link": "https://netflixtechblog.com/from-nine-hours-to-one-rethinking-how-netflix-runs-machine-learning-on-its-catalog-3c697eeed4e4?source=rss----2615bd06b42e---4",
+      "summary": "How we rebuilt the platform that runs machine learning over every title Netflix receives — creating assets like artwork, clips and synopses, and extracting insights like tags and maturity ratings — and found that most o…",
+      "source": "Netflix TechBlog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-29T00:47:45+08:00",
+      "published_display": "00:47"
+    },
+    {
+      "id": "c84e675bae6bdab6",
+      "title": "Re-architecting GitHub’s DNS: Building a simpler, more resilient stack",
+      "link": "https://blog.github.com/engineering/architecture-optimization/re-architecting-githubs-dns-building-a-simpler-more-resilient-stack/",
+      "summary": "When an internal DNS lookup failed at GitHub, identifying the root cause wasn't always straightforward. A problem in the resolver, authoritative DNS server, or record synchronization system could pro… The post Re-archit…",
+      "source": "GitHub Blog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-29T00:00:00+08:00",
+      "published_display": "00:00"
+    },
     {
       "id": "63f784d06acc8e23",
       "title": "shinyobjectz/raea — Render Anything Engine: tell your AI what to make. Videos, motion graphics, 3D and games as React a…",
@@ -49,11 +298,12 @@
       "id": "8b8189ef0a61cb94",
       "title": "[问与答] AI 再这么发展过 1 天就到 2027 了",
       "link": "https://www.v2ex.com/t/1268637#reply1",
-      "summary": "12 月 30 日，距离 2027 年只剩一天了",
+      "summary": "问与答 - @JaneHan - 12 月 30 日，距离 2027 年只剩一天了",
       "source": "V2EX 热门",
       "category": "独立思考",
       "published_at": "2026-12-30T08:43:47+08:00",
-      "published_display": "08:43"
+      "published_display": "08:43",
+      "excerpt": "问与答 - @JaneHan - 12 月 30 日，距离 2027 年只剩一天了"
     },
     {
       "id": "fecb965773e5d3ad",
@@ -89,11 +339,12 @@
       "id": "e63f69330f010f7b",
       "title": "派早报：摩尔线程发布 MTT S180 显卡等多款新品、2027 年两新政策公布等",
       "link": "https://sspai.com/post/121914",
-      "summary": "腾讯推出个人 AI 助手小元，腾势 Z 纯电跑车正式上市等。查看全文",
+      "summary": "腾讯推出个人 AI 助手小元，腾势 Z 纯电跑车正式上市等。 12 月 29 日，摩尔线程在 MUSA 开发者大会 · 2026（MDC 2026）发布 MTT S180 显卡、夸娥 3.0 十万卡超级智算集群和 MUSA 6 等产品。 MTT S180 配备 96 GB 显存，渲染算力可达 57.6 TFLOPS，稠密 AI 算力可达 920 TFLOP…",
       "source": "少数派",
       "category": "科技与开发",
       "published_at": "2026-12-30T07:54:14+08:00",
-      "published_display": "07:54"
+      "published_display": "07:54",
+      "excerpt": "腾讯推出个人 AI 助手小元，腾势 Z 纯电跑车正式上市等。 12 月 29 日，摩尔线程在 MUSA 开发者大会 · 2026（MDC 2026）发布 MTT S180 显卡、夸娥 3.0 十万卡超级智算集群和 MUSA 6 等产品。 MTT S180 配备 96 GB 显存，渲染算力可达 57.6 TFLOPS，稠密 AI 算力可达 920 TFLOPS，显存带宽可达 920 GB/s，支持主流图形 API，外壳采用一体式铝合金全框，搭配 VC 与多热管复合散热。 夸娥 3.0 支持 10 万亿参数以上的 AI 训练，采用十万卡单体液冷超节点集群设计，AI 算力可达 240 EFLOPS，系统内存达 25 PB，存储容量达 350 PB。 MUSA 6 支持 Windows 和 WSL，支持跨框架虚拟指令集 MTX，以及 Triton、TileLang 等算子 DSL，覆盖预训练、后训练、强化学习及推理的主流 AI 框架，…"
     },
     {
       "id": "6a0b7a71f9997627",
@@ -109,11 +360,12 @@
       "id": "86154bcd7c28c442",
       "title": "[硬件] 手头有 arduino 和 esp32，想买个小显示屏试些小项目（显示个笑脸啥的），方的圆的都行，预算几十块的那种，有推荐吗",
       "link": "https://www.v2ex.com/t/1268632#reply4",
-      "summary": "",
+      "summary": "硬件 - @mrfox - @loading 鱼鹰很多都是 MIPI 接口的 ，esp32 要选 SPI 的才可以 如果没有硬件开发经验，建议直接买成品带屏幕的模块。 有钱就买 ESP-Mosaico 但你预算只有几十块，建议微雪电子家买个差不多的",
       "source": "V2EX 热门",
       "category": "独立思考",
       "published_at": "2026-12-30T07:01:00+08:00",
-      "published_display": "07:01"
+      "published_display": "07:01",
+      "excerpt": "硬件 - @mrfox - @loading 鱼鹰很多都是 MIPI 接口的 ，esp32 要选 SPI 的才可以 如果没有硬件开发经验，建议直接买成品带屏幕的模块。 有钱就买 ESP-Mosaico 但你预算只有几十块，建议微雪电子家买个差不多的"
     },
     {
       "id": "b43fb694a8894f07",
@@ -129,41 +381,45 @@
       "id": "124e652b244193b5",
       "title": "A 26-year-old glibc bug that gives you root without a password",
       "link": "https://wakefield.co/research/glibc-local-privilege-escalation",
-      "summary": "Article URL: https://wakefield.co/research/glibc-local-privilege-escalation Comments URL: https://news.ycombinator.com/item?id=51109070 Points: 602 # Comments: 224",
+      "summary": "Any user on most Linux systems could pick the character set su uses for errors. It led to root (CVE-2026-136270). glibc fixed it on December 8, 2026. For 26 years, any user on mos…",
       "source": "Hacker News Best",
       "category": "科技与开发",
       "published_at": "2026-12-30T04:01:30+08:00",
-      "published_display": "04:01"
+      "published_display": "04:01",
+      "excerpt": "Any user on most Linux systems could pick the character set su uses for errors. It led to root (CVE-2026-136270). glibc fixed it on December 8, 2026. For 26 years, any user on most Linux systems could pick the character set su uses for its error messages. Our agents got root, before any password prompt, while testing how it reported an invalid option in UTF-7. We reproduced the bug on Debian, Ubuntu, RHEL, Fedora, A…"
     },
     {
       "id": "ce2ffe5e2601e0ab",
       "title": "Why Anthropic is a bad company",
       "link": "https://osano.ai/words/anthropic-is-evil",
-      "summary": "Article URL: https://osano.ai/words/anthropic-is-evil Comments URL: https://news.ycombinator.com/item?id=51107845 Points: 605 # Comments: 257",
+      "summary": "Anthropic: The Terrible, Horrible, No Good, Very Bad Company - It's time to #declaude On Christmas Day a tiny Australian startup called Little Mochi Scrubs paid Anthropic $264 for…",
       "source": "Hacker News Best",
       "category": "科技与开发",
       "published_at": "2026-12-30T02:35:08+08:00",
-      "published_display": "02:35"
+      "published_display": "02:35",
+      "excerpt": "Anthropic: The Terrible, Horrible, No Good, Very Bad Company - It's time to #declaude On Christmas Day a tiny Australian startup called Little Mochi Scrubs paid Anthropic $264 for a Claude Team account. The company was getting ready to launch a line of scrubs for nurses, carers and vets. They upgraded the plan the next day. On the 27th they added two employees. About ten minutes later Anthropic suspended the entire…"
     },
     {
       "id": "f9d8574a8dc56ba4",
       "title": "Europe's Electricity, Live",
       "link": "https://380kv.eu/",
-      "summary": "Article URL: https://380kv.eu/ Comments URL: https://news.ycombinator.com/item?id=51106419 Points: 547 # Comments: 231",
+      "summary": "Live maps of electricity in Europe, one per country.",
       "source": "Hacker News Best",
       "category": "科技与开发",
       "published_at": "2026-12-30T00:56:17+08:00",
-      "published_display": "00:56"
+      "published_display": "00:56",
+      "excerpt": "Live maps of electricity in Europe, one per country."
     },
     {
       "id": "123a25d231950b96",
       "title": "Marlin-4B, 2.6 GB model beating Mistral 24B and Gemma 12B at 115T/s",
       "link": "https://github.com/simeronAI/marlin",
-      "summary": "Article URL: https://github.com/simeronAI/marlin Comments URL: https://news.ycombinator.com/item?id=51105330 Points: 428 # Comments: 112",
+      "summary": "Marlin: Parameter-free recurrent KV memory for looped language models (arXiv:2612.39723) - simeronAI/marlin",
       "source": "Hacker News Best",
       "category": "科技与开发",
       "published_at": "2026-12-29T23:45:09+08:00",
-      "published_display": "23:45"
+      "published_display": "23:45",
+      "excerpt": "Marlin: Parameter-free recurrent KV memory for looped language models (arXiv:2612.39723) - simeronAI/marlin"
     },
     {
       "id": "96e2a92300be6b9e",
@@ -189,21 +445,23 @@
       "id": "8b9d52501178ccbe",
       "title": "Sony updates PlayStation privacy policy with AI rules users can't opt out of",
       "link": "https://www.notebookcheck.net/New-PlayStation-Privacy-Policy-lets-Sony-train-AI-on-personal-data-with-no-opt-out.1488073.0.html",
-      "summary": "Article URL: https://www.notebookcheck.net/New-PlayStation-Privacy-Policy-lets-Sony-train-AI-on-personal-data-with-no-opt-out.1488073.0.html Comments URL: https://news.ycombinator…",
+      "summary": "Sony has updated the PlayStation Privacy Policy to say it may use players' personal information to train AI and machine learning models. The rules took effect in late September, y…",
       "source": "Hacker News Best",
       "category": "科技与开发",
       "published_at": "2026-12-29T19:37:46+08:00",
-      "published_display": "19:37"
+      "published_display": "19:37",
+      "excerpt": "Sony has updated the PlayStation Privacy Policy to say it may use players' personal information to train AI and machine learning models. The rules took effect in late September, yet many users were only emailed nearly three months later, and there is no dedicated way to opt out. Sony Interactive Entertainment has updated its PlayStation Privacy Policy to say it may use players' personal information to develop and tr…"
     },
     {
       "id": "5f7be6b405c87c77",
       "title": "Anthropic removes Claude feature that silently scanned your devices",
       "link": "https://www.theverge.com/ai-artificial-intelligence/1063167/anthropic-claude-umber-finch-module-device-scanner",
-      "summary": "https://www.axios.com/2026/12/29/anthropic-backlash-claude-s... Comments URL: https://news.ycombinator.com/item?id=51101985 Points: 623 # Comments: 243",
+      "summary": "The undocumented “Umber Finch” module was collecting information about users’ computers without clear notice.﻿ The undocumented “Umber Finch” module was collecting information abo…",
       "source": "Hacker News Best",
       "category": "科技与开发",
       "published_at": "2026-12-29T19:12:53+08:00",
-      "published_display": "19:12"
+      "published_display": "19:12",
+      "excerpt": "The undocumented “Umber Finch” module was collecting information about users’ computers without clear notice.﻿ The undocumented “Umber Finch” module was collecting information about users’ computers without clear notice.﻿ Anthropic has removed an intrusive module from the Claude Desktop app that was used to silently gather information about some users’ devices, following backlash that described the inspection featur…"
     },
     {
       "id": "078b70294c437b0e",
@@ -225,5 +483,10 @@
       "published_at": "2026-12-29T17:03:00+08:00",
       "published_display": "17:03"
     }
-  ]
+  ],
+  "ai_brief": {
+    "tldr": [],
+    "highlight_ids": [],
+    "model": "github-models/openai/gpt-4o-mini"
+  }
 }
