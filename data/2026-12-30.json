@@ -1,11 +1,11 @@
 {
   "date": "2026-12-30",
   "issue_number": 2,
-  "generated_at": "2026-12-30T10:52:59.373842+08:00",
+  "generated_at": "2026-12-30T13:08:03.370252+08:00",
   "total_count": 40,
   "filtered_count": 0,
   "clustered_count": 0,
-  "hydrated_count": 6,
+  "hydrated_count": 2,
   "editor_pick_count": 0,
   "categories": [
     "时政要闻",
@@ -14,6 +14,55 @@
   ],
   "failed_feeds": [],
   "items": [
+    {
+      "id": "a5e82c932e893f15",
+      "title": "Adoption rights campaigner Philomena Lee dies",
+      "link": "https://www.bbc.co.uk/news/articles/cme33450xl04o?at_medium=RSS&at_campaign=rss",
+      "summary": "Her search for the son she was forced to give up for adoption inspired the Oscar-nominated film Philomena and lead to real-world change.",
+      "source": "BBC World",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T13:07:00+08:00",
+      "published_display": "13:07",
+      "summary_zh": "她对被迫放弃的儿子的寻找激发了奥斯卡提名电影《菲洛梅娜》的灵感，并导致了现实世界的变化。",
+      "ai_source": "translate_fallback",
+      "title_zh": "收养权活动家菲洛梅娜·李去世"
+    },
+    {
+      "id": "fd9910ee52fd3797",
+      "title": "Google says cutting-edge AI code stolen in Christmas hack",
+      "link": "https://www.bbc.co.uk/news/articles/cw3dd82971jgo?at_medium=RSS&at_campaign=rss",
+      "summary": "The breach adds to a wave of cyber-attacks that have been linked to the rise of advanced new AI systems.",
+      "source": "BBC World",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T11:43:45+08:00",
+      "published_display": "11:43",
+      "title_zh": "谷歌称尖端人工智能代码在圣诞节黑客攻击中被盗",
+      "ai_source": "translate_fallback",
+      "summary_zh": "这次泄露加剧了与先进的新人工智能系统的兴起有关的网络攻击浪潮。"
+    },
+    {
+      "id": "3c90f20b5193b5f5",
+      "title": "'Rig and die': Nigeria's controversial campaign against voter fraud",
+      "link": "https://www.bbc.co.uk/news/articles/cq999vg4y8lpo?at_medium=RSS&at_campaign=rss",
+      "summary": "A slogan aimed at warning about possible vote-rigging could instead be interpreted as a threat.",
+      "source": "BBC World",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T11:31:51+08:00",
+      "published_display": "11:31",
+      "title_zh": "“Rig and die”：尼日利亚备受争议的打击选民欺诈运动",
+      "ai_source": "translate_fallback",
+      "summary_zh": "旨在警告可能存在的舞弊行为的口号可能会被解读为威胁。"
+    },
+    {
+      "id": "d56600b0465d277a",
+      "title": "梁杰财悲剧发生后，被放大的网络对立与重现的社区裂痕",
+      "link": "https://cn.nytimes.com/usa/20261230/subway-killing-response-online-in-person/?utm_source=RSS",
+      "summary": "梁杰财的遇害在纽约及网络上点燃了围绕种族的充满恶意的讨论，也撕开了美国黑人与亚裔社区之间的裂痕。这两个社区有着悠久的团结历史，但也有着持续数十年的摩擦史。 Ahmed Gaber for The New York Times 中国移民梁杰财遇害引发了大量同情，但也引来恶意评论。",
+      "source": "纽约时报中文网",
+      "category": "时政要闻",
+      "published_at": "2026-12-30T11:16:59+08:00",
+      "published_display": "11:16"
+    },
     {
       "id": "00f833076ef28cf1",
       "title": "习近平党内清洗给中国带来日益严重的风险",
@@ -26,19 +75,6 @@
       "excerpt": "清洗行动扼杀了基层官员的独立思考和主动性。习近平所灌输的恐惧文化也使潜在的继任者难以建立在他卸任后有效执政所需的地位和人脉。"
     },
     {
-      "id": "0a29bcb4d0c7f919",
-      "title": "Four dead after storms in US northeast as West Coast braces for severe weather",
-      "link": "https://www.bbc.co.uk/news/articles/cmeqqj05qlj4o?at_medium=RSS&at_campaign=rss",
-      "summary": "After already being hit by severe storms last week, parts of the eastern US are struggling with power outages and flooded roads with the latest bad weather.",
-      "source": "BBC World",
-      "category": "时政要闻",
-      "published_at": "2026-12-30T10:28:36+08:00",
-      "published_display": "10:28",
-      "summary_zh": "继上周遭受严重风暴袭击后，美国东部部分地区因最近的恶劣天气而面临停电和道路被淹的困境。",
-      "ai_source": "translate_fallback",
-      "title_zh": "美国东北部暴风雨造成四人死亡，西海岸准备迎接恶劣天气"
-    },
-    {
       "id": "298f33f28b4f2e74",
       "title": "美国轰炸古巴如何影响中国在拉美战略部署？",
       "link": "https://www.bbc.com/zhongwen/articles/cv622x0y9g75o/trad?at_medium=RSS&at_campaign=rss",
@@ -48,32 +84,6 @@
       "published_at": "2026-12-30T09:53:25+08:00",
       "published_display": "09:53",
       "excerpt": "美国总统特朗普（Donald Trump；川普）下令美军对古巴首都哈瓦那（Havana；夏湾拿）的军事设施及海军造船厂发动“精准打击”，声称摧毁当地的无人机及导弹计划，引发中国批评。 美国近年多次指控古巴与中国及俄罗斯等战略对手合作，亦关注中国据称利用古巴的情报设施监控美国军事活动。中古双方已否认指控。 美军此次行动是否意在削弱中国在西半球的战略布局？北京会如何回应？事件又会否改变拉丁美洲国家在中美之间的选择，甚至影响台海局势？ BBC中文访问研究中美关系及拉丁美洲事务专家，梳理中古两国关系连结，分析美国军事行动背后的战略考量及其潜在影响。"
-    },
-    {
-      "id": "e1598f01edd109db",
-      "title": "Cuba backlash puts distance between US and European allies",
-      "link": "https://www.bbc.co.uk/news/videos/cvgll0pk1pzzo?at_medium=RSS&at_campaign=rss",
-      "summary": "The BBC's Tom Bateman explains how the emergency UN meeting seemed to put distance between US and its European allies.",
-      "source": "BBC World",
-      "category": "时政要闻",
-      "published_at": "2026-12-30T09:33:11+08:00",
-      "published_display": "09:33",
-      "title_zh": "古巴的强烈反对导致美国和欧洲盟友之间的距离",
-      "ai_source": "translate_fallback",
-      "summary_zh": "BBC 的汤姆·贝特曼 (Tom Bateman) 解释了联合国紧急会议如何拉开了美国与其欧洲盟友之间的距离。"
-    },
-    {
-      "id": "e19afed896f8a644",
-      "title": "US defends attack on Cuba after fierce criticism from China and Russia at emergency UN meeting",
-      "link": "https://www.bbc.co.uk/news/articles/cm4gg0p7ljnyo?at_medium=RSS&at_campaign=rss",
-      "summary": "UN Secretary General António Guterres accused the US of breaching international law with the strike.",
-      "source": "BBC World",
-      "category": "时政要闻",
-      "published_at": "2026-12-30T09:21:28+08:00",
-      "published_display": "09:21",
-      "title_zh": "在联合国紧急会议上遭到中国和俄罗斯的猛烈批评后，美国为对古巴的袭击进行辩护",
-      "ai_source": "translate_fallback",
-      "summary_zh": "联合国秘书长安东尼奥·古特雷斯指责美国的袭击违反了国际法。"
     },
     {
       "id": "bc5edec5330806ea",
@@ -96,17 +106,6 @@
       "published_at": "2026-12-30T08:24:10+08:00",
       "published_display": "08:24",
       "excerpt": "你生命中每多一个“有毒”的人，生理年龄可能就会增加5.7个月。这是保护自己的方法。 第一类是能够带来纯粹快乐的人——每次见面，他们总能让你的心情变好；第二类完全相反，是会为你带来负面影响的人，他们令人难以忍受，只要有可能，你都会主动避免与他们相处。 然而两者之间还有一类关系，称为“矛盾关系”（ambivalent ties）：这些人带给你的帮助和伤害不相上下。他们可能是你的父母、兄弟姊妹、同事、朋友，甚至是伴侣。 与真正的敌人不同，你对他们有一定程度的喜爱甚至爱意，因此会尊重他们的意见，也关心他们的福祉；但与此同时他们又不断令你失望、沮丧和受伤。 他们可能情绪起伏很大，时而热情、时而冷淡，全视乎当下的心情。也可能经常把你卷入自己混乱的私人生活，让你在毫无防备之下失去内心平静。"
-    },
-    {
-      "id": "13aa33578e9ae3e3",
-      "title": "国安案件判决、宏福苑追责、五年规划——2026港澳年终回顾",
-      "link": "https://www.bbc.com/zhongwen/articles/ck200jzy0wgno/trad?at_medium=RSS&at_campaign=rss",
-      "summary": "2026年，“国家安全”仍是香港及澳门的主轴；宏福苑大火的影响亦贯穿全年。与此同时，香港逐步趋向融入中国策略。 2026年，香港及澳门多宗国安案件审结。在国安框架全面落实后，港府施政重心转向全方位对接国家发展大局。 黎智英、支联会骨干及黄之锋等人被判入狱，判决引发国际回响。澳门也迅速完成首宗国案审判。 与此同时，港府首次制定五年规划，进一步对接中国的发展战略。在经济增长预测上调之际，政府的管治模式与政策方向也出现新变化。 去年造成168人死亡的大埔宏福苑火灾，其影响贯穿20…",
-      "source": "BBC 中文",
-      "category": "时政要闻",
-      "published_at": "2026-12-30T08:24:05+08:00",
-      "published_display": "08:24",
-      "excerpt": "2026年，“国家安全”仍是香港及澳门的主轴；宏福苑大火的影响亦贯穿全年。与此同时，香港逐步趋向融入中国策略。 2026年，香港及澳门多宗国安案件审结。在国安框架全面落实后，港府施政重心转向全方位对接国家发展大局。 黎智英、支联会骨干及黄之锋等人被判入狱，判决引发国际回响。澳门也迅速完成首宗国案审判。 与此同时，港府首次制定五年规划，进一步对接中国的发展战略。在经济增长预测上调之际，政府的管治模式与政策方向也出现新变化。 去年造成168人死亡的大埔宏福苑火灾，其影响贯穿2026年。从灾民安置、调查问责到周年悼念，这场灾难持续牵动香港社会。"
     },
     {
       "id": "b47b6dbd95f2633f",
@@ -135,6 +134,32 @@
       "summary_zh": "古巴海军造船厂所在的卡萨布兰卡附近是一个工人阶级渔业社区，人们已经在食品、电力、水和其他基本必需品的短缺中挣扎。"
     },
     {
+      "id": "c39175bfd5e6c88a",
+      "title": "China's stock market is headed for its worst year since 2022. Here’s what to expect in 2027",
+      "link": "https://www.cnbc.com/2026/12/30/china-stock-slump-ai-2027.html",
+      "summary": "Chinese stocks are headed for their worst year since 2022 despite the country's emergence as a powerhouse in AI which has lifted tech-heavy Asian indexes.",
+      "source": "CNBC Top",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T12:51:27+08:00",
+      "published_display": "12:51",
+      "title_zh": "中国股市或创2022年以来最差年度表现，2027年展望",
+      "summary_zh": "尽管中国在人工智能领域崛起并带动亚洲科技股指数走高，中国股市仍将录得2022年以来最差年度表现，市场关注2027年走势。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "517b0cc7eda30c22",
+      "title": "Claude Desktop privacy backlash tests Anthropic’s safety pitch",
+      "link": "https://www.cnbc.com/2026/12/30/anthropic-claude-privacy-backlash.html",
+      "summary": "Anthropic's undisclosed Claude Desktop test collected device data, prompting some users to question what else the app could access.",
+      "source": "CNBC Top",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T12:37:33+08:00",
+      "published_display": "12:37",
+      "title_zh": "Claude Desktop未披露测试收集设备数据引发隐私争议",
+      "summary_zh": "Anthropic在Claude Desktop中开展未披露的测试并收集设备数据，引发用户质疑该应用还可能访问哪些信息，其安全承诺面临考验。",
+      "ai_source": "deepseek-chat"
+    },
+    {
       "id": "a2e7548baabb4971",
       "title": "Trump says US in ‘extremely good talks’ with Cuba",
       "link": "https://www.ft.com/content/028b0142-28f4-4926-862e-090b3958622e?syn-25a6b1a6=1",
@@ -145,19 +170,6 @@
       "published_display": "10:07",
       "title_zh": "特朗普称美古正进行“极佳谈判”，拉美盟友齐聚声援空袭",
       "summary_zh": "特朗普表示美国与古巴正进行“极佳谈判”，并召集拉美盟友表态，以回应国际社会对其空袭行动的批评，凸显美方在拉美政策上的强硬姿态。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "fabb4d2b6996fd05",
-      "title": "Asian bank cyberattacks led to $20 million in unauthorized transfers. What could change in 2027",
-      "link": "https://www.cnbc.com/2026/12/30/asia-bank-cyberattacks-transfer-delays.html",
-      "summary": "Four attacks on Asian banks led to about $20 million in unauthorized transfers. Customers could face tighter limits and longer waits in 2027.",
-      "source": "CNBC Top",
-      "category": "财经洞察",
-      "published_at": "2026-12-30T09:46:12+08:00",
-      "published_display": "09:46",
-      "title_zh": "亚洲银行遭网络攻击致2000万美元未授权转账，2027年或收紧限制",
-      "summary_zh": "亚洲四家银行遭网络攻击，约2000万美元资金被未授权转出；监管或于2027年收紧客户转账限额并延长审核等待时间，以强化风控。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -197,19 +209,6 @@
       "published_display": "09:33",
       "title_zh": "道指与标普500出现2025年4月以来首次“死亡交叉”",
       "summary_zh": "道琼斯工业平均指数与标普500指数出现自2025年4月以来的首次“死亡交叉”，分析师指出该信号多为滞后指标，但仍值得关注。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "3aa5e8f88fde7bf3",
-      "title": "Stock futures flat as Santa rally wavers, traders brace for Fed minutes: Live updates",
-      "link": "https://www.cnbc.com/2026/12/29/stock-market-today-live-updates.html",
-      "summary": "The Nasdaq Composite gave up its early Santa rally gains on Tuesday, while the Dow Jones Industrial Average and S&P 500 remain in the green for the period.",
-      "source": "CNBC Top",
-      "category": "财经洞察",
-      "published_at": "2026-12-30T08:24:26+08:00",
-      "published_display": "08:24",
-      "title_zh": "圣诞行情摇摆，美股期货持平，交易员等待美联储会议纪要",
-      "summary_zh": "纳斯达克综合指数周二回吐早盘圣诞行情涨幅，道指与标普500仍维持区间上涨；美股期货持平，交易员正等待美联储会议纪要公布。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -357,6 +356,19 @@
       "ai_source": "deepseek-chat"
     },
     {
+      "id": "5f58fa730940db2c",
+      "title": "Ask HN: Best short but information dense books?",
+      "link": "https://news.ycombinator.com/item?id=51109767",
+      "summary": "For example one I came across that I found really great is called The Machinery of Life It basically explains how proteins are made and lots of different cellular machinery/processes in about 150 pages with a bunch of visualizations Any other books like this…",
+      "source": "Hacker News Best",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T04:50:58+08:00",
+      "published_display": "04:50",
+      "title_zh": "HN讨论：有哪些篇幅短但信息密度高的好书",
+      "summary_zh": "Hacker News用户征集篇幅短、信息密度高的书籍，举例《The Machinery of Life》约150页便讲清蛋白质合成与多种细胞机制，并配大量图示。",
+      "ai_source": "deepseek-chat"
+    },
+    {
       "id": "3475446aa9fd384b",
       "title": "Politics overrules personal experience: partisanship and antidepressants",
       "link": "https://arstechnica.com/science/2026/12/rfk-jr-may-have-exacerbated-partisan-polarization-on-antidepressants/",
@@ -408,20 +420,6 @@
       "excerpt": "Any user on most Linux systems could pick the character set su uses for errors. It led to root (CVE-2026-136270). glibc fixed it on December 8, 2026. For 26 years, any user on most Linux systems could pick the character set su uses for its error messages. Our agents got root, before any password prompt, while testing how it reported an invalid option in UTF-7. We reproduced the bug on Debian, Ubuntu, RHEL, Fedora, Amazon Linux and Arch and helped glibc fix it. Most systems are still vulnerable.",
       "title_zh": "glibc 潜伏26年的提权漏洞：无需密码即可拿到 root",
       "summary_zh": "glibc 存在长达26年的漏洞，普通用户可控制 su 报错信息的字符集，在密码提示前即获得 root 权限，编号 CVE-2026-136270，已在 Debian、Ubuntu、RHEL 等系统复现，glibc 于12月8日修复。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "ce2ffe5e2601e0ab",
-      "title": "Why Anthropic is a bad company",
-      "link": "https://osano.ai/words/anthropic-is-evil",
-      "summary": "Anthropic: The Terrible, Horrible, No Good, Very Bad Company - It's time to #declaude On Christmas Day a tiny Australian startup called Little Mochi Scrubs paid Anthropic $264 for a Claude Team account.",
-      "source": "Hacker News Best",
-      "category": "科技与前沿",
-      "published_at": "2026-12-30T02:35:08+08:00",
-      "published_display": "02:35",
-      "excerpt": "Anthropic: The Terrible, Horrible, No Good, Very Bad Company - It's time to #declaude On Christmas Day a tiny Australian startup called Little Mochi Scrubs paid Anthropic $264 for a Claude Team account. The company was getting ready to launch a line of scrubs for nurses, carers and vets. They upgraded the plan the next day. On the 27th they added two employees. About ten minutes later Anthropic suspended the entire company's account. Our whole Claude Team organization was suspended on 27 Dec.",
-      "title_zh": "Anthropic 被指随意封号：小企业付费后团队账户遭停用",
-      "summary_zh": "一家澳大利亚初创公司付费购买 Claude Team 账户并升级套餐、新增两名员工后约十分钟，整个组织账户即被 Anthropic 停用，作者据此批评其封号政策并呼吁用户弃用 Claude。",
       "ai_source": "deepseek-chat"
     },
     {
