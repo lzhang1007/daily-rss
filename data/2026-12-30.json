@@ -1,11 +1,11 @@
 {
   "date": "2026-12-30",
   "issue_number": 2,
-  "generated_at": "2026-12-30T13:49:20.082255+08:00",
+  "generated_at": "2026-12-30T14:47:31.429831+08:00",
   "total_count": 40,
-  "filtered_count": 8,
+  "filtered_count": 7,
   "clustered_count": 0,
-  "hydrated_count": 2,
+  "hydrated_count": 1,
   "editor_pick_count": 0,
   "categories": [
     "时政要闻",
@@ -15,30 +15,30 @@
   "failed_feeds": [],
   "items": [
     {
-      "id": "e19afed896f8a644",
-      "title": "Trump suggests Iran could have supplied weaponry to Cuba after US faces criticism at UN",
-      "link": "https://www.bbc.co.uk/news/articles/cm4gg0p7ljnyo?at_medium=RSS&at_campaign=rss",
-      "summary": "The US president has sought to justify Monday's strike on Cuba, which the UN chief says violated international law.",
+      "id": "ac57589954051e2d",
+      "title": "Cuba should have 'democracy at all costs', Fidel Castro's exiled daughter tells BBC",
+      "link": "https://www.bbc.co.uk/news/videos/cwlyy3x7j8xmo?at_medium=RSS&at_campaign=rss",
+      "summary": "Alina Fernández, who lives in the US, says she hopes that military action against Cuba will help bring political change in her homeland.",
       "source": "BBC World",
       "category": "时政要闻",
-      "published_at": "2026-12-30T13:08:30+08:00",
-      "published_display": "13:08",
-      "title_zh": "特朗普称伊朗或向古巴供武，美国在联合国遭批评",
-      "summary_zh": "特朗普为周一打击古巴辩护，暗示伊朗可能向古巴提供武器；联合国秘书长指该行动违反国际法，美方在联合国面临批评。",
+      "published_at": "2026-12-30T14:10:02+08:00",
+      "published_display": "14:10",
+      "title_zh": "卡斯特罗流亡女儿呼吁古巴实现民主",
+      "summary_zh": "流亡美国的菲德尔·卡斯特罗女儿阿丽娜·费尔南德斯接受采访时表示，希望针对古巴的军事行动能推动其祖国发生政治变革，并主张古巴应不惜代价实现民主。",
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "a5e82c932e893f15",
-      "title": "Adoption rights campaigner Philomena Lee dies",
-      "link": "https://www.bbc.co.uk/news/articles/cme33450xl04o?at_medium=RSS&at_campaign=rss",
-      "summary": "Her search for the son she was forced to give up for adoption inspired the Oscar-nominated film Philomena and lead to real-world change.",
+      "id": "6a218f47b9c29a3d",
+      "title": "AI allegations against award-winning Australian writer prompt magazine to remove stories",
+      "link": "https://www.bbc.co.uk/news/articles/cjy55nv46xzpo?at_medium=RSS&at_campaign=rss",
+      "summary": "The journal says it pulled stories by Kailum Graves due to \"troubling\" claims they were AI-generated.",
       "source": "BBC World",
       "category": "时政要闻",
-      "published_at": "2026-12-30T13:07:00+08:00",
-      "published_display": "13:07",
-      "summary_zh": "爱尔兰收养权活动人士菲洛梅娜·李去世，她寻找被迫送养儿子的经历促成奥斯卡提名影片《菲洛梅娜》，并推动现实制度改变。",
-      "ai_source": "deepseek-chat",
-      "title_zh": "爱尔兰收养权活动人士菲洛梅娜·李去世"
+      "published_at": "2026-12-30T13:09:28+08:00",
+      "published_display": "13:09",
+      "title_zh": "澳获奖作家被指用AI写作，杂志撤稿",
+      "summary_zh": "一家期刊因有关获奖澳大利亚作家凯勒姆·格雷夫斯作品由人工智能生成的指控“令人不安”，决定撤下其已发表的多篇故事，引发对文学创作真实性的关注。",
+      "ai_source": "deepseek-chat"
     },
     {
       "id": "d56600b0465d277a",
@@ -49,7 +49,7 @@
       "category": "时政要闻",
       "published_at": "2026-12-30T11:16:59+08:00",
       "published_display": "11:16",
-      "summary_zh": "中国移民梁杰财在纽约遇害后，网络出现大量恶意种族言论，放大美国黑人与亚裔社区长期存在的摩擦与裂痕，尽管两群体也有团结历史。",
+      "summary_zh": "中国移民梁杰财在纽约遇害后，网络与社区围绕种族问题出现大量恶意讨论，凸显美国黑人与亚裔社区既有长期团结历史、也存在数十年摩擦的复杂关系。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -62,7 +62,7 @@
       "published_at": "2026-12-30T09:53:25+08:00",
       "published_display": "09:53",
       "excerpt": "美国总统特朗普（Donald Trump；川普）下令美军对古巴首都哈瓦那（Havana；夏湾拿）的军事设施及海军造船厂发动“精准打击”，声称摧毁当地的无人机及导弹计划，引发中国批评。 美国近年多次指控古巴与中国及俄罗斯等战略对手合作，亦关注中国据称利用古巴的情报设施监控美国军事活动。中古双方已否认指控。 美军此次行动是否意在削弱中国在西半球的战略布局？北京会如何回应？事件又会否改变拉丁美洲国家在中美之间的选择，甚至影响台海局势？ BBC中文访问研究中美关系及拉丁美洲事务专家，梳理中古两国关系连结，分析美国军事行动背后的战略考量及其潜在影响。",
-      "summary_zh": "特朗普下令美军对哈瓦那军事设施及海军造船厂实施精准打击，称摧毁当地无人机与导弹计划，引发中国批评；专家分析此举是否意在削弱中国在拉美布局。",
+      "summary_zh": "特朗普下令美军对哈瓦那军事设施及海军造船厂实施“精准打击”，称摧毁当地无人机与导弹计划，引发中国批评；专家分析此举是否意在削弱中国在拉美的战略布局。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -75,7 +75,7 @@
       "published_at": "2026-12-30T08:24:10+08:00",
       "published_display": "08:24",
       "excerpt": "你生命中每多一个“有毒”的人，生理年龄可能就会增加5.7个月。这是保护自己的方法。 第一类是能够带来纯粹快乐的人——每次见面，他们总能让你的心情变好；第二类完全相反，是会为你带来负面影响的人，他们令人难以忍受，只要有可能，你都会主动避免与他们相处。 然而两者之间还有一类关系，称为“矛盾关系”（ambivalent ties）：这些人带给你的帮助和伤害不相上下。他们可能是你的父母、兄弟姊妹、同事、朋友，甚至是伴侣。 与真正的敌人不同，你对他们有一定程度的喜爱甚至爱意，因此会尊重他们的意见，也关心他们的福祉；但与此同时他们又不断令你失望、沮丧和受伤。 他们可能情绪起伏很大，时而热情、时而冷淡，全视乎当下的心情。也可能经常把你卷入自己混乱的私人生活，让你在毫无防备之下失去内心平静。",
-      "summary_zh": "研究显示，每多一个“有毒”关系对象，生理年龄可能增加约5.7个月；文章区分带来快乐、负面影响及矛盾关系三类人际联结，并给出自我保护方法。",
+      "summary_zh": "研究显示，与“有毒”或矛盾关系家人相处会加速生理衰老，每多一个此类关系，生理年龄可能增加约5.7个月，文章同时给出保护自身的方法。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -87,7 +87,7 @@
       "category": "时政要闻",
       "published_at": "2026-12-30T07:09:06+08:00",
       "published_display": "07:09",
-      "summary_zh": "白宫面临新压力，被要求提供证据证明古巴威胁严重到足以支持周一空袭；民主党人质疑特朗普论据，盟友呼吁各方保持克制。",
+      "summary_zh": "白宫面临新的压力，被要求提供证据证明古巴构成的威胁严重到足以支持美国周一发动空袭；民主党人质疑特朗普的论据，盟友则呼吁各方保持克制。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -99,7 +99,7 @@
       "category": "时政要闻",
       "published_at": "2026-12-30T07:00:54+08:00",
       "published_display": "07:00",
-      "summary_zh": "法国《世界报》称，特朗普在台湾地位问题上多次公开表态接近中国立场，偏离美国维持台海现状的传统政策，被视为习近平的重要外交胜利。",
+      "summary_zh": "法国《世界报》称，特朗普在台湾地位问题上不断向中国让步，公开讲话日益接近北京立场，习近平取得重要外交胜利，这与美国长期维持台海现状的政策明显不同。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -111,9 +111,9 @@
       "category": "时政要闻",
       "published_at": "2026-12-30T06:11:00+08:00",
       "published_display": "06:11",
-      "title_zh": "联合国谴责美国打击古巴，迈阿密却欢呼支持",
+      "title_zh": "联合国谴责美国打击古巴，迈阿密却欢呼",
       "ai_source": "deepseek-chat",
-      "summary_zh": "国际社会对美国打击古巴的批评持续升温，联合国予以谴责；哈瓦那与迈阿密反应截然不同，凸显华盛顿行动引发的分歧。"
+      "summary_zh": "国际社会对美国打击古巴的批评持续升温，联合国予以谴责，而哈瓦那与迈阿密的反应截然不同，反映出各方对华盛顿行动的分歧立场。"
     },
     {
       "id": "28db3509fcbf03d7",
@@ -124,7 +124,7 @@
       "category": "时政要闻",
       "published_at": "2026-12-30T01:24:23+08:00",
       "published_display": "01:24",
-      "summary_zh": "特朗普称古巴已成美国对手或潜在对手的登陆基地，但他对中俄态度并不对抗，这种反差令本已混乱的美国外交政策面临新风险。",
+      "summary_zh": "特朗普称古巴已成为美国对手或潜在对手的登陆基地，但他对中俄态度明显不具对抗性，这种反差给本已混乱的美国外交政策带来新的风险。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -136,81 +136,82 @@
       "category": "时政要闻",
       "published_at": "2026-12-30T00:19:00+08:00",
       "published_display": "00:19",
-      "summary_zh": "普京承认上周一枚俄罗斯巡航导弹进入芬兰领空，称系技术故障导致的意外；俄方还证实一架军用运输机短暂侵犯芬兰领空，分析认为罕见认错意在避免与北约升级。",
+      "summary_zh": "普京承认上周一枚俄罗斯巡航导弹进入芬兰领空，称系技术故障导致的“意外事件”，俄方还证实一架军用运输机曾短暂侵犯芬兰领空，分析认为此举意在避免与北约紧张升级。",
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "fabb4d2b6996fd05",
-      "title": "Asian bank cyberattacks led to $20 million in unauthorized transfers. Customers could face longer waits",
-      "link": "https://www.cnbc.com/2026/12/30/asia-bank-cyberattacks-transfer-delays.html",
-      "summary": "Four attacks on Asian banks led to about $20 million in unauthorized transfers. Customers could face tighter limits and longer waits in 2027.",
+      "id": "43a283f9d6198c3d",
+      "title": "The boldest bitcoin predictions for 2027 are in — from $25,000 to $150,000",
+      "link": "https://www.cnbc.com/2026/12/30/bitcoin-price-predictions-2027.html",
+      "summary": "Many commentators saw bitcoin hitting new highs in 2026, but that did not materialize due to security concerns and macro factors weighing on the market.",
       "source": "CNBC Top",
       "category": "财经洞察",
-      "published_at": "2026-12-30T13:42:45+08:00",
-      "published_display": "13:42",
-      "title_zh": "亚洲银行遭网络攻击致2000万美元被盗转，客户或面临更长等待",
-      "summary_zh": "亚洲四家银行遭遇网络攻击，约2000万美元资金被未经授权转出。事件或促使银行收紧风控，客户在2027年可能面临更严格的交易限额和更长的处理等待。",
+      "published_at": "2026-12-30T14:44:35+08:00",
+      "published_display": "14:44",
+      "title_zh": "2027年比特币最激进预测出炉：区间2.5万至15万美元",
+      "summary_zh": "多家机构给出2027年比特币价格预测，区间从2.5万美元到15万美元。2026年因安全担忧与宏观因素压制，市场预期的比特币新高并未出现。",
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "a9cc42e6e4a16a7e",
-      "title": "如何对抗AI 虚无主义？",
-      "link": "https://www.huxiu.com/article/4918363.html?f=rss",
-      "summary": "本文来自微信公众号： 碳基智 ，作者：碳基智，原文标题：《如何对抗 AI 虚无主义？》 3年前，我在跟一位知识图谱领域的专家闲聊时提到： AI好像是所有技术中可能最特别的一个，当你研究它越深入，就会开始被宏大的命题给卷入，最后陷入到人类的命运，哲学的思辨中，不可自拔。 3年后的今天，AI范式的数次“迭代”、智能体产品的迅速普及，人类开始沦为点击“批准”按钮的卡点，面对这沛然莫之能御的滔天巨浪，人们开始用Sleep is all you need的大睡理论积极怠工——既然学不动也追不上，那干脆就躺平了。",
+      "id": "fc7e9566f9f97468",
+      "title": "日韩股市2026年收官！日经225指数、韩国KOSPI指数全年均涨超20%，日元午后走强",
+      "link": "https://wallstreetcn.com/articles/3789207",
+      "summary": "全球市场在2026年收官之际迎来买盘回流，但AI监管、芯片出口限制和美联储加息预期，正让2027年的投资前景更趋复杂。 周三是今年倒数第二个交易日，亚太股市和美股股指期货走高。2026年日经225指数全年收涨21%，涨幅超万点；韩国KOSPI指数全年收涨近23%。个股方面，三星电子股价全年收涨逾46%，SK海力士收涨逾72%。 日元是汇市焦点。日元午后突然走强，盘中一度上涨0.4%，至1美元兑162.05日元。美债在周二下跌后企稳，10年期美债收益率仍处于约5.07%的水平。 反弹并未消除市场疑虑。",
+      "source": "华尔街见闻",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T14:43:09+08:00",
+      "published_display": "14:43",
+      "summary_zh": "2026年日经225指数全年涨21%、韩国KOSPI涨近23%，三星电子与SK海力士分别涨逾46%和72%；日元午后走强至162.05，10年期美债收益率约5.07%。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "5749c10daa762810",
+      "title": "越南将于1月5日起开放加密货币市场和比特币交易",
+      "link": "https://wallstreetcn.com/articles/3789206",
+      "summary": "越南首个持牌加密资产交易市场将于2027年1月5日启动，比特币交易随之开放。首张牌照同时开启6个月过渡期，期满后，越南投资者继续使用无牌平台将面临处罚风险。 据彭博报道，越南《先锋报》（Tien Phong）援引财政部和Sacom Crypto Asset Exchange（SCEX）的信息称，越南将允许在本土交易所买卖加密货币，SCEX将成为该国首家提供比特币交易的持牌平台。SCEX已在12月28日向监管机构提交通知，确认将于1月5日正式提供服务。 最关键的时间节点是2027年6月24日。",
+      "source": "华尔街见闻",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T14:39:05+08:00",
+      "published_display": "14:39",
+      "summary_zh": "越南首个持牌加密资产交易平台SCEX将于2027年1月5日启动比特币交易，并设6个月过渡期；期满后投资者继续使用无牌平台将面临处罚。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "8f01ac481cd0c643",
+      "title": "Young people have 'important part' in politics",
+      "link": "https://www.bbc.co.uk/news/articles/cw077zpv8kyko?at_medium=RSS&at_campaign=rss",
+      "summary": "Young politicians across the Channel Islands say they want to bring a younger voice into politics.",
+      "source": "BBC Business",
+      "category": "财经洞察",
+      "published_at": "2026-12-30T14:38:21+08:00",
+      "published_display": "14:38",
+      "title_zh": "海峡群岛年轻政客呼吁为政治注入年轻声音",
+      "summary_zh": "海峡群岛多位年轻政客表示，希望把更年轻的声音带入当地政治，强调青年在政治中扮演重要角色，并推动代际议题获得更多关注。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "ea9e5f801a28435c",
+      "title": "贾可：马拉松计时车上的车钥匙难题",
+      "link": "https://www.huxiu.com/article/4918382.html?f=rss",
+      "summary": "本文来自微信公众号： 汽车商业评论 ，编辑：|黄大路，作者：推动新汽车向前进 2026年12月27日早晨7点半，海口日月广场。发令枪一响，跑在最前面的马拉松运动员就超过了计时车。 担任计时车的是一辆智界RX。车顶上的计时屏已经开始走字，车却没有走。浩浩荡荡的队伍从它两边绕了过去。 海口马拉松的组织者为“计时车故障”道了歉。 第二天晚上，智界汽车董事长兼CEO郭锐在微博上解释，工作人员不熟悉卡片钥匙的操作方式。他最后说：“智界RX是完全没问题的！” 这张卡片数字钥匙究竟怎么用？",
       "source": "虎嗅网",
       "category": "财经洞察",
-      "published_at": "2026-12-30T13:36:52+08:00",
-      "published_display": "13:36",
-      "summary_zh": "文章探讨AI快速迭代下人们陷入的虚无感：智能体普及使人类沦为点击批准的卡点，面对难以追赶的技术浪潮，部分人选择躺平怠工，并追问如何对抗这种AI虚无主义。",
+      "published_at": "2026-12-30T14:36:14+08:00",
+      "published_display": "14:36",
+      "summary_zh": "海口马拉松计时车智界RX因工作人员不熟悉卡片钥匙操作未能启动，运动员从两侧绕过；组织方致歉，智界董事长称车辆本身没有问题。",
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "3aa5e8f88fde7bf3",
-      "title": "Stock futures slightly higher as Santa rally wavers, traders brace for Fed minutes: Live updates",
-      "link": "https://www.cnbc.com/2026/12/29/stock-market-today-live-updates.html",
-      "summary": "The Nasdaq Composite gave up its early Santa rally gains on Tuesday, while the Dow Jones Industrial Average and S&P 500 remain in the green for the period.",
+      "id": "ed00044ed5dc1389",
+      "title": "Oracle lines up to $15.7 billion from Broadcom for OpenAI chips, report says",
+      "link": "https://www.cnbc.com/2026/12/30/oracle-broadcom-financing-openai-chips.html",
+      "summary": "Oracle could buy the chips and lease them to OpenAI, The Information reported. The custom processors could reduce OpenAI’s reliance on Nvidia for inference.",
       "source": "CNBC Top",
       "category": "财经洞察",
-      "published_at": "2026-12-30T13:31:38+08:00",
-      "published_display": "13:31",
-      "title_zh": "美股期货微涨，圣诞行情摇摆，交易员等待美联储会议纪要",
-      "summary_zh": "美股期货小幅走高，圣诞行情走势反复。纳斯达克综合指数周二回吐早盘涨幅，道指与标普500仍保持上涨，交易员正等待美联储会议纪要公布。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "1823878e8bb627e7",
-      "title": "A股三大股指午后拉升翻红，双创指数齐涨，中字头个股走强，AI硬件局部反弹，恒指涨超1%，科网股普涨",
-      "link": "https://wallstreetcn.com/articles/3789187",
-      "summary": "中字头个股逆势走强，此前，国务院国资委将指导中央企业进一步深化落实《关于支持中央企业控股上市公司股票回购增持的意见》，将股票回购注销作为市值管理的重要工具和长期性基础性投资者回报安排，在央企控股上市公司股价非理性下跌等情况下积极增持股票。 12月30日，A股午后快速走高，三大股指集体翻红，创业板此前一度跌1%，光模块、电路板、光纤等AI硬件股反弹，带动科创综指、科创50拉升转涨，AI安全、网络安全概念股继续活跃，电池产业链反弹，央企、海运、保险等板块走强。物理AI、机器人、CRO等概念股承压。",
-      "source": "华尔街见闻",
-      "category": "财经洞察",
-      "published_at": "2026-12-30T13:25:44+08:00",
-      "published_display": "13:25",
-      "summary_zh": "12月30日A股午后快速拉升，三大股指集体翻红，创业板此前一度跌1%。光模块、电路板等AI硬件股反弹带动科创指数转涨，中字头、央企、海运、保险走强，恒指涨超1%。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "80eb7f7fbaf2b308",
-      "title": "Anthropic收紧数据政策引发客户不满，OpenAI顺势争取企业用户",
-      "link": "https://wallstreetcn.com/articles/3789197",
-      "summary": "Anthropic在新模型Claude Opus 5.6上调整数据政策，API使用数据默认保留30天，引发部分客户不满。竞争对手OpenAI正借数据保护方案争取企业用户。 据科技媒体The Information 12月29日报道，此次调整打破了此前的安排。Anthropic曾向使用Opus系列模型的众多企业客户提供“零数据保留”（ZDR）保证，即不存储客户使用模型的相关信息。如今，通过应用程序编程接口（API）调用Opus 5.6的客户，数据将默认留存30天。 影响已传导至软件服务商。",
-      "source": "华尔街见闻",
-      "category": "财经洞察",
-      "published_at": "2026-12-30T13:12:53+08:00",
-      "published_display": "13:12",
-      "summary_zh": "Anthropic在Claude Opus 5.6上调整数据政策，API调用数据默认保留30天，打破此前对企业的零数据保留承诺，引发客户不满；OpenAI正借数据保护方案争取企业用户。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "b0cc40a2718e9436",
-      "title": "AI时代，小型企业的真正优势，是把自己做得足够窄、足够深",
-      "link": "https://www.huxiu.com/article/4918357.html?f=rss",
-      "summary": "本文来自微信公众号： ANO Lab ，作者：魏浩征 一家只有40多人的公司，为什么能服务头部客户？一次企业交流，让我重新思考AI时代小公司的竞争力。 前天，我和一家做某行业上游供应链数据服务的公司创始人进行了一次深入交流。 这家公司不大，团队40多人，但营收、利润和增长势头都非常不错。七八年前开始深耕这个细分领域，主要业务包括数据订阅和定制化咨询。它服务的客户中，有不少行业头部企业。近年来，还开始把业务拓展到海外市场。",
-      "source": "虎嗅网",
-      "category": "财经洞察",
-      "published_at": "2026-12-30T13:09:13+08:00",
-      "published_display": "13:09",
-      "summary_zh": "一家仅40多人的供应链数据服务公司深耕细分领域七八年，靠数据订阅与定制咨询服务多家行业头部企业并拓展海外，说明AI时代小企业的优势在于做得足够窄、足够深。",
+      "published_at": "2026-12-30T14:23:11+08:00",
+      "published_display": "14:23",
+      "title_zh": "甲骨文拟向博通采购157亿美元芯片租给OpenAI",
+      "summary_zh": "据报道，甲骨文拟向博通采购最高157亿美元定制芯片并租给OpenAI，以降低后者在推理环节对英伟达的依赖。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -222,21 +223,21 @@
       "category": "财经洞察",
       "published_at": "2026-12-30T13:00:24+08:00",
       "published_display": "13:00",
-      "title_zh": "特朗普重创古巴经济，却令其更依赖美国",
-      "summary_zh": "特朗普政府对古巴的经济施压正在重创其经济，同时华盛顿试图切断古巴与其他国家的联系，结果反而把哈瓦那更紧地拉入美国轨道，加深其对美依赖。",
+      "title_zh": "特朗普重创古巴经济，却使其更依赖美国",
+      "summary_zh": "华盛顿在切断古巴与其他国家联系的同时，正把哈瓦那更紧地拉入自身轨道，古巴经济受创后对美国的依赖反而加深。",
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "13eb85f4e71a199c",
-      "title": "India's biggest corporate feuds that went public in 2026",
-      "link": "https://www.bbc.co.uk/news/articles/cqdr11k4ge82o?at_medium=RSS&at_campaign=rss",
-      "summary": "Two of India's most respected conglomerates, the Tata and TVS groups, are navigating well-publicised boardroom disputes.",
+      "id": "fd9910ee52fd3797",
+      "title": "Google says cutting-edge AI code stolen in Christmas hack",
+      "link": "https://www.bbc.co.uk/news/articles/cw3dd82971jgo?at_medium=RSS&at_campaign=rss",
+      "summary": "The breach adds to a wave of cyber-attacks that have been linked to the rise of advanced new AI systems.",
       "source": "BBC Business",
       "category": "财经洞察",
-      "published_at": "2026-12-30T09:40:10+08:00",
-      "published_display": "09:40",
-      "title_zh": "2026年印度最受关注的企业内斗公开化",
-      "summary_zh": "2026年印度两家最受尊敬的企业集团塔塔与TVS均陷入广受关注的董事会纠纷，企业内斗公开化成为当年印度商界焦点，折射出家族与治理结构的深层矛盾。",
+      "published_at": "2026-12-30T11:43:45+08:00",
+      "published_display": "11:43",
+      "title_zh": "谷歌称圣诞期间遭黑客窃取尖端AI代码",
+      "summary_zh": "谷歌披露圣诞期间发生黑客入侵，尖端AI代码被窃取；该事件是近期与先进AI系统兴起相关的一波网络攻击之一。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -248,8 +249,8 @@
       "category": "财经洞察",
       "published_at": "2026-12-30T09:33:00+08:00",
       "published_display": "09:33",
-      "title_zh": "道指与标普500出现2025年4月以来首次“死亡交叉”",
-      "summary_zh": "道琼斯工业平均指数与标普500指数出现自2025年4月以来首次“死亡交叉”，即50日均线下穿200日均线。分析师指出该信号多为滞后指标，但仍值得关注。",
+      "title_zh": "道指与标普500出现2025年4月以来首次死亡交叉",
+      "summary_zh": "道琼斯指数与标普500指数出现自2025年4月以来首次“死亡交叉”。分析师指出该信号多为滞后指标，但仍值得关注。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -261,8 +262,21 @@
       "category": "财经洞察",
       "published_at": "2026-12-29T22:51:07+08:00",
       "published_display": "22:51",
-      "title_zh": "2026年成预测市场关键之年，2027年将迎监管考验",
-      "summary_zh": "体育赛事推动预测市场在2026年快速扩张，成为该行业的关键一年。展望2027年，法院裁决与国会立法将决定预测市场能否在更明确的监管框架下继续增长。",
+      "title_zh": "2026年成预测市场关键之年，2027年迎监管考验",
+      "summary_zh": "体育赛事推动预测市场在2026年快速扩张，成为关键一年；2027年法院裁决与国会立法将决定其监管走向与增长空间。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "0b937ebb4bc904f1",
+      "title": "Securing Android's network connections for the quantum era",
+      "link": "https://developer.android.com/blog/posts/securing-androids-network-connections-for-the-quantum-era",
+      "summary": "We are upgrading Android’s network stack to be quantum-resistant to help protect users against future quantum computing threats.",
+      "source": "Android Developers Blog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T00:14:07+08:00",
+      "published_display": "00:14",
+      "title_zh": "Android 升级网络栈，抵御未来量子计算威胁",
+      "summary_zh": "谷歌宣布升级 Android 网络栈以具备抗量子能力，旨在保护用户通信免受未来量子计算破解威胁，属于面向后量子时代的提前布局。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -274,8 +288,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-29T23:00:00+08:00",
       "published_display": "23:00",
-      "title_zh": "谷歌公布2026年12月AI进展：Gemini Titanium等新模型亮相",
-      "summary_zh": "谷歌汇总2026年12月AI动态，重点推出Gemini Titanium、Nano Banana 3与Lyria 4等前沿及创意模型，展示其在多模态生成与创作能力上的最新布局。",
+      "title_zh": "谷歌公布 2026 年 12 月 AI 最新进展",
+      "summary_zh": "谷歌汇总 2026 年 12 月 AI 动态，重点提及 Gemini Titanium、Nano Banana 3 与 Lyria 4 等前沿及创意模型，展示其在多模态生成方向的最新布局。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -287,33 +301,20 @@
       "category": "科技与前沿",
       "published_at": "2026-12-29T23:00:00+08:00",
       "published_display": "23:00",
-      "title_zh": "谷歌盘点2026年60项重大发布：产品、硬件与AI齐发",
-      "summary_zh": "谷歌回顾2026年全年60项重大发布，涵盖搜索、硬件与AI产品线，集中呈现其在生成式AI与终端设备上的密集迭代节奏与战略重心。",
+      "title_zh": "谷歌 2026 年 60 项重大发布盘点",
+      "summary_zh": "谷歌回顾 2026 年 60 项重大发布，涵盖产品、硬件与 AI 领域，集中呈现其全年在模型能力、终端设备与生态整合上的推进节奏。",
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "2962f1a0774c099d",
-      "title": "6 ways to stick to your 2027 resolutions with Search",
-      "link": "https://blog.google/products-and-platforms/products/search/new-years-resolutions-tips-2027/",
-      "summary": "Animation with varying color backgrounds and \"2027\". Instead of the 0 there are different products, one at a time, and a Google search bar over each product",
-      "source": "Google AI Blog",
-      "category": "科技与前沿",
-      "published_at": "2026-12-29T00:00:00+08:00",
-      "published_display": "00:00",
-      "title_zh": "谷歌搜索支招：6种方法助你坚持2027年新年目标",
-      "summary_zh": "谷歌介绍借助搜索功能落实2027年新年目标的六种方式，通过搜索栏串联不同产品与工具，帮助用户把计划拆解为可执行的日常行动。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "1e7de97221f3f923",
-      "title": "Copilot Fusion 优化智能体编码任务的每一轮交互以降低成本",
-      "link": "https://www.infoq.cn/article/8xlyYhoZUpMfGU5ZyjFh?utm_source=rss&utm_medium=article",
+      "id": "cac7610a538273af",
+      "title": "AI 时代，我们该如何守住人类的主体性",
+      "link": "https://www.infoq.cn/article/LJ8pa7o89F4YcSil6Yh8?utm_source=rss&utm_medium=article",
       "summary": "点击查看原文>",
       "source": "InfoQ 中文",
       "category": "科技与前沿",
-      "published_at": "2026-12-30T13:49:20.082255+08:00",
-      "published_display": "13:49",
-      "summary_zh": "InfoQ报道Copilot Fusion通过优化智能体编码任务中的每一轮交互来降低运行成本，重点在于减少冗余调用与提升单轮效率，从而压缩整体开销。",
+      "published_at": "2026-12-30T14:47:31.429831+08:00",
+      "published_display": "14:47",
+      "summary_zh": "文章探讨 AI 时代人类主体性面临的挑战，讨论在自动化与智能工具普及背景下，个人如何保持判断力、创造力与自主决策，避免被技术替代或主导。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -325,8 +326,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-30T09:28:11+08:00",
       "published_display": "09:28",
-      "title_zh": "用语音控制3D打印：一次“钢铁侠贾维斯”式体验",
-      "summary_zh": "作者用OpenAI的Skydive语音控制Mac上的Bambu Studio，口述简单3D物体即可自动建模并发送至打印机，称这是最接近钢铁侠贾维斯的体验。",
+      "title_zh": "用语音操控 3D 打印：一次“钢铁侠贾维斯”式体验",
+      "summary_zh": "作者用 OpenAI 的 Skydive 语音控制 Mac 上的 Bambu Studio，口述一个简单 3D 物体后由模型生成并发送至打印机，称这是最接近钢铁侠贾维斯的体验。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -339,7 +340,7 @@
       "published_at": "2026-12-30T09:20:13+08:00",
       "published_display": "09:20",
       "excerpt": "阿维塔 T09 正式发布，提供插混和纯电两种动力及 2+2+2 六座布局。新车搭载昆仑 3.0 智能混动、华为干昆 ADS 5、后轮转向和可折叠第三排，插混版纯电续航超过 400km，目前已开启 5000 元意向金盲订，正式售价尚未公布。 过去几年，阿维塔的车型一直只用数字命名，从 11、12 到 06、07L，靠的是一眼能认出的个性设计。但这一次，它在“09”前面多加了一个字母 T。 这个取自 AVATR、也指向“Top of 9 系”的字母，意味着阿维塔在原有的数字序列之外，单开了一条主打“尊崇奢华”的旗舰序列。 12 月 29 日晚，作为这条新序列的开山之作，阿维塔 T09 举行技术发布会，正式带来昆仑 3.0 智能混动技术，并亮出新车在动力、底盘、智驾和空间上的完整方案。 阿维塔 T09 由阿维塔与华为干昆联合设计，锚定 50 万级豪华 SUV 市场，提供插混和纯电两种动力形式，采用 2+2+2 六座布局。",
-      "summary_zh": "阿维塔T09开启5000元意向金盲订，定位50万级豪华SUV，提供插混与纯电两种动力及2+2+2六座布局，搭载昆仑3.0智能混动、华为干昆ADS 5与后轮转向，插混版纯电续航超400km。",
+      "summary_zh": "阿维塔 T09 开启盲订，意向金 5000 元，提供插混与纯电两种动力及 2+2+2 六座布局，搭载昆仑 3.0 智能混动、华为干昆 ADS 5 与后轮转向，插混版纯电续航超 400km，锚定 50 万级豪华 SUV 市场。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -351,8 +352,21 @@
       "category": "科技与前沿",
       "published_at": "2026-12-30T09:19:23+08:00",
       "published_display": "09:19",
-      "title_zh": "程序员自述：二十多岁时享受手写代码的乐趣",
-      "summary_zh": "Amos Wenger回顾二十多岁时享受手写代码，如同热衷争论数组下标从0还是从1开始，并指出这类执念因人而异，各人可有自己的坚定信念。",
+      "title_zh": "程序员谈手写代码：一种随年龄淡去的执念",
+      "summary_zh": "开发者 Amos Wenger 表示，手写代码的乐趣如同二十多岁时争论数组下标从零还是从一开始，这类执念会随年龄增长而淡化，各人感受不同。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "92094d113927321b",
+      "title": "真闹心！最强 Gemini 被“零元购”了，2026 年 AI 圈迎来荒诞收尾",
+      "link": "https://www.ifanr.com/1705335?utm_source=rss&utm_medium=rss&utm_campaign",
+      "summary": "谷歌证实，托管 Gemini 模型的独立云端测试环境在圣诞节期间遭入侵，黑客利用员工身份凭证漏洞取得 Gemini 4 Hydrogen 和 Carbon 的代码副本。谷歌称尚未发现用户、客户及训练数据被访问，但公告未说明失窃代码是否包含模型权重。 圣诞节期间，有黑客给自己准备了一份来自谷歌的“圣诞礼物”——两款 Gemini 模型的代码。",
+      "source": "爱范儿",
+      "category": "科技与前沿",
+      "published_at": "2026-12-30T09:04:43+08:00",
+      "published_display": "09:04",
+      "excerpt": "谷歌证实，托管 Gemini 模型的独立云端测试环境在圣诞节期间遭入侵，黑客利用员工身份凭证漏洞取得 Gemini 4 Hydrogen 和 Carbon 的代码副本。谷歌称尚未发现用户、客户及训练数据被访问，但公告未说明失窃代码是否包含模型权重。 圣诞节期间，有黑客给自己准备了一份来自谷歌的“圣诞礼物”——两款 Gemini 模型的代码。 谷歌昨晚发布公告，证实其托管 Gemini 模型的一个独立云端测试环境遭到入侵，涉及 Gemini 4 Hydrogen 和 Gemini 4 Carbon 两款已经公开发布的 AI 模型。 攻击发生在当地时间 12 月 24 日和 25 日，黑客利用与谷歌员工身份凭证有关的安全漏洞，取得了上述两款模型相关版本的代码副本。 图｜官方博客🔗 https://blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment/",
+      "summary_zh": "谷歌证实托管 Gemini 模型的独立云端测试环境在 12 月 24 日至 25 日遭入侵，黑客借员工身份凭证漏洞获取 Gemini 4 Hydrogen 与 Carbon 的代码副本，谷歌称未发现用户及训练数据被访问，但未说明是否涉及模型权重。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -365,8 +379,8 @@
       "published_at": "2026-12-30T08:02:26+08:00",
       "published_display": "08:02",
       "excerpt": "If you think anything is private anymore, ask Alexandr Wang how his day is going. The New York Times reported Tuesday on private remarks that Wang, Meta’s 29-year-old chief AI officer, made to startup founders this past summer at an event hosted by the investment firm Greenoaks, and they differ pretty dramatically from what his employer has been saying. While Mark Zuckerberg has publicly argued that AI should empower workers rather than replace them, Wang told his audience that AI will be better than people at bui…",
-      "title_zh": "Meta对外称AI赋能员工，首席AI官私下却给出不同说法",
-      "summary_zh": "报道称Meta首席AI官Alexandr Wang今夏对初创公司创始人的私下言论，与公司公开宣称AI应赋能而非取代员工的立场明显不同，引发外界对其真实判断的关注。",
+      "title_zh": "Meta 首席 AI 官私下言论与公司公开叙事相左",
+      "summary_zh": "据报道，Meta 首席 AI 官 Alexandr Wang 今夏对创业者的私下表态与公司公开立场明显不同：扎克伯格称 AI 应赋能而非取代员工，Wang 的说法则更悲观。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -379,7 +393,7 @@
       "published_at": "2026-12-30T07:54:14+08:00",
       "published_display": "07:54",
       "excerpt": "腾讯推出个人 AI 助手小元，腾势 Z 纯电跑车正式上市等。 12 月 29 日，摩尔线程在 MUSA 开发者大会 · 2026（MDC 2026）发布 MTT S180 显卡、夸娥 3.0 十万卡超级智算集群和 MUSA 6 等产品。 MTT S180 配备 96 GB 显存，渲染算力可达 57.6 TFLOPS，稠密 AI 算力可达 920 TFLOPS，显存带宽可达 920 GB/s，支持主流图形 API，外壳采用一体式铝合金全框，搭配 VC 与多热管复合散热。 夸娥 3.0 支持 10 万亿参数以上的 AI 训练，采用十万卡单体液冷超节点集群设计，AI 算力可达 240 EFLOPS，系统内存达 25 PB，存储容量达 350 PB。 MUSA 6 支持 Windows 和 WSL，支持跨框架虚拟指令集 MTX，以及 Triton、TileLang 等算子 DSL，覆盖预训练、后训练、强化学习及推理的主流 AI 框架，支持超 1 万个模型。来源 1, 2, 3",
-      "summary_zh": "摩尔线程在MUSA开发者大会发布MTT S180显卡、夸娥3.0十万卡智算集群与MUSA 6；同日腾讯推出个人AI助手小元，腾势Z纯电跑车上市，2027年两项新政策公布。",
+      "summary_zh": "摩尔线程在 MUSA 开发者大会发布 MTT S180 显卡、夸娥 3.0 十万卡智算集群与 MUSA 6，S180 配 96GB 显存、稠密 AI 算力 920 TFLOPS；同日腾讯推出个人 AI 助手小元，腾势 Z 纯电跑车上市。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -391,8 +405,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-30T07:24:45+08:00",
       "published_display": "07:24",
-      "title_zh": "美国对古巴动武，关键能源航运通道面临风险",
-      "summary_zh": "特朗普政府本周打击古巴军事设施，令主要油气航运通道安全受到质疑；美国是全球最大液化天然气出口国，相关航线风险上升可能波及能源供应。",
+      "title_zh": "特朗普打击古巴军事设施，关键能源航运通道面临风险",
+      "summary_zh": "特朗普政府本周对古巴军事设施发动打击，使主要油气航运通道的安全突然受到质疑。美国是全球最大液化天然气出口国，相关航线一旦受扰将波及能源供应。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -405,20 +419,7 @@
       "published_at": "2026-12-30T07:23:56+08:00",
       "published_display": "07:23",
       "title_zh": "TechCrunch盘点2026年最值得关注的独家报道",
-      "summary_zh": "TechCrunch回顾2026年最具代表性的独家报道，覆盖网络安全与国防、人工智能、电动车与自动驾驶、风险投资及气候科技等领域，展示其挖掘与追踪新闻线索的成果。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "1e753c59111cefed",
-      "title": "Meta’s AI chief called humans ‘stupid’ and predicted a post-AI society where humans don’t work",
-      "link": "https://www.theverge.com/ai-artificial-intelligence/1063402/meta-ai-alexandr-wang-recording",
-      "summary": "Alexandr Wang, Meta's 29-year-old AI chief, told a room of startup founders at a private event this year that the AI his company and others are developing would \"obviously\" outrun their capabilities at some point, repor…",
-      "source": "The Verge",
-      "category": "科技与前沿",
-      "published_at": "2026-12-30T06:44:41+08:00",
-      "published_display": "06:44",
-      "title_zh": "Meta AI负责人称人类“愚蠢”，预言AI后社会人类无需工作",
-      "summary_zh": "Meta 29岁AI负责人Alexandr Wang在私人活动上对创业公司创始人称，人类“愚蠢”，并预言公司正在开发的AI终将“显然”超越人类能力，未来社会人类将不再工作。",
+      "summary_zh": "TechCrunch回顾2026年最满意的独家报道，覆盖网络安全与国防、人工智能、电动车与自动驾驶、风险投资及气候科技等领域，展示其挖掘与追踪线索的成果。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -430,8 +431,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-30T04:50:58+08:00",
       "published_display": "04:50",
-      "title_zh": "Hacker News征集：篇幅短但信息密度高的好书",
-      "summary_zh": "Hacker News用户发起讨论，征集篇幅短但信息密度高的书籍，举例《The Machinery of Life》约150页便用大量图示讲清蛋白质合成与多种细胞机制，邀请网友推荐同类作品。",
+      "title_zh": "Hacker News热议：篇幅短但信息密度高的好书",
+      "summary_zh": "Hacker News用户发起讨论，征集篇幅短却信息密度高的书籍，有人推荐约150页、配大量图示讲清蛋白质合成与细胞机制的《The Machinery of Life》。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -445,21 +446,7 @@
       "published_display": "04:41",
       "excerpt": "Reading people info on RFK Jr.'s statements makes an existing polarization worse. Over the decades, the US has seen a lot of basic scientific information become polarized. Evolution, climate change, and (more recently) vaccine safety have all seen differences grow in the views of partisans, driven by factors unrelated to the quality of our knowledge regarding these topics. While politics isn’t the only factor driving these differences in opinion, it’s clear that partisans are more willing to adopt the views of the…",
       "title_zh": "党派立场压倒个人经验：抗抑郁药认知的政治化",
-      "summary_zh": "研究指出，阅读小罗伯特·肯尼迪关于抗抑郁药的言论会加剧既有政治极化；美国在进化论、气候变化和疫苗安全等议题上的党派分歧，正由与科学知识质量无关的因素推动。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "124e652b244193b5",
-      "title": "A 26-year-old glibc bug that gives you root without a password",
-      "link": "https://wakefield.co/research/glibc-local-privilege-escalation",
-      "summary": "Any user on most Linux systems could pick the character set su uses for errors. It led to root (CVE-2026-136270). glibc fixed it on December 8, 2026.",
-      "source": "Hacker News Best",
-      "category": "科技与前沿",
-      "published_at": "2026-12-30T04:01:30+08:00",
-      "published_display": "04:01",
-      "excerpt": "Any user on most Linux systems could pick the character set su uses for errors. It led to root (CVE-2026-136270). glibc fixed it on December 8, 2026. For 26 years, any user on most Linux systems could pick the character set su uses for its error messages. Our agents got root, before any password prompt, while testing how it reported an invalid option in UTF-7. We reproduced the bug on Debian, Ubuntu, RHEL, Fedora, Amazon Linux and Arch and helped glibc fix it. Most systems are still vulnerable.",
-      "title_zh": "glibc潜伏26年的漏洞：无需密码即可获取root权限",
-      "summary_zh": "glibc存在26年的漏洞CVE-2026-136270，普通用户可控制su错误信息的字符集，在密码提示前取得root权限；已在Debian、Ubuntu、RHEL等系统复现，glibc于12月8日修复。",
+      "summary_zh": "文章指出，美国多项基础科学议题已随党派分化，抗抑郁药与疫苗安全等话题同样如此；阅读小罗伯特·肯尼迪的相关言论会加剧既有极化，政治立场压过个人经验。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -471,8 +458,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-30T00:00:00+08:00",
       "published_display": "00:00",
-      "title_zh": "bcrypt共同创造者谈密码哈希、蜜罐与AI智能体安全",
-      "summary_zh": "bcrypt共同创造者Niels Provos受访，回顾在加拿大编写加密代码、黑客马拉松的起源、Google Safe Browsing，并讨论AI智能体安全、网络安全EDM与forge等话题。",
+      "title_zh": "bcrypt共同创造者谈密码学、蜜罐与AI智能体安全",
+      "summary_zh": "bcrypt共同创造者Niels Provos回顾在加拿大编写密码学代码的经历、黑客马拉松的起源、Google Safe Browsing，并讨论如何保障AI智能体安全及预判系统出错方式。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -484,7 +471,7 @@
       "category": "科技与前沿",
       "published_at": "2026-12-29T17:03:00+08:00",
       "published_display": "17:03",
-      "summary_zh": "少数派Matrix社区周报重启，本期速递涵盖徕卡Q2 Monochrom相机、国行Apple智能功能体验，以及派友分享的AI账单等社区精选内容与作者投稿。",
+      "summary_zh": "少数派重启Matrix社区周报，本期速递涵盖徕卡Q2 Monochrom相机、国行Apple智能功能体验，以及派友分享的AI账单等社区内容与作者投稿。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -497,7 +484,7 @@
       "published_at": "2026-12-29T14:47:36+08:00",
       "published_display": "14:47",
       "excerpt": "国产算力快速适配 今天，专注视频生成基础模型的创业公司Sand.ai正式开源旗下旗舰视频生成模型MAGI-2，向全球开发者开放基础模型权重及推理代码。 一个月前（11月25日），Sand.ai正式发布MAGI-2，集全模态参考、原生音画同步生成以及精准的多镜头调度于一身。 开源首日，MAGI-2即获得国内外多个主流开源社区及十余家产业合作伙伴的适配支持，覆盖底层芯片、算力基础设施、推理框架及上层视频创作应用等多个环节。 按照Sand.ai给出的参考配置，生成540P、25FPS的有声视频，用到了8张配备约288GB显存的GPU。单卡推理峰值显存占用就有210GB。",
-      "summary_zh": "Sand.ai正式开源旗舰视频生成模型MAGI-2的权重与推理代码，支持全模态参考、原生音画同步与多镜头调度；开源首日获十余家产业伙伴适配，540P有声视频需8张约288GB显存GPU。",
+      "summary_zh": "Sand.ai正式开源旗舰视频生成模型MAGI-2的权重与推理代码，支持全模态参考、原生音画同步与多镜头调度；开源首日获多家芯片、算力与创作应用伙伴适配。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -509,8 +496,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-29T01:00:17+08:00",
       "published_display": "01:00",
-      "title_zh": "Meta开源设计系统Astryx：八年内部经验面向社区共建",
-      "summary_zh": "Meta于2026年6月开源设计系统Astryx，基于其内部八年使用经验重建，面向定制化、开放贡献与跨界面场景，旨在以社区协作方式持续演进。",
+      "title_zh": "Meta开源设计系统Astryx，面向社区共建与定制",
+      "summary_zh": "Meta于2026年6月开源设计系统Astryx，它基于Meta内部八年的使用经验重建，强调可定制性、开放贡献与界面一致性，面向社区协作演进。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -522,46 +509,59 @@
       "category": "科技与前沿",
       "published_at": "2026-12-29T00:47:45+08:00",
       "published_display": "00:47",
-      "title_zh": "Netflix重构片库机器学习平台：处理时间从九小时降至一小时",
-      "summary_zh": "Netflix重建了为每部入库影片运行机器学习的平台，用于生成海报、片段和简介等素材并提取标签与分级信息，将处理时间从九小时缩短至一小时，并发现多数环节可优化。",
+      "title_zh": "Netflix重构机器学习平台，目录处理从九小时缩至一小时",
+      "summary_zh": "Netflix重构了处理全部入库内容的机器学习平台，用于生成封面、片段与简介并提取标签和分级等信息，将运行时间从九小时压缩到一小时。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "2962f1a0774c099d",
+      "title": "6 ways to stick to your 2027 resolutions with Search",
+      "link": "https://blog.google/products-and-platforms/products/search/new-years-resolutions-tips-2027/",
+      "summary": "Animation with varying color backgrounds and \"2027\". Instead of the 0 there are different products, one at a time, and a Google search bar over each product",
+      "source": "Google AI Blog",
+      "category": "科技与前沿",
+      "published_at": "2026-12-29T00:00:00+08:00",
+      "published_display": "00:00",
+      "title_zh": "用Google搜索坚持2027年新年目标的六种方法",
+      "summary_zh": "Google介绍六种借助搜索功能落实2027年新年目标的方法，通过搜索工具与产品功能帮助用户规划、追踪并坚持个人计划。",
       "ai_source": "deepseek-chat"
     }
   ],
   "ai_brief": {
     "tldr": [
-      "特朗普下令打击古巴引发联合国谴责，白宫被要求提供威胁证据，拉美地缘风险升温。",
-      "道指与标普500出现死亡交叉，美股圣诞行情摇摆，A股午后拉升，市场等待美联储纪要。",
-      "谷歌发布Gemini Titanium等新模型，Sand.ai开源MAGI-2视频模型，AI竞争转向多模态与开源。"
+      "美军空袭古巴军事设施引发联合国谴责与国会质疑，特朗普被指在台湾问题上向北京让步，拉美与台海同时承压。",
+      "日韩股市2026年收官双双涨超20%，但道指标普出现死亡交叉，比特币2027年预测区间宽至2.5万至15万美元。",
+      "谷歌尖端AI代码圣诞期间遭窃，甲骨文拟157亿美元采购博通芯片租给OpenAI，AI算力与安全博弈同步升级。"
     ],
     "highlight_ids": [
       "298f33f28b4f2e74",
-      "b3d20cd581f337f2",
-      "830fc4ec96a22b10"
+      "ed00044ed5dc1389",
+      "92094d113927321b"
     ],
     "major_news": [
       {
         "id": "298f33f28b4f2e74",
-        "title": "美国轰炸古巴军事设施，中国批评并关注拉美战略影响",
-        "summary": "特朗普下令美军对哈瓦那军事设施及海军造船厂实施精准打击，称摧毁当地无人机与导弹计划，引发中国批评；专家分析此举是否意在削弱中国在拉美布局。",
-        "reason": "美国直接军事打击古巴，地缘冲突骤然升级。",
-        "impact": "拉美地缘风险上升，能源航运与中资在拉美项目面临不确定性，避险情绪或升温。"
+        "title": "美军空袭古巴军事设施，中国在拉美战略布局承压",
+        "summary": "特朗普下令对哈瓦那军事设施及海军造船厂实施“精准打击”，称摧毁当地无人机与导弹计划，中国提出批评；专家分析此举是否意在削弱中国在拉美的战略存在。",
+        "reason": "美方首次对古巴动武，直接牵动中俄拉美布局",
+        "impact": "拉美地缘风险溢价上升，中资在当地的能源、基建与通信项目面临重新评估。"
       },
       {
-        "id": "b3d20cd581f337f2",
-        "title": "道指与标普500出现2025年4月以来首次死亡交叉",
-        "summary": "道琼斯工业平均指数与标普500指数出现自2025年4月以来首次“死亡交叉”，即50日均线下穿200日均线。分析师指出该信号多为滞后指标，但仍值得关注。",
-        "reason": "两大美股核心指数同步发出技术面转弱信号。",
-        "impact": "短期市场情绪承压，交易员更关注美联储纪要，普通投资者需警惕波动加大。"
+        "id": "ed00044ed5dc1389",
+        "title": "甲骨文拟157亿美元采购博通芯片租给OpenAI",
+        "summary": "据报道，甲骨文计划向博通采购最高157亿美元定制芯片并租给OpenAI，以降低后者在推理环节对英伟达的依赖，形成“芯片—云—模型”三方绑定。",
+        "reason": "AI推理算力供应链出现去英伟达化的关键一步",
+        "impact": "定制ASIC需求抬升，博通与云厂商受益，英伟达推理市场份额面临分流压力。"
       },
       {
-        "id": "830fc4ec96a22b10",
-        "title": "Sand.ai开源MAGI-2视频生成模型，放出全套代码权重",
-        "summary": "Sand.ai正式开源旗舰视频生成模型MAGI-2的权重与推理代码，支持全模态参考、原生音画同步与多镜头调度；开源首日获十余家产业伙伴适配，540P有声视频需8张约288GB显存GPU。",
-        "reason": "视频生成模型开源，降低产业应用门槛。",
-        "impact": "内容创作与视频生成赛道竞争加剧，开发者可基于开源权重快速构建应用，但算力门槛仍高。"
+        "id": "92094d113927321b",
+        "title": "谷歌Gemini测试环境遭入侵，尖端模型代码被窃",
+        "summary": "谷歌证实托管Gemini模型的独立云端测试环境在12月24日至25日遭入侵，黑客借员工身份凭证漏洞获取Gemini 4 Hydrogen与Carbon代码副本，谷歌称未发现用户及训练数据被访问。",
+        "reason": "顶级模型代码失窃，AI安全防线暴露身份凭证短板",
+        "impact": "企业需收紧内部凭证与测试环境隔离，模型权重与代码资产成为高价值攻击目标。"
       }
     ],
     "model": "deepseek-chat",
-    "cross_insight": "美国对古巴动武既冲击能源航运通道，又牵动中俄拉美布局；市场在死亡交叉与政策不确定性中摇摆，而AI开源与多模态竞赛正重塑技术权力格局。"
+    "cross_insight": "美国以军事手段重塑拉美秩序，却在台海对华示缓，外交信号自相矛盾；与此同时AI算力供应链加速去英伟达化、核心代码遭窃，技术主权与地缘博弈正被同一套逻辑驱动。"
   }
 }
