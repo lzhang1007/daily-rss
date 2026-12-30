@@ -138,6 +138,15 @@ categories:
       - 安卓
     feeds:
       # 国外大厂官方技术与 AI 博客
+      - name: Android Developers Blog
+        url: https://android-developers.googleblog.com/feeds/posts/default
+        max_items: 3
+      - name: Kotlin Blog
+        url: https://blog.jetbrains.com/kotlin/feed/
+        max_items: 3
+      - name: Google Android Blog
+        url: https://blog.google/products/android/rss/
+        max_items: 2
       - name: Google AI Blog
         url: https://blog.google/technology/ai/rss/
         max_items: 3
