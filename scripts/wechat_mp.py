@@ -622,33 +622,35 @@ def _build_daily_html(
         ),
     ]
     if brief_image_url:
+        # Inline '今日速览卡' already displays 今日核心信号 + 跨界脉络 + 三大重磅焦点; avoid repeating text blocks
         parts.append(
             f'<p style="margin:0 0 20px;text-align:center;">'
             f'<img src="{html.escape(brief_image_url)}" style="width:100%;border-radius:10px;display:block;" alt="今日速览卡"></p>'
         )
-    parts.append(_render_major_news_block(major_news))
+    else:
+        parts.append(_render_major_news_block(major_news))
 
-    if (tldr_list or cross_insight) and show_tldr:
-        tldr_html = "".join(
-            f'<p style="margin:8px 0 0;font-size:16.5px;color:#064e3b;line-height:1.75;">'
-            f'{i}. {html.escape(to_simplified(line))}</p>'
-            for i, line in enumerate(tldr_list[:3], start=1)
-        )
-        cross_html = (
-            f'<p style="margin:12px 0 0;padding-top:10px;border-top:1px dashed #6ee7b7;'
-            f'font-size:15.5px;color:#065f46;line-height:1.72;">'
-            f'<b>跨界脉络：</b>{html.escape(to_simplified(cross_insight))}</p>'
-            if cross_insight
-            else ""
-        )
-        parts.append(
-            '<section style="background:#ecfdf5;border-left:4px solid #10b981;'
-            'border-radius:10px;padding:16px 16px;margin:0 0 24px;">'
-            '<p style="margin:0 0 8px;font-size:17px;font-weight:700;color:#047857;">今日核心信号</p>'
-            + tldr_html
-            + cross_html
-            + "</section>"
-        )
+        if (tldr_list or cross_insight) and show_tldr:
+            tldr_html = "".join(
+                f'<p style="margin:8px 0 0;font-size:16.5px;color:#064e3b;line-height:1.75;">'
+                f'{i}. {html.escape(to_simplified(line))}</p>'
+                for i, line in enumerate(tldr_list[:3], start=1)
+            )
+            cross_html = (
+                f'<p style="margin:12px 0 0;padding-top:10px;border-top:1px dashed #6ee7b7;'
+                f'font-size:15.5px;color:#065f46;line-height:1.72;">'
+                f'<b>跨界脉络：</b>{html.escape(to_simplified(cross_insight))}</p>'
+                if cross_insight
+                else ""
+            )
+            parts.append(
+                '<section style="background:#ecfdf5;border-left:4px solid #10b981;'
+                'border-radius:10px;padding:16px 16px;margin:0 0 24px;">'
+                '<p style="margin:0 0 8px;font-size:17px;font-weight:700;color:#047857;">今日核心信号</p>'
+                + tldr_html
+                + cross_html
+                + "</section>"
+            )
 
     shown = 0
     if editor_picks:
@@ -1300,7 +1302,12 @@ def run_publish(
                 ai_brief = payload.get("ai_brief") or {}
                 d_str = str(payload.get("date") or "")
                 issue_no = int(payload.get("issue_number") or compute_issue_number(d_str, site_cfg))
-                p_items = list(payload.get("new_items") or [])
+                raw_p_items = list(payload.get("new_items") or [])
+                p_items = (
+                    [it for it in raw_p_items if not matches_compliance_exclude(it, compliance_kws)]
+                    if compliance_kws
+                    else raw_p_items
+                )
                 ordered_cats = list(payload.get("categories") or [])
                 resolved_major = _resolve_major_news(p_items, ai_brief, ordered_cats)
                 with tempfile.TemporaryDirectory() as tmp_dir:
@@ -1310,7 +1317,7 @@ def run_publish(
                         site_title=str(site_cfg.get("title") or "老张的每日书签"),
                         issue_number=issue_no,
                         digest_date=d_str,
-                        total_count=item_count,
+                        total_count=len(p_items),
                         tldr=list(ai_brief.get("tldr") or []),
                         major_news=resolved_major,
                         cross_insight=str(ai_brief.get("cross_insight") or ""),

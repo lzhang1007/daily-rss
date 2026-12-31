@@ -1348,7 +1348,8 @@ class TestTop3Upgrades(unittest.TestCase):
             self.assertEqual(out_url, "https://mmbiz.qpic.cn/test/0")
             self.assertEqual(mock_up.call_args.kwargs["headers"]["X-Proxy-Token"], "secret-token")
 
-        # 3. 40-item WeChat article with inline image + impact + cross_insight stays <= 19200
+        # 3. 40-item WeChat article: with brief_image_url avoids duplicating text major_news/tldr;
+        #    without brief_image_url (fallback) renders text major_news + impact + tldr + cross_insight
         items_40 = [
             {
                 "id": f"k{i}",
@@ -1360,52 +1361,69 @@ class TestTop3Upgrades(unittest.TestCase):
             }
             for i in range(40)
         ]
-        art = wechat_mp.compose_wechat_article(
-            {
-                "date": "2026-12-30",
-                "issue_number": 2,
-                "new_count": 40,
-                "categories": ["时政要闻", "财经洞察", "科技与前沿"],
-                "ai_brief": {
-                    "tldr": ["信号一", "信号二", "信号三"],
-                    "cross_insight": "三条主线共同指向供应链重构与算力成本变化。",
-                    "highlight_ids": ["k0", "k10", "k20"],
-                    "major_news": [
-                        {
-                            "id": "k0",
-                            "title": "重磅时政",
-                            "summary": "概要一",
-                            "reason": "焦点一",
-                            "impact": "影响能源价格与航运保险。",
-                        },
-                        {
-                            "id": "k10",
-                            "title": "重磅财经",
-                            "summary": "概要二",
-                            "reason": "焦点二",
-                            "impact": "影响利率预期与科技股估值。",
-                        },
-                        {
-                            "id": "k20",
-                            "title": "重磅科技",
-                            "summary": "概要三",
-                            "reason": "焦点三",
-                            "impact": "降低中小团队本地推理成本。",
-                        },
-                    ],
-                },
-                "new_items": items_40,
+        base_payload = {
+            "date": "2026-12-30",
+            "issue_number": 2,
+            "new_count": 40,
+            "categories": ["时政要闻", "财经洞察", "科技与前沿"],
+            "ai_brief": {
+                "tldr": ["信号一", "信号二", "信号三"],
+                "cross_insight": "三条主线共同指向供应链重构与算力成本变化。",
+                "highlight_ids": ["k0", "k10", "k20"],
+                "major_news": [
+                    {
+                        "id": "k0",
+                        "title": "重磅时政",
+                        "summary": "概要一",
+                        "reason": "焦点一",
+                        "impact": "影响能源价格与航运保险。",
+                    },
+                    {
+                        "id": "k10",
+                        "title": "重磅财经",
+                        "summary": "概要二",
+                        "reason": "焦点二",
+                        "impact": "影响利率预期与科技股估值。",
+                    },
+                    {
+                        "id": "k20",
+                        "title": "重磅科技",
+                        "summary": "概要三",
+                        "reason": "焦点三",
+                        "impact": "降低中小团队本地推理成本。",
+                    },
+                ],
             },
-            {"title": "老张的每日书签", "wechat_author": "老张", "wechat_max_per_category": 20, "wechat_max_total": 40},
+            "new_items": items_40,
+        }
+        site_cfg_40 = {"title": "老张的每日书签", "wechat_author": "老张", "wechat_max_per_category": 20, "wechat_max_total": 40}
+
+        art_img = wechat_mp.compose_wechat_article(
+            base_payload,
+            site_cfg_40,
             site_url="https://news.lzhang.tech",
             brief_image_url="https://mmbiz.qpic.cn/test/0",
         )
-        c = art["content"]
-        self.assertLessEqual(len(c), 19200)
-        self.assertNotIn("<table", c.lower())
-        self.assertIn("https://mmbiz.qpic.cn/test/0", c)
-        self.assertIn("影响解读：", c)
-        self.assertIn("跨界脉络：", c)
+        c_img = art_img["content"]
+        self.assertLessEqual(len(c_img), 19200)
+        self.assertNotIn("<table", c_img.lower())
+        self.assertIn("https://mmbiz.qpic.cn/test/0", c_img)
+        self.assertNotIn("今日三条重大新闻推荐", c_img)
+        self.assertNotIn("今日核心信号", c_img)
+
+        art_txt = wechat_mp.compose_wechat_article(
+            base_payload,
+            site_cfg_40,
+            site_url="https://news.lzhang.tech",
+            brief_image_url="",
+        )
+        c_txt = art_txt["content"]
+        self.assertLessEqual(len(c_txt), 19200)
+        self.assertNotIn("<table", c_txt.lower())
+        self.assertIn("今日三条重大新闻推荐", c_txt)
+        self.assertIn("影响解读：", c_txt)
+        self.assertIn("今日核心信号", c_txt)
+        self.assertIn("跨界脉络：", c_txt)
 
     def test_audio_script_and_web_player_embedding(self) -> None:
         archive = {
