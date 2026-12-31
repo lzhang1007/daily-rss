@@ -1,9 +1,7 @@
 name: Weekly RSS Digest
 
 on:
-  schedule:
-    # 每周日 UTC 01:00（北京时间 09:00）
-    - cron: "0 1 * * 0"
+  # 定时调度已交由 Cloudflare Worker (daily-rss-scheduler, 每周日 09:00 CST) 通过 workflow_dispatch 准点触发。
   workflow_dispatch:
     inputs:
       days:
