@@ -1,25 +1,43 @@
 {
   "date": "2026-12-31",
   "issue_number": 3,
-  "generated_at": "2026-12-31T10:03:15.333810+08:00",
+  "generated_at": "2026-12-31T10:55:05.750451+08:00",
   "total_count": 40,
   "filtered_count": 3,
   "clustered_count": 0,
-  "hydrated_count": 10,
+  "hydrated_count": 3,
   "editor_pick_count": 0,
   "categories": [
     "时政要闻",
     "财经洞察",
     "科技与前沿"
   ],
-  "failed_feeds": [
-    {
-      "name": "华尔街见闻",
-      "url": "https://dedicated.wallstreetcn.com/rss.xml",
-      "error": "HTTPSConnectionPool(host='dedicated.wallstreetcn.com', port=443): Read timed out. (read timeout=15)"
-    }
-  ],
+  "failed_feeds": [],
   "items": [
+    {
+      "id": "8ecba0d4bc2cdedd",
+      "title": "间谍美人计？女律师被指在北京授意下接近美驻华外交官",
+      "link": "https://cn.nytimes.com/china/20261231/china-spying-wilmerhale-lawyer/?utm_source=RSS",
+      "summary": "知情人士透露，美国司法部在调查美国顶级律所威凯平和而德的一名中国籍律师，认为她受中国情报机构指使，与美国驻北京外交官发展性关系。这名律师于2024年被解雇。 Andrew Mangum for The New York Times 威凯平和而德律师事务所代理全球一些最知名的人物和企业。",
+      "source": "纽约时报中文网",
+      "category": "时政要闻",
+      "published_at": "2026-12-31T10:47:41+08:00",
+      "published_display": "10:47",
+      "summary_zh": "美国司法部正调查威凯平和而德律所一名中国籍律师，指其受中国情报机构指使，与美驻北京外交官发展性关系，该律师已于2024年被解雇。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "687cd7ad3b2a90d3",
+      "title": "李敖故居清拆前 走进台北书房阅读他的争议人生",
+      "link": "https://www.bbc.com/zhongwen/articles/c38xx40y7nwzo/trad?at_medium=RSS&at_campaign=rss",
+      "summary": "李敖逝世八年后，他生前位于台北市大安区、收藏大量书籍与史料的书房即将因都市更新走入历史。儿子李戡近年整理父亲留下的藏书、手稿与文件，并首度开放故居参观，希望让更多人认识“真实的李敖”。",
+      "source": "BBC 中文",
+      "category": "时政要闻",
+      "published_at": "2026-12-31T10:46:05+08:00",
+      "published_display": "10:46",
+      "summary_zh": "李敖逝世八年后，其台北大安区书房因都市更新即将清拆；儿子李戡整理藏书、手稿与文件并首度开放参观，希望呈现更真实的李敖。",
+      "ai_source": "deepseek-chat"
+    },
     {
       "id": "9f00d9c7f226df44",
       "title": "California's Rose Parade postponed for first time ever over relentless storm",
@@ -30,7 +48,7 @@
       "published_at": "2026-12-31T09:34:18+08:00",
       "published_display": "09:34",
       "title_zh": "持续风暴致加州玫瑰花车游行史上首次延期",
-      "summary_zh": "受持续风暴影响，加州玫瑰花车游行被推迟，这是这项拥有137年历史、以鲜花装饰花车闻名的元旦游行首次因天气原因中断。",
+      "summary_zh": "受持续风暴影响，加州玫瑰花车游行被迫延期，这是该活动137年历史上首次因天气原因停办，原定元旦举行的花车巡游未能如期进行。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -43,7 +61,7 @@
       "published_at": "2026-12-31T08:37:16+08:00",
       "published_display": "08:37",
       "excerpt": "内部文件显示，Megaspeed高管黄乐在黄仁勋及其他人的协助下，将这家此前不为人熟知的新加坡公司变成了美国人工智能芯片输往中国的一个渠道。",
-      "summary_zh": "内部文件显示，新加坡公司Megaspeed高管黄乐在黄仁勋等人协助下，将这家此前鲜为人知的企业变成美国人工智能芯片输往中国的渠道。",
+      "summary_zh": "内部文件显示，新加坡公司Megaspeed高管黄乐在黄仁勋等人协助下，将这家此前不为人知的公司变成美国人工智能芯片输往中国的渠道。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -56,7 +74,7 @@
       "published_at": "2026-12-31T08:23:43+08:00",
       "published_display": "08:23",
       "excerpt": "烟火透过精确控制时间的化学反应，产生缤纷色彩、图案与声响。但尽管人们对烟火怀有深厚情感，未来它们或许不会永远在夜空中绽放。 图像来源，Ras Al Khaimah Tourism Development Authority/Reuters 你知道吗？如果你在今年跨年夜观赏烟火表演，其实就是在亲眼见证元素周期表中的化学元素如何在头顶上空发挥作用。 烟火绚丽的色彩与形状，来自经过精密控制的化学反应。不同的化学物质会在天空中产生不同效果。 但究竟是什么让烟火如此耀眼？随着外界愈来愈关注烟火对环境的影响，无人机表演等替代方案是否可能取而代之？",
-      "summary_zh": "跨年烟火依靠精确控制时间的化学反应呈现色彩、图案与声响，但外界日益关注其对环境的影响，无人机表演等替代方案可能取而代之。",
+      "summary_zh": "跨年烟火通过精确控制时间的化学反应产生色彩、图案与声响，不同化学物质效果各异；随着环保关注上升，无人机表演等替代方案受到讨论。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -68,7 +86,7 @@
       "category": "时政要闻",
       "published_at": "2026-12-31T07:48:22+08:00",
       "published_display": "07:48",
-      "summary_zh": "法国世界报报道，华为在法国的一座全新工厂正挂牌出售；该报同时指出，2026年底中国汽车制造商的日子很不好过。",
+      "summary_zh": "法国世界报报道，华为在法国的一座全新工厂正挂牌出售；同期文章指出，到2026年底中国汽车制造商经营处境将十分艰难。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -80,7 +98,7 @@
       "category": "时政要闻",
       "published_at": "2026-12-31T06:48:21+08:00",
       "published_display": "06:48",
-      "summary_zh": "美国一名联邦法官周三表示，总统特朗普通过旗下社交平台Truth Social推出付费访问服务的做法，可能违反美国宪法。",
+      "summary_zh": "美国一名联邦法官周三表示，特朗普通过旗下社交平台Truth Social推出付费访问服务的做法，可能违反美国宪法。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -92,8 +110,8 @@
       "category": "时政要闻",
       "published_at": "2026-12-31T05:03:27+08:00",
       "published_display": "05:03",
-      "title_zh": "俄乌第二次48小时停火生效，持续至元旦傍晚",
-      "summary_zh": "俄乌第二次48小时停火已生效，将持续至1月1日傍晚；此前双方均发动了致命袭击，此次新年停火能否维持仍待观察。",
+      "title_zh": "俄乌第二次48小时停火生效，此前双方互有致命打击",
+      "summary_zh": "俄乌第二次48小时停火于新年期间生效，将持续至1月1日晚间；此前双方均发动致命打击，停火能否维持仍受关注。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -105,8 +123,8 @@
       "category": "时政要闻",
       "published_at": "2026-12-31T01:31:40+08:00",
       "published_display": "01:31",
-      "title_zh": "伊拉克中部沼泽旱情缓解，居民与水牛开始回流",
-      "summary_zh": "经历五年干旱后，伊拉克中部沼泽重新有水，居民和他们的水牛开始返回，但候鸟与本地鱼类的恢复需要更长时间。",
+      "title_zh": "伊拉克中部沼泽旱后复水，居民与水牛开始回流",
+      "summary_zh": "经历五年干旱后，伊拉克中部沼泽重新有水，家庭与水牛开始返回，但候鸟和本地鱼类恢复需要更长时间。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -118,33 +136,55 @@
       "category": "时政要闻",
       "published_at": "2026-12-30T23:16:00+08:00",
       "published_display": "23:16",
-      "summary_zh": "蒙古一名11岁男童坐床成为第十世哲布尊丹巴，即蒙古藏传佛教领袖，由达赖喇嘛认定，北京敦促蒙方抵御其插手干预。",
+      "summary_zh": "蒙古一名11岁男童坐床成为第十世哲布尊丹巴，由达赖喇嘛认定，北京敦促蒙方抵御“达赖集团插手干预”，转世灵童认定权再受关注。",
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "096b1d4241e72ceb",
-      "title": "中国人口老龄化 为何养老院接二连三关闭？",
-      "link": "https://www.dw.com/zh/中国人口老龄化-为何养老院接二连三关闭？/a-80322117?maca=chi-rss-chi-all-1127-xml-mrss",
-      "summary": "据中国研究者测算，2026年上半年，平均每天就有五家养老院关门。其中一个不可忽视的原因是，许多老年人无法支付养老院的价格。 （德国之声中文网）尽管中国人口呈现急速老龄化趋势，但据《财新》报道，养老院的床位数却持续减少。湘潭大学公共管理学院讲师范世明计算，2026年上半年，平均每天有5家养老院关门。 范世明表示，中国各类养老床位总量自2022年829.4万张峰值连续下行至2025年的767.9万张，3年减少了61.5万张。",
-      "source": "DW 德国之声中文",
-      "category": "时政要闻",
-      "published_at": "2026-12-30T22:57:00+08:00",
-      "published_display": "22:57",
-      "excerpt": "据中国研究者测算，2026年上半年，平均每天就有五家养老院关门。其中一个不可忽视的原因是，许多老年人无法支付养老院的价格。 （德国之声中文网）尽管中国人口呈现急速老龄化趋势，但据《财新》报道，养老院的床位数却持续减少。湘潭大学公共管理学院讲师范世明计算，2026年上半年，平均每天有5家养老院关门。 范世明表示，中国各类养老床位总量自2022年829.4万张峰值连续下行至2025年的767.9万张，3年减少了61.5万张。 该报道称，近年来政策监管趋严是养老院成片退出的导火索，其中不乏多个政府部门提出甚至相互矛盾的监管要求，而养老院管理方则须为这些费用买单。此外，地方财政补贴不稳定也是因素之一。再就是，许多老年人无法支付养老院的入住费用。已关闭的养老院中，既有中小微机构，也有大型高端机构。 德新社报道说，中国大部分老年人都希望能居家养老。2021年的一项问卷显示，87%的人有这一愿望。",
-      "summary_zh": "中国研究者测算，2026年上半年平均每天有五家养老院关门，床位总量三年减少61.5万张，主因是监管趋严、补贴不稳及老人无力支付。",
+      "id": "e616abaa2b170d07",
+      "title": "“没有蔡总就没有飞鹤的今天”，业绩承压之年，掌舵飞鹤13年的总裁辞职了",
+      "link": "https://www.huxiu.com/article/4918697.html?f=rss",
+      "summary": "本文来自微信公众号： 食品内参 ，作者：不浪费读者时间的 2026年年末，快消行业再迎重大人事变动。12月30日上午，飞鹤发公告称蔡方良因个人身体原因，自12月29日起辞任公司总裁，继续担任执行董事，并出任集团战略顾问。蔡方良担任飞鹤总裁13年，带领公司经历了很多重大节点，但其离任发生在飞鹤业绩承压、结构转换的关口，且继任者空缺，这不免让外界多了一些猜测和联想。 百亿功臣 12月25日，蔡方良以总裁身份在飞鹤2026合作伙伴大会上发言，现场还用刘禹锡《浪淘沙·其八》的诗句“吹尽狂沙始到金”来鼓舞士气。",
+      "source": "虎嗅网",
+      "category": "财经洞察",
+      "published_at": "2026-12-31T10:42:55+08:00",
+      "published_display": "10:42",
+      "summary_zh": "飞鹤公告称，总裁蔡方良因个人身体原因自12月29日起辞任，继续担任执行董事并出任集团战略顾问。其掌舵13年，离任正值公司业绩承压、结构转换关口，且继任者尚未公布。",
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "670d60b1ce4a2d5e",
-      "title": "Lawmakers question Cuba's drone threat. And, Trump's D.C. projects",
-      "link": "https://www.npr.org/2026/12/30/g-s1-161657/up-first-newsletter-cuba-un-security-council-tps-national-capital-planning-commission-meeting",
-      "summary": "Lawmakers are questioning whether Cuba posed an imminent threat to the U.S. And, a lawsuit could block federal approval of Trump's construction projects in D.C.",
-      "source": "NPR World",
-      "category": "时政要闻",
-      "published_at": "2026-12-30T20:46:19+08:00",
-      "published_display": "20:46",
-      "title_zh": "议员质疑古巴无人机威胁，诉讼或阻特朗普华盛顿项目",
-      "summary_zh": "美国议员质疑古巴是否对美国构成迫在眉睫的威胁；同时，一项诉讼可能阻止联邦政府批准特朗普在华盛顿的建设工程项目。",
+      "id": "3b7d33dc76ea03ec",
+      "title": "马大为院士：以源头创新突破内卷困局，差异化竞争是新药研发重要路径",
+      "link": "https://www.huxiu.com/article/4918690.html?f=rss",
+      "summary": "本文来自微信公众号： 深圳创新发展研究院 ，作者：院士报告厅，原文标题：《演讲速递 | 马大为院士：以源头创新突破内卷困局，差异化竞争是新药研发重要路径》 编者按：12月30日，中国科学院院士、中国科学院上海有机化学研究所研究员马大为围绕“我国新药研发的机遇和挑战”主题做了精彩演讲，并与来自企业、投资、高校、科研院所等领域的百余位精英人士进行了现场交流。",
+      "source": "虎嗅网",
+      "category": "财经洞察",
+      "published_at": "2026-12-31T10:21:26+08:00",
+      "published_display": "10:21",
+      "summary_zh": "中国科学院院士马大为在演讲中指出，我国新药研发面临内卷困局，应以源头创新和差异化竞争作为突破路径，并与企业、投资、高校及科研院所人士就机遇与挑战展开交流。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "13ba64146345e193",
+      "title": "年末最后一班发行列车，“藏”着两场量化“实验”",
+      "link": "https://wallstreetcn.com/articles/3789137",
+      "summary": "2026 年已经接近敲响收官钟声，年末的基金发行也进入最后一周。 根据天天基金网统计， 12月28日~12月31日有16只基金发布认购安排，其中11只集中在周一首日发行，相比前几周，新发数量有所减少，年末基金发行热度有所降温。 但和前一周类似，这一轮新发行的“亮点”依然不少。尤其是量化基金这个领域，一边是管理规模超260亿元的老将，一边是公募实盘不足一年的新人。同一周发新品，走的是两条路，但都惹人关注。 指数持续占据发行主力 根据天天基金网统计，本次新发基金以指数类工具产品为主，延续了近期指数基金集中发行的行情。",
+      "source": "华尔街见闻",
+      "category": "财经洞察",
+      "published_at": "2026-12-31T10:14:21+08:00",
+      "published_display": "10:14",
+      "summary_zh": "年末最后一周共有16只基金发布认购安排，其中11只集中在周一首日发行，新发数量较前几周减少。指数类工具产品仍占主力，量化领域则出现老将与新人同周发新品的两条路径。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "03dc831d5c597945",
+      "title": "Anthropic CEO：新的一年将安全列为最高优先，即使拖慢模型开发也在所不惜",
+      "link": "https://wallstreetcn.com/articles/3789282",
+      "summary": "Anthropic首席执行官Dario Amodei表示，公司将在新的一年把安全列为最高优先事项，并明确愿意为此放慢模型开发进度。 他在最新的推文中表示称，过去数月已从能力团队抽调部分最优秀的员工转投安全领域，1月还将进一步加大这一倾斜力度。Amodei同时表示，支持将可用的AI研发算力与明确的安全里程碑或标准挂钩的立法，以此推动全行业提升安全水平。 Amodei承认，Anthropic躲过了本周的攻击，但强调能否抵御攻击很大程度上取决于运气，公司安全能力必须在近期得到大幅强化。",
+      "source": "华尔街见闻",
+      "category": "财经洞察",
+      "published_at": "2026-12-31T10:11:06+08:00",
+      "published_display": "10:11",
+      "summary_zh": "Anthropic首席执行官Dario Amodei表示，新一年将把安全列为最高优先事项，愿为此放慢模型开发，并已从能力团队抽调优秀员工转投安全领域，同时支持将算力与安全里程碑挂钩的立法。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -157,20 +197,7 @@
       "published_at": "2026-12-31T10:01:50+08:00",
       "published_display": "10:01",
       "title_zh": "中国制造业PMI连续第三个月收缩，非制造业重回扩张",
-      "summary_zh": "中国制造业活动连续第三个月收缩，但非制造业PMI升至50，较11月的49.7回升，结束此前连续两个月的收缩，显示服务业景气度有所改善。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "cfcb0614f7913eb1",
-      "title": "My brother took in our father — but now he’s evicting my two sisters from our family home. What can I do?",
-      "link": "https://www.marketwatch.com/story/my-brother-took-in-our-father-now-hes-evicting-my-sisters-from-our-family-home-what-can-i-do-6a3a19cf?mod=mw_rss_topstories",
-      "summary": "“He has given them until March 2027 to move out.”",
-      "source": "MarketWatch",
-      "category": "财经洞察",
-      "published_at": "2026-12-31T10:00:00+08:00",
-      "published_display": "10:00",
-      "title_zh": "兄弟收留父亲后要求两姐妹搬离老宅，我该如何应对",
-      "summary_zh": "一名读者求助：兄弟接父亲同住后，要求两位姐妹在2027年3月前搬离家族老宅，涉及家庭房产归属与居住权纠纷，需厘清产权与法律途径。",
+      "summary_zh": "中国制造业活动连续第三个月收缩，显示工业需求仍偏弱；同期非制造业PMI升至50，较11月的49.7回升，结束连续两个月的收缩，重回荣枯线之上。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -182,32 +209,8 @@
       "category": "财经洞察",
       "published_at": "2026-12-31T09:56:47+08:00",
       "published_display": "09:56",
-      "title_zh": "美股期货持平，交易员迎来2026年最后一个交易日",
-      "summary_zh": "美股期货在2026年最后一个交易日基本持平，此前标普500与纳斯达克综合指数均下跌0.8%，道指跌近1%，市场年末交投清淡。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "0753c3a35e01dc9f",
-      "title": "新的一年，愿我们都不要成为“AI嘉豪”",
-      "link": "https://www.huxiu.com/article/4918674.html?f=rss",
-      "summary": "本文来自微信公众号： 防冷书斋 ，作者：防冷涂的蜡 临近年底，互联网上流传着一个颇有意思的段子，描述了2026年大学校园里出现的一个新物种，叫“AI嘉豪”。 嘉豪每月花20美元订阅ChatGPT Plus，随即产生了一种自己已经领先全班同学三年的感觉。看到室友还在用豆包，眼神里带着几分“我喝星巴克你喝瑞幸”的怜悯。 他熟悉Agent、MCP和Vibe Coding，每天花两个小时研究如何用AI节省十分钟。用Claude写了两天前端，第三天就开始在朋友圈替计算机系的同学担忧就业。",
-      "source": "虎嗅网",
-      "category": "财经洞察",
-      "published_at": "2026-12-31T09:53:01+08:00",
-      "published_display": "09:53",
-      "summary_zh": "文章以“AI嘉豪”调侃部分学生花20美元订阅ChatGPT Plus便自认领先同学，热衷Agent、MCP与Vibe Coding，却把大量时间耗在如何用AI省时间上。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "c459ba2abe1d2393",
-      "title": "马未都谈AI短剧：中国人的审美，三千年来一直在由雅到俗",
-      "link": "https://www.huxiu.com/article/4918676.html?f=rss",
-      "summary": "本文来自微信公众号： 量子位 ，作者：关注前沿科技 唐诗、宋词、元曲、明清小说、AI短剧。 谁能想到，有一天，这几个词会被排列在一起…… 这么排的，还是文化学者马未都。 在刚刚举行的2026年度海淀区网络传播发展大会上，马未都从中国三千多年的文学演变史讲起，聊到了当下爆火的AI短剧。 在他看来，人类的审美自古以来就经历着一个变化过程：由雅到俗。 而且，每当一种新的文艺形式出现，往往都会伴随着一条新的鄙视链。唐代的诗人瞧不上词，后来词成了宋代的文学高峰。到了元代，曲又被嫌弃太俗。",
-      "source": "虎嗅网",
-      "category": "财经洞察",
-      "published_at": "2026-12-31T09:52:52+08:00",
-      "published_display": "09:52",
-      "summary_zh": "文化学者马未都在海淀区网络传播发展大会上称，中国人审美三千年来由雅到俗，唐诗、宋词、元曲、明清小说到AI短剧，每种新文艺形式都伴随新的鄙视链。",
+      "title_zh": "美股期货持平，交易员平淡迎接2026年最后一个交易日",
+      "summary_zh": "美股期货在2026年最后一个交易日盘前基本持平。此前一个交易日标普500与纳斯达克综合指数均下跌0.8%，道指下跌近1%，市场年末交投趋于清淡。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -219,21 +222,8 @@
       "category": "财经洞察",
       "published_at": "2026-12-31T09:52:39+08:00",
       "published_display": "09:52",
-      "title_zh": "澳洲超市巨头Woolworths称网络攻击造成6.47亿澳元损失",
-      "summary_zh": "澳大利亚超市巨头Woolworths披露，黑客入侵其系统后公司关闭了网站，此次网络攻击造成6.47亿澳元损失，凸显零售业面临的网络安全风险。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "422a98f00e28abf0",
-      "title": "Rising costs and fears of blackouts: Inside the battle to keep Britain's lights on",
-      "link": "https://www.bbc.co.uk/news/articles/cwz0kze7zxjmo?at_medium=RSS&at_campaign=rss",
-      "summary": "Questions are being raised about Britain's energy security and the system's increasing cost.",
-      "source": "BBC Business",
-      "category": "财经洞察",
-      "published_at": "2026-12-31T08:07:05+08:00",
-      "published_display": "08:07",
-      "title_zh": "成本上升与停电担忧：英国保供电之战的内情",
-      "summary_zh": "英国电力系统成本持续攀升，停电风险引发对能源安全的质疑，围绕如何保障供电、平衡成本与可靠性的争论正在升温。",
+      "title_zh": "澳洲超市巨头Woolworths称网络攻击造成6.47亿美元损失",
+      "summary_zh": "澳大利亚零售巨头Woolworths表示，本月黑客入侵其系统后公司关闭了网站，此次网络攻击造成6.47亿美元损失，凸显零售企业面临的网络安全风险。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -245,8 +235,8 @@
       "category": "财经洞察",
       "published_at": "2026-12-31T06:42:00+08:00",
       "published_display": "06:42",
-      "title_zh": "网络安全股2027年有望再涨，AI相关入侵或只是冰山一角",
-      "summary_zh": "网络安全股2027年有望再度大涨，Palo Alto与CrowdStrike在2026年涨幅达三位数，Okta接近三倍，因网络威胁增速远超预期，AI相关入侵或只是冰山一角。",
+      "title_zh": "网络安全股有望2027年再涨，AI相关入侵或只是冰山一角",
+      "summary_zh": "网络安全股在2026年大幅上涨，Palo Alto与CrowdStrike涨幅达三位数，Okta接近三倍。市场认为网络威胁加速超出预期，近期与AI相关的入侵事件可能只是冰山一角。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -259,7 +249,7 @@
       "published_at": "2026-12-31T06:27:46+08:00",
       "published_display": "06:27",
       "title_zh": "美国敦促企业加快加密技术升级，防范AI破解风险",
-      "summary_zh": "美国国家安全局发出最新警告，敦促企业加快升级加密技术，因担忧人工智能将破解支撑互联网安全的基础加密体系，相关风险正持续上升。",
+      "summary_zh": "美国国家安全局发出最新警告，敦促企业加快升级加密技术，反映出对人工智能可能破解支撑互联网安全技术的担忧正在上升，相关风险已引起监管层关注。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -272,7 +262,19 @@
       "published_at": "2026-12-31T03:47:49+08:00",
       "published_display": "03:47",
       "title_zh": "预测市场交易员对2027年利率路径看法分歧",
-      "summary_zh": "预测市场交易员对2027年利率前景分歧明显，认为央行明年加息25、50或75个基点的概率大致相当，反映出政策路径的高度不确定性。",
+      "summary_zh": "预测市场交易员对2027年利率前景存在分歧，认为央行明年加息25、50或75个基点的概率大致相当，显示市场对紧缩幅度尚无明确共识。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "0b7c8f13d4a4f0eb",
+      "title": "谷歌两款 Gemini 4 模型代码被盗，FBI 介入调查！",
+      "link": "https://www.infoq.cn/article/EKrP3lY7L47yR1dtyWE4?utm_source=rss&utm_medium=article",
+      "summary": "点击查看原文>",
+      "source": "InfoQ 中文",
+      "category": "科技与前沿",
+      "published_at": "2026-12-31T10:55:05.750451+08:00",
+      "published_display": "10:55",
+      "summary_zh": "谷歌两款新发布的 Gemini 4 模型代码遭黑客窃取，美国联邦调查局已介入调查此次针对谷歌的网络攻击事件。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -284,8 +286,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-30T22:28:47+08:00",
       "published_display": "22:28",
-      "title_zh": "FBI 调查谷歌 Gemini 代码遭窃事件",
-      "summary_zh": "据报道，FBI 正调查针对谷歌的网络攻击，黑客借此窃取了两款近期发布的 Gemini AI 模型的代码，事件性质与影响仍待进一步披露。",
+      "title_zh": "谷歌 Gemini 模型代码遭窃，FBI 介入调查",
+      "summary_zh": "据报道，美国联邦调查局正调查针对谷歌的网络攻击，黑客借此窃取了两款近期发布的 Gemini AI 模型代码。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -297,8 +299,22 @@
       "category": "科技与前沿",
       "published_at": "2026-12-30T20:44:22+08:00",
       "published_display": "20:44",
-      "title_zh": "评论：谷歌应明确模型权重是否被盗",
-      "summary_zh": "评论人士指出，若谷歌模型权重未被窃取，应立即澄清；当前公告措辞令人怀疑权重可能已被拿走，若属实将是领先 AI 公司首次发生此类事件。",
+      "title_zh": "评论：谷歌应明确说明模型权重是否被盗",
+      "summary_zh": "评论人士指出，若谷歌模型权重未被窃取应立即澄清；当前公告措辞含糊，反而让人怀疑权重可能已失窃，若属实则为首例。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "a50d216def4cada3",
+      "title": "cursor/plugins — Cursor plugin specification and official plugins",
+      "link": "https://github.com/cursor/plugins",
+      "summary": "Cursor plugin specification and official plugins. Contribute to cursor/plugins development by creating an account on GitHub.",
+      "source": "GitHub Trending",
+      "category": "科技与前沿",
+      "published_at": "2026-12-31T10:55:05.750451+08:00",
+      "published_display": "10:55",
+      "excerpt": "Cursor plugin specification and official plugins. Contribute to cursor/plugins development by creating an account on GitHub.",
+      "title_zh": "Cursor 开源插件规范与官方插件仓库",
+      "summary_zh": "Cursor 在 GitHub 发布插件规范及官方插件代码仓库，开发者可参与贡献，用于扩展这款 AI 编程编辑器的功能。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -310,8 +326,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-31T10:03:15.333810+08:00",
       "published_display": "10:03",
-      "title_zh": "VoxCPM2：无分词器多语言语音生成模型",
-      "summary_zh": "OpenBMB 在 GitHub 发布 VoxCPM2，这是一款无分词器的 TTS 模型，支持多语言语音生成、创意音色设计与逼真声音克隆，当日获约 495 星。",
+      "title_zh": "VoxCPM2：无分词器的多语言语音合成模型",
+      "summary_zh": "OpenBMB 开源 VoxCPM2，采用无分词器架构，支持多语言语音生成、创意音色设计与高保真声音克隆，当日获约 495 星。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -323,33 +339,7 @@
       "category": "科技与前沿",
       "published_at": "2026-12-31T10:03:15.333810+08:00",
       "published_display": "10:03",
-      "summary_zh": "InfoQ 中文报道称，Kiro Crew 支撑软件工厂实现每周约千条 PR 的稳定交付，体现其在自动化协作与交付流程上的工程实践。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "637c99109af31ed2",
-      "title": "mattpocock/skills — Skills for Real Engineers. Straight from my .agents directory.",
-      "link": "https://github.com/mattpocock/skills",
-      "summary": "Skills for Real Engineers. Straight from my .agents directory. - mattpocock/skills",
-      "source": "GitHub Trending",
-      "category": "科技与前沿",
-      "published_at": "2026-12-31T10:03:15.333810+08:00",
-      "published_display": "10:03",
-      "excerpt": "Skills for Real Engineers. Straight from my .agents directory. - mattpocock/skills",
-      "title_zh": "mattpocock 开源工程师技能目录仓库",
-      "summary_zh": "GitHub 仓库 mattpocock/skills 公开了作者 .agents 目录中的技能配置，面向真实工程场景，供开发者参考复用其 AI 代理技能组织方式。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "0c19273c6c319690",
-      "title": "邀您参与：2026 WorkBuddy企业版年度评选！",
-      "link": "https://www.infoq.cn/article/sO7irahYBCZD4916Q8iB?utm_source=rss&utm_medium=article",
-      "summary": "点击查看原文>",
-      "source": "InfoQ 中文",
-      "category": "科技与前沿",
-      "published_at": "2026-12-31T10:03:15.333810+08:00",
-      "published_display": "10:03",
-      "summary_zh": "InfoQ 中文发布活动通知，邀请读者参与 2026 WorkBuddy 企业版年度评选，具体评选规则与参与方式需查看原文。",
+      "summary_zh": "Kiro Crew 通过工程化流程与自动化机制，支撑软件工厂每周稳定交付上千条 PR，保障大规模协作下的交付质量与效率。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -362,7 +352,7 @@
       "published_at": "2026-12-31T09:48:48+08:00",
       "published_display": "09:48",
       "excerpt": "比亚迪为搭载天神之眼 C 的 34 款车型推送无图城市领航，软件及功能终身免费；特斯拉、小鹏、蔚来和华为则分别探索买断或订阅模式。智驾持续依赖 OTA、算力与算法投入，按月收费或许比一次性买断更能支撑长期迭代，但车企也需要把收费边界讲清楚。 比亚迪宣布，旗下搭载“天神之眼 C”的 34 款车型将分批推送无图城市领航（视觉版），软件及功能终身免费。 过去几年，城市领航是不少相对高端的车型主打的核心卖点，而比亚迪靠 100TOPS 左右的纯视觉硬件和 MoE-B6 基座模型，把这项能力塞进了 10 万～20 万级的家用车，而比亚迪的车主们一觉醒来白捡了一套城市智驾。 就在同一个月，特斯拉 FSD 在国内以 6.4 万元一次性买断的方式开启分批推送。小鹏也早早放话，图灵 AI 智驾将在 2027 年第二季度起对全球新购车用户开启付费订阅。 理想就是这套做法的代表，无论是 AD Pro 还是 AD Max，理想从来不收单独的智驾软件订阅费，车主交完车款就拿走一整套软硬件，权益跟车不跟人。这次宣布终身免费的比亚迪，以及坚持随车推送的小米，走的都是同一条路。",
-      "summary_zh": "比亚迪为搭载天神之眼 C 的 34 款车型推送无图城市领航，软件及功能终身免费；特斯拉、小鹏等则探索买断或订阅，按月收费或更利于长期迭代。",
+      "summary_zh": "比亚迪为搭载天神之眼 C 的 34 款车型推送无图城市领航并终身免费，而特斯拉、小鹏等探索买断或订阅，按月收费或更利于长期迭代。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -375,7 +365,7 @@
       "published_at": "2026-12-31T08:41:56+08:00",
       "published_display": "08:41",
       "excerpt": "deepin 27 正式版发布、Pixel 系列将移除 AI 拍摄指导功能等。 12 月 30 日，阿里巴巴公布新一代 Qwen-Audio-4 系列语音模型，涵盖实时交互（Live）、语音合成（TTS）和语音识别（ASR），部分后训练在阿里自研的平头哥真武 AI 芯片上完成。费用方面，三款模型均已通过千问 AI 平台提供 API 服务，其中 Live 模型每分钟低至 0.18 元。 其中 Qwen-Audio-4-Live 是原生全双工实时语音模型，可以“边听边说、边聊边办”，能根据上下文、语气和停顿，自主判断何时倾听、接话或介入。在 FDB 全双工评测中，它超越 GPT-Live-1.2 和 SeedDuplex，在六项指标中拿下五项第一。它还支持用户随时通过语音补充、修改或取消任务，实现“言出码随”的语音编程。 Qwen-Audio-4-TTS 支持 138 种语言、24 种方言，并新增 7 种中英文口音。在 DRAMA-Eval 评测中，其中文字错误率为 2.16%，英文词错误率为 3.69%，均为参评模型最低。",
-      "summary_zh": "阿里巴巴发布 Qwen-Audio-4 系列语音模型，涵盖实时交互、语音合成与识别，部分后训练在自研平头哥真武芯片完成，Live 模型每分钟低至 0.18 元。",
+      "summary_zh": "阿里发布 Qwen-Audio-4 系列语音模型，覆盖实时交互、语音合成与识别，部分后训练在自研芯片完成，Live 模型每分钟低至 0.18 元。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -387,7 +377,7 @@
       "category": "科技与前沿",
       "published_at": "2026-12-31T08:13:44+08:00",
       "published_display": "08:13",
-      "summary_zh": "早报要点：华为今年营收预计破万亿，微信聊天记录云备份曝光，超 1.8 万个 GitHub 仓库采用拒绝 Claude 许可，Anthropic 称未发现模型权重被盗。",
+      "summary_zh": "早报要点：华为今年营收预计破万亿，微信聊天记录云备份曝光，超 1.8 万个 GitHub 仓库采用拒绝 Claude 的许可条款。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -400,7 +390,21 @@
       "published_at": "2026-12-31T06:59:07+08:00",
       "published_display": "06:59",
       "title_zh": "美国环保署暂缓关闭在线历史档案库",
-      "summary_zh": "美国环保署原定 12 月 31 日关闭可检索的在线档案库，现表示将暂时保留这一收录数万份历史记录的数据库，关闭计划被推迟。",
+      "summary_zh": "美国环保署原定 12 月 31 日关闭可检索的在线档案库，现宣布暂缓执行，继续保留数万份历史记录的访问。",
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "3f5565af2f0afc73",
+      "title": "NIST – Cryptographic Algorithm Transitions",
+      "link": "https://csrc.nist.gov/projects/crypto-transitions",
+      "summary": "Last Updated: December 30, 2026 NIST approves cryptographic algorithms, key sizes and other parameters for specific uses, and sets the dates when an approval ends.",
+      "source": "Hacker News Best",
+      "category": "科技与前沿",
+      "published_at": "2026-12-31T06:47:32+08:00",
+      "published_display": "06:47",
+      "excerpt": "Last Updated: December 30, 2026 NIST approves cryptographic algorithms, key sizes and other parameters for specific uses, and sets the dates when an approval ends. This page gives the current status of each algorithm and the dates when its status changes,... This is a potential security issue, you are being redirected to https://csrc.nist.gov. Official websites use .govA .gov website belongs to an official government organization in the United States.",
+      "title_zh": "NIST公布密码算法过渡时间表与状态",
+      "summary_zh": "美国国家标准与技术研究院更新密码算法过渡页面，列出各算法、密钥长度及参数的批准用途与失效日期，并说明状态变更时间，供机构规划迁移。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -414,7 +418,7 @@
       "published_display": "05:07",
       "excerpt": "Dozens of people spontaneously combust each year; it's just not widely reported.\" We are staunch This is Spinal Tap fans here at Ars Technica, so naturally we are familiar with the band’s infamous “drummer curse.” One of Spinal Tap’s drummers perished in a “bizarre gardening accident”; another choked on vomit, and not necessarily his own; a third burst into flames mid-concert during a jazz and blues festival, leaving just “a green globule” behind; and a fourth blew up onstage in the film’s final concert scene.",
       "title_zh": "鼓手真的更易早逝？解析“Spinal Tap诅咒”",
-      "summary_zh": "Ars Technica以虚构乐队Spinal Tap的“鼓手诅咒”为引，分析鼓手是否面临更高死亡风险，并回顾乐队鼓手离奇死亡的经典桥段。",
+      "summary_zh": "文章以虚构乐队Spinal Tap的“鼓手诅咒”为引，分析鼓手是否面临更高死亡风险，并借乐队成员离奇死亡情节探讨这一流行说法的真实性。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -427,8 +431,8 @@
       "published_at": "2026-12-31T04:12:33+08:00",
       "published_display": "04:12",
       "excerpt": "The administration's approach to science is even more confused than it needs to be. For most of my tenure at Ars, one of the easiest parts of my job has been tracking the science policy environment in the US. It’s been easy because, for the most part, it hasn’t changed much. Democratic administrations have supported research and wanted to act on the scientific community’s conclusions on issues like climate change and pollution…",
-      "title_zh": "特朗普政府没有统一科学政策，而是四套并行",
-      "summary_zh": "文章指出特朗普政府的科学政策比必要程度更混乱，并非单一体系，而是四套并行做法，与民主党政府支持科研、依据科学结论施政形成对比。",
+      "title_zh": "特朗普政府没有统一科学政策，而是四套并存",
+      "summary_zh": "评论指出，特朗普政府的科学政策比必要程度更混乱，并非单一体系，而是四套并行思路，与以往民主党政府支持科研、依循科学结论的做法形成对比。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -442,7 +446,7 @@
       "published_display": "04:12",
       "excerpt": "I’m coming around to the idea that all social networks are bad. I think this is partly due to the sheer vastness of them. I don’t think human beings are really designed for a town square the size of the entire human race. I think a lot about things that reduce our humanity: ideas and inventions that start out as tools of liberation, but soon become our shackles. I think one of the earliest of these inventions might be the clock. Something that allowed us to know exactly what time of day it was.",
       "title_zh": "为何说RSS是最好的社交媒体网络与协议",
-      "summary_zh": "作者认为所有社交网络都有害，部分源于其规模过于庞大，人类并不适合全球规模的公共广场，并主张RSS作为协议更能减少对人性的侵蚀。",
+      "summary_zh": "作者认为所有社交网络都有弊端，规模过大超出人类设计，并类比时钟等工具如何从解放变为束缚，主张RSS是更合适的社交网络与协议。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -454,8 +458,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-31T02:49:46+08:00",
       "published_display": "02:49",
-      "title_zh": "Kalshi预测市场是否对普通玩家不公平？",
-      "summary_zh": "Kalshi声称所有参与者机会均等，但《华尔街日报》调查显示部分玩家拥有明显优势，引发外界对该预测市场是否偏向大玩家的质疑。",
+      "title_zh": "Kalshi预测市场是否对普通玩家不公？",
+      "summary_zh": "Kalshi宣称所有参与者机会均等，但《华尔街日报》调查显示部分玩家拥有明显优势，引发外界对该预测市场是否偏向大玩家的质疑。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -468,20 +472,7 @@
       "published_at": "2026-12-31T02:25:25+08:00",
       "published_display": "02:25",
       "title_zh": "特朗普签署法案，禁止预测市场押注战争与死亡",
-      "summary_zh": "白宫宣布特朗普已签署新立法，扩大对CFTC注册预测市场可提供合约的禁令范围，Kalshi和Polymarket等平台涉及战争与死亡的押注被禁止。",
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "45196804f947b137",
-      "title": "SpaceX used Anthropic AI to train Grok",
-      "link": "https://www.nytimes.com/2026/12/30/technology/ai-elon-musk-spacex-anthropic-openai.html",
-      "summary": "https://archive.ph/G6gAj, https://unwall.app/www.nytimes.com/2026/12/30/technology/ai-... https://www.reuters.com/business/media-telecom/spacex-covert... Comments URL: https://news.ycombinator.com/item?id=51121955 Points: 451 # Comments: 384",
-      "source": "Hacker News Best",
-      "category": "科技与前沿",
-      "published_at": "2026-12-31T02:09:34+08:00",
-      "published_display": "02:09",
-      "title_zh": "报道称SpaceX曾用Anthropic的AI训练Grok",
-      "summary_zh": "Hacker News热议报道称SpaceX使用Anthropic的人工智能技术训练Grok，相关消息来自多家媒体，引发对AI模型训练来源与合作的关注。",
+      "summary_zh": "白宫宣布总统已签署新法案，扩大对CFTC注册预测市场可提供合约的禁令范围，Kalshi、Polymarket等平台涉及战争与死亡的合约被禁止。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -493,8 +484,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-31T01:05:00+08:00",
       "published_display": "01:05",
-      "title_zh": "2026年最严重的黑客攻击与数据泄露盘点",
-      "summary_zh": "TechCrunch盘点2026年最具破坏性的安全事件，涵盖DOGE大规模数据泄露、关键基础设施被攻陷以及联邦机构遭黑客入侵等案例。",
+      "title_zh": "2026年最严重的黑客攻击、数据泄露与网络攻击",
+      "summary_zh": "文章盘点2026年最具破坏性的安全事件与数据泄露，涵盖DOGE大规模数据泄露、关键基础设施遭入侵以及联邦机构被黑等案例。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -506,8 +497,8 @@
       "category": "科技与前沿",
       "published_at": "2026-12-31T00:00:00+08:00",
       "published_display": "00:00",
-      "title_zh": "GitHub年度热门博客：编码智能体与自动化",
-      "summary_zh": "GitHub博客回顾2026年最受读者关注的文章，聚焦编码智能体、自动化工作流以及Git底层机制，反映开发者构建智能体与减少重复劳动的需求。",
+      "title_zh": "GitHub年度热门博客：编码智能体、自动化与Git底层",
+      "summary_zh": "GitHub博客回顾2026年最受读者欢迎的文章，聚焦编码智能体、自动化流程与Git底层机制，帮助开发者用智能体构建并减少重复劳动。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -520,7 +511,7 @@
       "published_at": "2026-12-30T21:32:06+08:00",
       "published_display": "21:32",
       "excerpt": "鸡蛋大小，5毫米精度，30米测距不衰减 短短十天，GPT-6.3 Astra、Skydive、GPT-Ada接连亮相，通用大模型看着实时视频流就能指挥双臂机器人旋开药瓶、用钥匙开锁……不少押注专用小模型的具身团队坐不住了，纷纷重新审视手头的技术路线。 但真机实测也很快暴露了问题。2D视频缺失深度信息，Skydive在三维空间推理上表现受限；GPT-Ada从3D打印机里取出倾斜花瓶，更是磨蹭了73分钟，中途不得不抬起另一只手腕上的摄像头，反复确认位置。 可见，真实三维数据的缺口远未填平。事实上，早在这轮模型热潮之前，一场从互联网烧向现实工厂的采数竞赛就已经打响。 11月，英伟达披露，GR00T 2预训练用上了超过40万小时的人类第一视角视频，约为机器人遥操作数据时长的17倍。国内，京东也把物流、零售、家政等业务纳入采集计划，目标是两年拿下超过1000万小时的人类真实场景视频。",
-      "summary_zh": "鸡蛋大小的空间相机以5毫米精度、30米测距不衰减打入硅谷供应链，瞄准具身智能的三维数据缺口，呼应英伟达与京东大规模采集真实场景视频的竞赛。",
+      "summary_zh": "鸡蛋大小、5毫米精度的空间相机打入硅谷供应链，瞄准真实三维数据缺口；GPT-6.3 Astra等模型虽能看视频指挥机器人，但2D视频缺深度，采数竞赛已从互联网烧向工厂。",
       "ai_source": "deepseek-chat"
     },
     {
@@ -532,45 +523,45 @@
       "category": "科技与前沿",
       "published_at": "2026-12-30T17:00:14+08:00",
       "published_display": "17:00",
-      "summary_zh": "少数派Matrix作者分享借鉴五条咖啡冠军诀窍后的实践体会，认为对普通人而言，降本增效才是日常喝好咖啡的关键，而非追求冠军级复杂操作。",
+      "summary_zh": "作者借鉴五条咖啡冠军的冲煮诀窍后认为，普通人喝咖啡不必追求极致，降本增效才是更实际的选择，文章分享其真实体验与思考。",
       "ai_source": "deepseek-chat"
     }
   ],
   "ai_brief": {
     "tldr": [
-      "中国制造业PMI连续第三个月收缩，非制造业回升至50，经济呈“制造弱、服务稳”分化。",
-      "FBI调查谷歌Gemini代码遭窃，AI模型安全与加密升级成为企业与监管共同焦点。",
-      "俄乌第二次48小时新年停火生效，但双方此前互袭，停火可持续性仍待观察。"
+      "AI芯片与模型代码外流、加密升级压力叠加，技术安全正从企业议题升格为国家安全与监管主线。",
+      "制造业连续收缩、非制造业回暖，年末资金与政策进入观望期，市场对利率路径分歧加大。",
+      "地缘摩擦与出口管制持续外溢至供应链，企业被迫在合规、成本与市场准入间重新取舍。"
     ],
     "highlight_ids": [
       "cc9271656320921a",
       "77d376f029bc6426",
-      "8fc32d8966601f43"
+      "0b7c8f13d4a4f0eb"
     ],
     "major_news": [
       {
         "id": "cc9271656320921a",
-        "title": "文件披露黄仁勋协助新加坡公司成对华AI芯片渠道",
-        "summary": "内部文件显示，新加坡公司Megaspeed高管黄乐在黄仁勋等人协助下，将这家此前鲜为人知的企业变成美国AI芯片输往中国的渠道。",
-        "reason": "英伟达对华芯片流向再添关键证据",
-        "impact": "或加剧美国对AI芯片转口贸易的审查，影响英伟达在华收入与供应链合规成本。"
+        "title": "文件披露新加坡公司成美AI芯片输华渠道",
+        "summary": "内部文件显示，新加坡公司Megaspeed高管黄乐在黄仁勋等人协助下，将这家此前不为人知的公司变成美国人工智能芯片输往中国的渠道，涉及一段婚外情关系。",
+        "reason": "芯片管制执行漏洞与高层人脉交织，牵动出口合规。",
+        "impact": "AI芯片供应链合规审查将趋严，相关贸易商与云服务商面临更高法律与声誉风险。"
       },
       {
         "id": "77d376f029bc6426",
-        "title": "中国制造业PMI连续第三月收缩，非制造业重回扩张",
-        "summary": "中国制造业活动连续第三个月收缩，但非制造业PMI升至50，较11月的49.7回升，结束此前连续两个月的收缩，服务业景气度有所改善。",
-        "reason": "年末经济结构分化信号明确",
-        "impact": "制造业需求仍弱，政策或加码稳增长；服务业与消费相关板块短期获支撑。"
+        "title": "中国制造业PMI连续第三个月收缩，非制造业重回扩张",
+        "summary": "中国制造业活动连续第三个月收缩，显示工业需求仍偏弱；同期非制造业PMI升至50，较11月的49.7回升，结束连续两个月收缩，重回荣枯线之上。",
+        "reason": "制造业与非制造业分化，是判断内需与政策力度的关键。",
+        "impact": "工业品需求与制造业就业仍承压，服务业与消费相关板块或先获修复。"
       },
       {
-        "id": "8fc32d8966601f43",
-        "title": "FBI调查谷歌Gemini代码遭窃事件",
-        "summary": "据报道，FBI正调查针对谷歌的网络攻击，黑客借此窃取了两款近期发布的Gemini AI模型的代码，事件性质与影响仍待进一步披露。",
-        "reason": "领先AI公司核心资产首次遭窃疑云",
-        "impact": "AI企业将加大代码与模型权重防护投入，网络安全与加密升级需求上升。"
+        "id": "0b7c8f13d4a4f0eb",
+        "title": "谷歌两款Gemini 4模型代码被盗，FBI介入调查",
+        "summary": "谷歌两款新发布的Gemini 4模型代码遭黑客窃取，美国联邦调查局已介入调查此次针对谷歌的网络攻击事件，外界关注模型权重是否同样失窃。",
+        "reason": "前沿模型代码失窃或成AI安全分水岭事件。",
+        "impact": "AI企业将加码代码与权重防护，安全审计、加密与访问控制投入上升。"
       }
     ],
     "model": "deepseek-chat",
-    "cross_insight": "AI芯片经新加坡渠道流向中国、Gemini代码被窃、美国敦促企业升级加密，三条线共同指向技术管制与安全攻防已从政策层面下沉到企业供应链与代码资产。"
+    "cross_insight": "芯片流向、模型代码失窃与加密升级警告同周出现，说明AI竞争已从算力争夺转入安全与合规博弈；而制造业收缩与利率分歧，则让技术投入更依赖政策确定性。"
   }
 }
