@@ -845,6 +845,15 @@ def run_fetch(
     seen_prior_ids, existing_today_items, existing_ai_brief = load_existing_archives(
         data_dir, date_str
     )
+    existing_wechat_brief: dict[str, Any] | None = None
+    existing_today_file = data_dir / f"{date_str}.json"
+    if existing_today_file.exists():
+        try:
+            raw_today = json.loads(existing_today_file.read_text(encoding="utf-8"))
+            if isinstance(raw_today.get("wechat_brief"), dict):
+                existing_wechat_brief = raw_today["wechat_brief"]
+        except (OSError, json.JSONDecodeError):
+            existing_wechat_brief = None
     existing_today_ids = {str(item["id"]) for item in existing_today_items}
     known_ids = seen_prior_ids | existing_today_ids
 
@@ -1011,6 +1020,8 @@ def run_fetch(
     }
     if existing_ai_brief:
         archive_payload["ai_brief"] = existing_ai_brief
+    if existing_wechat_brief:
+        archive_payload["wechat_brief"] = existing_wechat_brief
 
     archive_path = data_dir / f"{date_str}.json"
     archive_path.write_text(
@@ -1052,6 +1063,8 @@ def run_fetch(
     }
     if existing_ai_brief:
         run_result["ai_brief"] = existing_ai_brief
+    if existing_wechat_brief:
+        run_result["wechat_brief"] = existing_wechat_brief
 
     result_file.write_text(
         json.dumps(run_result, ensure_ascii=False, indent=2) + "\n",

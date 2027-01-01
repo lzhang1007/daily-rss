@@ -16,6 +16,7 @@ from scripts.config import (
     FEEDS_FILE,
     WEEKLY_DIR,
     WEEKLY_RESULT_FILE,
+    filter_wechat_compliant_items,
     get_timezone,
     load_config,
 )
@@ -274,6 +275,42 @@ def build_weekly_digest(
 
     final_timelines = list(weekly_brief.get("timelines") or []) or candidate_timelines
 
+    # Generate a dedicated WeChat-compliant weekly brief & timelines from compliant items only
+    wx_all_items = filter_wechat_compliant_items(all_items, cfg)
+    wx_selected = filter_wechat_compliant_items(selected, cfg)
+    wx_candidate_timelines = build_weekly_timelines(wx_all_items, max_timelines=4)
+    wx_weekly_brief: dict[str, Any] | None = None
+    if wx_selected:
+        wx_weekly_brief = ai.synthesize_weekly(
+            wx_selected,
+            week_label,
+            date_range,
+            candidate_timelines=wx_candidate_timelines,
+            wechat_compliant=True,
+        )
+        if not wx_weekly_brief:
+            wx_cat_counts = Counter(str(it.get("category") or "未分类") for it in wx_selected)
+            wx_top_cats = "、".join(f"{name}({cnt})" for name, cnt in wx_cat_counts.most_common(3))
+            wx_weekly_brief = {
+                "theme_title": f"{week_label} 财经与科技精选",
+                "intro": (
+                    f"本期汇总 {date_range} 共 {daily_files_used} 天归档，"
+                    f"精选 {len(wx_selected)} 篇财经与科技前沿资讯。"
+                ),
+                "trends": [
+                    f"本周主要分布在：{wx_top_cats}" if wx_top_cats else "本周聚焦财经与科技前沿动态。",
+                ],
+                "top_picks": [
+                    {
+                        "id": str(it["id"]),
+                        "reason": f"来自 {it.get('source') or '精选源'} 的热门内容",
+                    }
+                    for it in wx_selected[:3]
+                ],
+                "model": "rule-based",
+            }
+    wx_final_timelines = list((wx_weekly_brief or {}).get("timelines") or []) or wx_candidate_timelines
+
     digest_payload: dict[str, Any] = {
         "week": week_label,
         "date_range": date_range,
@@ -289,6 +326,9 @@ def build_weekly_digest(
         "timelines": final_timelines,
         "items": selected,
     }
+    if wx_weekly_brief:
+        digest_payload["wechat_weekly_brief"] = wx_weekly_brief
+        digest_payload["wechat_timelines"] = wx_final_timelines
 
     if dry_run:
         print(

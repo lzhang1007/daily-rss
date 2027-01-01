@@ -266,9 +266,9 @@ def generate_brief_card(
                 iy += 48
         cur_y += tldr_box_h + 30
 
-    # 3. 三大重磅焦点
+    # 3. 今日三大焦点
     if major_blocks:
-        draw.text((pad_x + 6, cur_y + 4), safe_txt("三大重磅焦点", "TOP 3 FOCUS"), font=f_section, fill=(252, 211, 77, 255))
+        draw.text((pad_x + 6, cur_y + 4), safe_txt("今日三大焦点", "TOP 3 FOCUS"), font=f_section, fill=(252, 211, 77, 255))
         my = cur_y + 66
         for blk in major_blocks:
             ch = blk["card_h"]

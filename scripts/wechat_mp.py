@@ -19,19 +19,28 @@ import requests
 
 from scripts.config import (
     DATA_DIR,
+    DEFAULT_SITE_CONFIG,
+    DEFAULT_WECHAT_COMPLIANCE,
     FEEDS_FILE,
     RUN_RESULT_FILE,
     STATIC_DIR,
     WEEKLY_DIR,
     WEEKLY_RESULT_FILE,
     compute_issue_number,
+    get_wechat_compliance_keywords,
+    is_wechat_compliant_item,
+    is_wechat_compliant_text,
     load_config,
-    matches_compliance_exclude,
     prioritize_category_items,
 )
 from scripts.cover import generate_brief_card, generate_cover
 from scripts.notify import _load_payload
-from scripts.text_utils import clean_summary_noise, smart_truncate, to_simplified
+from scripts.text_utils import (
+    clean_summary_noise,
+    smart_truncate,
+    strip_wechat_external_urls,
+    to_simplified,
+)
 
 DEFAULT_API_BASE = "https://api.weixin.qq.com"
 DEFAULT_COVER_PATH = STATIC_DIR / "wechat-cover.png"
@@ -41,10 +50,96 @@ WEEK_FILE_RE = re.compile(r"^(\d{4})-W(\d{2})\.json$")
 WECHAT_MAX_HTML_LEN = 19200
 MONO_STACK = "ui-monospace,Menlo,Consolas,monospace"
 SANS_STACK = "-apple-system,'PingFang SC','Microsoft YaHei',sans-serif"
+INDUCEMENT_RE = re.compile(r"点个?[「“\"']?在看|转发给|分享到朋友圈|求转发|求关注|点赞在看")
+RAW_URL_CHECK_RE = re.compile(r"https?://", re.IGNORECASE)
 
 
 def _truncate(text: str, max_len: int) -> str:
     return smart_truncate(text, max_len)
+
+
+def _sanitize_wechat_text(text: str) -> str:
+    """Normalize Traditional->Simplified, strip RSS noise, and remove raw external URLs."""
+    return strip_wechat_external_urls(clean_summary_noise(to_simplified(str(text or ""))))
+
+
+def _resolve_wechat_subtitle(site_cfg: dict[str, Any]) -> str:
+    explicit = str(site_cfg.get("wechat_subtitle") or "").strip()
+    if explicit:
+        return to_simplified(explicit)
+    fallback = to_simplified(str(site_cfg.get("subtitle") or "").strip())
+    if fallback and "时政" not in fallback:
+        return fallback
+    return str(DEFAULT_SITE_CONFIG["wechat_subtitle"])
+
+
+def _effective_compliance_keywords(
+    wechat_compliance_cfg: dict[str, Any] | None,
+    compliance_exclude_keywords: list[str] | None,
+) -> list[str]:
+    kws = list(compliance_exclude_keywords or [])
+    if wechat_compliance_cfg and wechat_compliance_cfg.get("enabled", True):
+        kws.extend(list(wechat_compliance_cfg.get("extra_exclude_keywords") or []))
+    return list(dict.fromkeys(kws))
+
+
+def _select_compliant_daily_brief(
+    payload: dict[str, Any],
+    compliant_items: list[dict[str, Any]],
+    wechat_compliance_cfg: dict[str, Any] | None = None,
+    compliance_exclude_keywords: list[str] | None = None,
+) -> tuple[dict[str, Any], bool]:
+    """Pick payload.wechat_brief if available, else scrub payload.ai_brief strictly against compliance rules."""
+    wx_brief = payload.get("wechat_brief")
+    used_dedicated = bool(
+        isinstance(wx_brief, dict)
+        and (wx_brief.get("tldr") or wx_brief.get("major_news") or wx_brief.get("cross_insight"))
+    )
+    raw_brief = wx_brief if used_dedicated else (payload.get("ai_brief") or {})
+    if not isinstance(raw_brief, dict):
+        raw_brief = {}
+
+    kws = _effective_compliance_keywords(wechat_compliance_cfg, compliance_exclude_keywords)
+    valid_ids = {str(it.get("id") or "") for it in compliant_items if it.get("id")}
+
+    tldr_clean = [
+        _sanitize_wechat_text(x)
+        for x in (raw_brief.get("tldr") or [])
+        if str(x).strip() and is_wechat_compliant_text(str(x), kws)
+    ]
+    tldr_clean = [x for x in tldr_clean if x]
+
+    raw_cross = _sanitize_wechat_text(str(raw_brief.get("cross_insight") or ""))
+    cross_clean = raw_cross if (raw_cross and is_wechat_compliant_text(raw_cross, kws)) else ""
+
+    hl_clean = [
+        str(hid).strip()
+        for hid in (raw_brief.get("highlight_ids") or [])
+        if str(hid).strip() in valid_ids
+    ]
+
+    major_clean: list[dict[str, str]] = []
+    for entry in raw_brief.get("major_news") or []:
+        if not isinstance(entry, dict):
+            continue
+        mid = str(entry.get("id") or "").strip()
+        if mid not in valid_ids:
+            continue
+        blob = " ".join(str(entry.get(k) or "") for k in ("title", "summary", "reason", "impact"))
+        if not is_wechat_compliant_text(blob, kws):
+            continue
+        major_clean.append(entry)
+
+    return (
+        {
+            "tldr": tldr_clean,
+            "cross_insight": cross_clean,
+            "highlight_ids": hl_clean,
+            "major_news": major_clean,
+            "model": str(raw_brief.get("model") or ""),
+        },
+        used_dedicated,
+    )
 
 
 def _format_api_error(endpoint: str, data: dict[str, Any]) -> str:
@@ -338,12 +433,10 @@ def _resolve_major_news(
         if not src_it or mid in used:
             continue
         used.add(mid)
-        title = to_simplified(str(entry.get("title") or src_it.get("title_zh") or src_it.get("title") or ""))
-        summary = clean_summary_noise(
-            to_simplified(str(entry.get("summary") or src_it.get("summary_zh") or src_it.get("summary") or ""))
-        )
-        reason = clean_summary_noise(to_simplified(str(entry.get("reason") or "")))
-        impact = clean_summary_noise(to_simplified(str(entry.get("impact") or "")))
+        title = _sanitize_wechat_text(str(entry.get("title") or src_it.get("title_zh") or src_it.get("title") or ""))
+        summary = _sanitize_wechat_text(str(entry.get("summary") or src_it.get("summary_zh") or src_it.get("summary") or ""))
+        reason = _sanitize_wechat_text(str(entry.get("reason") or ""))
+        impact = _sanitize_wechat_text(str(entry.get("impact") or ""))
         resolved.append(
             {
                 "category": str(src_it.get("category") or ""),
@@ -368,9 +461,9 @@ def _resolve_major_news(
                 {
                     "category": str(cand.get("category") or ""),
                     "source": str(cand.get("source") or ""),
-                    "title": _truncate(to_simplified(str(cand.get("title_zh") or cand.get("title") or "")), 85),
+                    "title": _truncate(_sanitize_wechat_text(str(cand.get("title_zh") or cand.get("title") or "")), 85),
                     "summary": _truncate(
-                        clean_summary_noise(to_simplified(str(cand.get("summary_zh") or cand.get("summary") or ""))),
+                        _sanitize_wechat_text(str(cand.get("summary_zh") or cand.get("summary") or "")),
                         115,
                     ),
                     "reason": "",
@@ -386,9 +479,9 @@ def _resolve_major_news(
                 {
                     "category": str(it.get("category") or ""),
                     "source": str(it.get("source") or ""),
-                    "title": _truncate(to_simplified(str(it.get("title_zh") or it.get("title") or "")), 85),
+                    "title": _truncate(_sanitize_wechat_text(str(it.get("title_zh") or it.get("title") or "")), 85),
                     "summary": _truncate(
-                        clean_summary_noise(to_simplified(str(it.get("summary_zh") or it.get("summary") or ""))),
+                        _sanitize_wechat_text(str(it.get("summary_zh") or it.get("summary") or "")),
                         115,
                     ),
                     "reason": "",
@@ -430,7 +523,7 @@ def _render_major_news_block(major_news: list[dict[str, str]]) -> str:
     return (
         '<section style="background:#fffbeb;border-left:4px solid #f59e0b;border-radius:10px;'
         'padding:18px 15px;margin:0 0 24px;">'
-        '<p style="margin:0 0 8px;font-size:17px;font-weight:800;color:#b45309;">今日三条重大新闻推荐</p>'
+        '<p style="margin:0 0 8px;font-size:17px;font-weight:800;color:#b45309;">今日三大焦点</p>'
         + "".join(cards)
         + "</section>"
     )
@@ -455,16 +548,17 @@ def _render_article_item(
     show_en: bool = True,
     summary_limit: int = 120,
     compact: bool = False,
+    excluded_sources: set[str] | None = None,
 ) -> str:
     """Airy magazine item separated by a subtle hairline (zero nested boxes, zero tables)."""
-    raw_title = to_simplified(str(it.get("title") or "无标题").strip())
-    title_zh = to_simplified(str(it.get("title_zh") or "").strip())
+    raw_title = _sanitize_wechat_text(str(it.get("title") or "无标题").strip())
+    title_zh = _sanitize_wechat_text(str(it.get("title_zh") or "").strip())
     display_title = title_zh if title_zh else raw_title
     show_en_line = bool(show_en and title_zh and title_zh != raw_title)
 
-    raw_summary = to_simplified(str(it.get("summary") or "").strip())
-    summary_zh = to_simplified(str(it.get("summary_zh") or "").strip())
-    display_summary = clean_summary_noise(summary_zh if summary_zh else raw_summary)
+    raw_summary = _sanitize_wechat_text(str(it.get("summary") or "").strip())
+    summary_zh = _sanitize_wechat_text(str(it.get("summary_zh") or "").strip())
+    display_summary = summary_zh if summary_zh else raw_summary
     if summary_limit == 0:
         display_summary = ""
     elif summary_limit > 0:
@@ -472,10 +566,17 @@ def _render_article_item(
 
     source = str(it.get("source") or "").strip()
     pub_time = str(it.get("published_display") or it.get("source_date") or "").strip()
-    editor_note = to_simplified(str(it.get("editor_note") or "").strip())
+    editor_note = _sanitize_wechat_text(str(it.get("editor_note") or "").strip())
+    clean_pick_reason = _sanitize_wechat_text(pick_reason)
     is_editor_pick = bool(it.get("is_editor_pick"))
-    related_sources = list(it.get("related_sources") or [])
-    is_hot_topic = bool(it.get("is_hot_topic") or related_sources)
+    exc_src_lower = excluded_sources or set()
+    raw_related = list(it.get("related_sources") or [])
+    related_sources = [
+        r for r in raw_related
+        if isinstance(r, dict)
+        and str(r.get("source") or "").strip().lower() not in exc_src_lower
+    ]
+    is_hot_topic = bool(related_sources)
 
     tag_bits: list[str] = []
     if is_editor_pick:
@@ -533,10 +634,10 @@ def _render_article_item(
             f'<p style="margin:8px 0 0;font-size:16px;color:#155e75;line-height:1.75;">'
             f'老张点评：{html.escape(editor_note)}</p>'
         )
-    if pick_reason:
+    if clean_pick_reason:
         parts.append(
             f'<p style="margin:8px 0 0;font-size:15.5px;color:#92400e;line-height:1.72;">'
-            f'推荐理由：{html.escape(to_simplified(pick_reason))}</p>'
+            f'推荐理由：{html.escape(clean_pick_reason)}</p>'
         )
     if display_summary and display_summary != editor_note:
         parts.append(
@@ -562,11 +663,12 @@ def _render_footer_cta(
     cta_text: str,
     page_url: str,
     hidden_count: int = 0,
+    compliance_notice: str = "",
 ) -> str:
-    extra = f"另有 {hidden_count} 篇可在网页版查看。" if hidden_count > 0 else ""
+    extra = f"另有 {hidden_count} 篇可在完整版查看。" if hidden_count > 0 else ""
     url_line = (
         '<p style="margin:10px 0 0;font-size:14.5px;color:#7dd3fc;">'
-        '点击左下角「阅读原文」打开网页版，支持中英切换与近 30 天搜索。</p>'
+        '如需中英对照或检索近 30 天归档，可点击左下角「阅读原文」查看。</p>'
         if page_url
         else ""
     )
@@ -575,12 +677,20 @@ def _render_footer_cta(
         if extra
         else ""
     )
+    notice_clean = _sanitize_wechat_text(compliance_notice)
+    notice_line = (
+        '<p style="margin:14px 0 0;padding-top:12px;border-top:1px solid #334155;'
+        f'font-size:13px;color:#94a3b8;line-height:1.7;">{html.escape(notice_clean)}</p>'
+        if notice_clean
+        else ""
+    )
     return (
         '<section style="margin:28px 0 0;padding:20px 16px;background:#0f172a;border-radius:10px;">'
         f'<p style="margin:0;font-size:15.5px;color:#f1f5f9;line-height:1.78;">'
-        f'{html.escape(to_simplified(cta_text))}</p>'
+        f'{html.escape(_sanitize_wechat_text(cta_text))}</p>'
         + url_line
         + extra_line
+        + notice_line
         + "</section>"
     )
 
@@ -602,6 +712,7 @@ def _build_daily_html(
     max_per_cat: int,
     max_total: int,
     cta_text: str,
+    compliance_notice: str,
     page_url: str,
     failed_feeds_count: int,
     show_en: bool,
@@ -610,8 +721,9 @@ def _build_daily_html(
     show_tldr: bool = True,
     cross_insight: str = "",
     brief_image_url: str = "",
+    excluded_sources: set[str] | None = None,
 ) -> str:
-    meta_line = f"共 {count} 篇 · 约 {est_minutes} 分钟阅读 · 点击「阅读原文」可切换中英文"
+    meta_line = f"共 {count} 篇 · 约 {est_minutes} 分钟阅读 · AI 辅助整理"
     parts = [
         f'<section style="font-family:{SANS_STACK};font-size:16px;line-height:1.85;color:#334155;letter-spacing:0.3px;">',
         _render_masthead(
@@ -663,6 +775,7 @@ def _build_daily_html(
                     show_en=show_en,
                     summary_limit=summary_limit,
                     compact=compact,
+                    excluded_sources=excluded_sources,
                 )
             )
             shown += 1
@@ -687,6 +800,7 @@ def _build_daily_html(
                     show_en=show_en,
                     summary_limit=summary_limit,
                     compact=compact,
+                    excluded_sources=excluded_sources,
                 )
             )
             shown += 1
@@ -701,6 +815,7 @@ def _build_daily_html(
             cta_text=cta_text,
             page_url=page_url,
             hidden_count=hidden_count,
+            compliance_notice=compliance_notice,
         )
     )
     parts.append("</section>")
@@ -717,32 +832,40 @@ def compose_wechat_article(
     brief_image_url: str = "",
     categories_cfg: list[dict[str, Any]] | None = None,
     compliance_exclude_keywords: list[str] | None = None,
+    wechat_compliance_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Compose a clean table-free daily mpnews article guaranteed under WeChat's 20,000-char limit."""
+    """Compose a clean table-free WeChat-compliant daily mpnews article guaranteed under 20,000 chars."""
     digest_date = str(payload.get("date") or "")
     raw_items = list(payload.get("new_items") or [])
-    if compliance_exclude_keywords:
-        items = [it for it in raw_items if not matches_compliance_exclude(it, compliance_exclude_keywords)]
+    items = [
+        it for it in raw_items
+        if is_wechat_compliant_item(it, wechat_compliance_cfg, compliance_exclude_keywords)
+    ]
+    if wechat_compliance_cfg or compliance_exclude_keywords or len(items) != len(raw_items):
         count = len(items)
     else:
-        items = raw_items
         count = int(payload.get("new_count", len(items)))
     failed_feeds = list(payload.get("failed_feeds") or [])
     site_title = to_simplified(str(site_cfg.get("title") or "老张的每日书签"))
-    subtitle = to_simplified(str(site_cfg.get("subtitle") or "时政 · 财经 · 科技前沿"))
-    cta_text = to_simplified(
-        str(
-            site_cfg.get("wechat_footer_cta")
-            or "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8:30 继续为你降噪。"
-        )
+    subtitle = _resolve_wechat_subtitle(site_cfg)
+    cta_text = _sanitize_wechat_text(
+        str(site_cfg.get("wechat_footer_cta") or DEFAULT_SITE_CONFIG["wechat_footer_cta"])
+    )
+    compliance_notice = _sanitize_wechat_text(
+        str(site_cfg.get("wechat_compliance_notice") or DEFAULT_SITE_CONFIG["wechat_compliance_notice"])
     )
     max_per_cat = int(site_cfg.get("wechat_max_per_category", 20))
     max_total = int(site_cfg.get("wechat_max_total", 40))
 
     issue_number = int(payload.get("issue_number") or compute_issue_number(digest_date, site_cfg))
-    ai_brief = payload.get("ai_brief") or {}
-    tldr_list = [to_simplified(str(x).strip()) for x in (ai_brief.get("tldr") or []) if str(x).strip()]
-    cross_insight = to_simplified(str(ai_brief.get("cross_insight") or "").strip())
+    ai_brief, _ = _select_compliant_daily_brief(
+        payload,
+        items,
+        wechat_compliance_cfg=wechat_compliance_cfg,
+        compliance_exclude_keywords=compliance_exclude_keywords,
+    )
+    tldr_list = list(ai_brief.get("tldr") or [])
+    cross_insight = str(ai_brief.get("cross_insight") or "").strip()
     highlight_ids = {str(x) for x in (ai_brief.get("highlight_ids") or [])}
 
     resolved_author = _truncate(to_simplified(author or str(site_cfg.get("wechat_author") or "老张")), 8)
@@ -786,9 +909,9 @@ def compose_wechat_article(
     if tldr_list:
         digest = _truncate(f"#{issue_number:03d} 速览：{tldr_list[0]}", 120)
     elif major_news:
-        digest = _truncate(f"#{issue_number:03d} 重磅：{major_news[0]['title']}", 120)
+        digest = _truncate(f"#{issue_number:03d} 焦点：{major_news[0]['title']}", 120)
     else:
-        digest = _truncate(f"#{issue_number:03d} {digest_date} 共 {count} 篇精选更新。", 120)
+        digest = _truncate(f"#{issue_number:03d} {digest_date} 共 {count} 篇财经与科技精选。", 120)
 
     est_minutes = max(1, math.ceil(max(1, count) / 5))
 
@@ -801,6 +924,16 @@ def compose_wechat_article(
         {"show_en": False, "summary_limit": 55, "compact": True, "show_tldr": False},
         {"show_en": False, "summary_limit": 0, "compact": True, "show_tldr": False},
     )
+    excluded_sources = (
+        {
+            str(s or "").strip().lower()
+            for s in ((wechat_compliance_cfg or {}).get("exclude_sources") or [])
+            if str(s or "").strip()
+        }
+        if (wechat_compliance_cfg or {}).get("enabled", True)
+        else set()
+    )
+
     content_html = ""
     for opts in render_attempts:
         content_html = _build_daily_html(
@@ -819,10 +952,12 @@ def compose_wechat_article(
             max_per_cat=max_per_cat,
             max_total=max_total,
             cta_text=cta_text,
+            compliance_notice=compliance_notice,
             page_url=content_source_url,
             failed_feeds_count=len(failed_feeds),
             cross_insight=cross_insight,
             brief_image_url=brief_image_url,
+            excluded_sources=excluded_sources,
             **opts,
         )
         if len(content_html) <= WECHAT_MAX_HTML_LEN:
@@ -856,10 +991,12 @@ def _build_weekly_html(
     highlight_ids: set[str],
     pick_reasons: dict[str, str],
     cta_text: str,
+    compliance_notice: str,
     page_url: str,
     summary_limit: int,
     compact: bool,
     show_timelines: bool,
+    excluded_sources: set[str] | None = None,
 ) -> str:
     parts = [
         f'<section style="font-family:{SANS_STACK};font-size:16px;line-height:1.85;color:#334155;letter-spacing:0.3px;">',
@@ -867,7 +1004,7 @@ def _build_weekly_html(
             site_title=f"{site_title} · 周刊",
             subtitle=theme_title,
             badge_text=f"周刊 {week_label} · {date_range}",
-            meta_line=f"精选 {len(items)} 篇 · 覆盖 {days_covered} 天",
+            meta_line=f"精选 {len(items)} 篇 · 覆盖 {days_covered} 天 · AI 辅助整理",
             accent_hex="#7c3aed",
         ),
     ]
@@ -936,10 +1073,17 @@ def _build_weekly_html(
                     show_en=False,
                     summary_limit=summary_limit,
                     compact=compact,
+                    excluded_sources=excluded_sources,
                 )
             )
 
-    parts.append(_render_footer_cta(cta_text=cta_text, page_url=page_url))
+    parts.append(
+        _render_footer_cta(
+            cta_text=cta_text,
+            page_url=page_url,
+            compliance_notice=compliance_notice,
+        )
+    )
     parts.append("</section>")
     return "".join(parts)
 
@@ -952,39 +1096,62 @@ def compose_weekly_wechat_article(
     author: str = "",
     thumb_media_id: str = "",
     compliance_exclude_keywords: list[str] | None = None,
+    wechat_compliance_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Compose a clean table-free weekly mpnews article under WeChat's 20,000-char limit."""
+    """Compose a clean table-free WeChat-compliant weekly mpnews article under 20,000 chars."""
     week_label = str(payload.get("week") or "")
     date_range = str(payload.get("date_range") or "")
     raw_items = list(payload.get("items") or [])
-    items = (
-        [it for it in raw_items if not matches_compliance_exclude(it, compliance_exclude_keywords)]
-        if compliance_exclude_keywords
-        else raw_items
+    items = [
+        it for it in raw_items
+        if is_wechat_compliant_item(it, wechat_compliance_cfg, compliance_exclude_keywords)
+    ]
+    kws = _effective_compliance_keywords(wechat_compliance_cfg, compliance_exclude_keywords)
+    valid_ids = {str(it.get("id") or "") for it in items if it.get("id")}
+
+    wx_brief = payload.get("wechat_weekly_brief")
+    brief = wx_brief if isinstance(wx_brief, dict) and wx_brief else (payload.get("weekly_brief") or {})
+    raw_theme = _sanitize_wechat_text(str(brief.get("theme_title") or "").strip())
+    theme_title = (
+        raw_theme
+        if (raw_theme and is_wechat_compliant_text(raw_theme, kws))
+        else f"{week_label} 财经与科技精选"
     )
-    brief = payload.get("weekly_brief") or {}
-    theme_title = to_simplified(str(brief.get("theme_title") or f"{week_label} 精选回顾").strip())
-    intro = to_simplified(str(brief.get("intro") or "").strip())
-    trends = [to_simplified(str(t).strip()) for t in (brief.get("trends") or []) if str(t).strip()]
+    raw_intro = _sanitize_wechat_text(str(brief.get("intro") or "").strip())
+    intro = raw_intro if (raw_intro and is_wechat_compliant_text(raw_intro, kws)) else ""
+    trends = [
+        _sanitize_wechat_text(str(t).strip())
+        for t in (brief.get("trends") or [])
+        if str(t).strip() and is_wechat_compliant_text(str(t), kws)
+    ]
+    trends = [t for t in trends if t]
     top_picks = list(brief.get("top_picks") or [])
     pick_reasons = {
-        str(p.get("id") or ""): to_simplified(str(p.get("reason") or ""))
+        str(p.get("id") or ""): _sanitize_wechat_text(str(p.get("reason") or ""))
         for p in top_picks
         if isinstance(p, dict)
+        and str(p.get("id") or "") in valid_ids
+        and is_wechat_compliant_text(str(p.get("reason") or ""), kws)
     }
-    highlight_ids = {str(x) for x in (payload.get("highlight_ids") or [])} | set(pick_reasons.keys())
+    highlight_ids = (
+        {str(x) for x in (payload.get("highlight_ids") or []) if str(x) in valid_ids}
+        | set(pick_reasons.keys())
+    )
 
     site_title = to_simplified(str(site_cfg.get("title") or "老张的每日书签"))
-    cta_text = to_simplified(
+    cta_text = _sanitize_wechat_text(
         str(
             site_cfg.get("wechat_footer_cta")
-            or "觉得有启发？点个「在看」或转发给同频的朋友，每周日早 9 点继续为你总结。"
+            or "「老张的每日书签 · 周刊」每周日早 9:00 更新，为你回顾本周财经与科技核心脉络。"
         )
+    )
+    compliance_notice = _sanitize_wechat_text(
+        str(site_cfg.get("wechat_compliance_notice") or DEFAULT_SITE_CONFIG["wechat_compliance_notice"])
     )
     resolved_author = _truncate(to_simplified(author or str(site_cfg.get("wechat_author") or "老张")), 8)
     short_week = week_label.split("-")[-1] if "-" in week_label else week_label
     title = _truncate(f"{site_title}周刊 {short_week}｜{theme_title}", 30)
-    digest = _truncate(intro or f"{date_range} 本周精选 {len(items)} 篇文章。", 120)
+    digest = _truncate(intro or f"{date_range} 本周精选 {len(items)} 篇财经与科技资讯。", 120)
 
     base_url = site_url.strip().rstrip("/")
     page_url = f"{base_url}/weekly/{week_label}.html" if base_url and week_label else base_url
@@ -999,7 +1166,58 @@ def compose_weekly_wechat_article(
         if c not in ordered_cats:
             ordered_cats.append(c)
 
-    timelines = list(payload.get("timelines") or [])
+    raw_timelines = list(
+        payload.get("wechat_timelines")
+        if payload.get("wechat_timelines") is not None
+        else (payload.get("timelines") or [])
+    )
+    exc_cats = {
+        str(c or "").strip().lower()
+        for c in ((wechat_compliance_cfg or {}).get("exclude_categories") or [])
+        if str(c or "").strip()
+    } if (wechat_compliance_cfg or {}).get("enabled", True) else set()
+    exc_srcs = {
+        str(s or "").strip().lower()
+        for s in ((wechat_compliance_cfg or {}).get("exclude_sources") or [])
+        if str(s or "").strip()
+    } if (wechat_compliance_cfg or {}).get("enabled", True) else set()
+
+    timelines: list[dict[str, Any]] = []
+    for tl in raw_timelines:
+        if not isinstance(tl, dict):
+            continue
+        tl_cat = str(tl.get("category") or "").strip().lower()
+        if tl_cat and tl_cat in exc_cats:
+            continue
+        tl_blob = f"{tl.get('topic') or ''} {tl.get('summary') or ''}"
+        if not is_wechat_compliant_text(tl_blob, kws):
+            continue
+        clean_events = []
+        for ev in tl.get("events") or []:
+            if not isinstance(ev, dict):
+                continue
+            ev_src = str(ev.get("source") or "").strip().lower()
+            if ev_src and ev_src in exc_srcs:
+                continue
+            ev_blob = f"{ev.get('title') or ''} {ev.get('note') or ''}"
+            if not is_wechat_compliant_text(ev_blob, kws):
+                continue
+            clean_events.append(
+                {
+                    **ev,
+                    "title": _sanitize_wechat_text(str(ev.get("title") or "")),
+                    "note": _sanitize_wechat_text(str(ev.get("note") or "")),
+                }
+            )
+        if len(clean_events) >= 2:
+            timelines.append(
+                {
+                    **tl,
+                    "topic": _sanitize_wechat_text(str(tl.get("topic") or "")),
+                    "summary": _sanitize_wechat_text(str(tl.get("summary") or "")),
+                    "events": clean_events,
+                }
+            )
     render_attempts = (
         {"summary_limit": 100, "compact": False, "show_timelines": True},
         {"summary_limit": 95, "compact": True, "show_timelines": True},
@@ -1024,7 +1242,9 @@ def compose_weekly_wechat_article(
             highlight_ids=highlight_ids,
             pick_reasons=pick_reasons,
             cta_text=cta_text,
+            compliance_notice=compliance_notice,
             page_url=content_source_url,
+            excluded_sources=exc_srcs,
             **opts,
         )
         if len(content_html) <= WECHAT_MAX_HTML_LEN:
@@ -1090,6 +1310,7 @@ def _load_full_daily_payload(
         "new_count": len(all_items),
         "categories": archive_data.get("categories") or [],
         "ai_brief": archive_data.get("ai_brief") or {},
+        "wechat_brief": archive_data.get("wechat_brief") or {},
         "new_items": all_items,
         "failed_feeds": [],
     }
@@ -1187,7 +1408,12 @@ def run_publish(
         print(f"本期无新增文章（{kind}），跳过微信公众号发布（可使用 --force 强制执行）。")
         return 0
 
-    compliance_kws = list((cfg.get("filters") or {}).get("compliance_exclude_keywords") or [])
+    wc_cfg = cfg.get("wechat_compliance") or DEFAULT_WECHAT_COMPLIANCE
+    compliance_kws = get_wechat_compliance_keywords(cfg)
+    raw_pool = list(payload.get("items") or []) if kind == "weekly" else list(payload.get("new_items") or [])
+    compliant_pool = [it for it in raw_pool if is_wechat_compliant_item(it, wc_cfg, compliance_kws)]
+    filtered_out_count = max(0, len(raw_pool) - len(compliant_pool))
+
     if kind == "weekly":
         article = compose_weekly_wechat_article(
             payload,
@@ -1196,6 +1422,7 @@ def run_publish(
             author=author,
             thumb_media_id=thumb_media_id,
             compliance_exclude_keywords=compliance_kws,
+            wechat_compliance_cfg=wc_cfg,
         )
     else:
         article = compose_wechat_article(
@@ -1206,9 +1433,16 @@ def run_publish(
             thumb_media_id=thumb_media_id,
             categories_cfg=cfg["categories"],
             compliance_exclude_keywords=compliance_kws,
+            wechat_compliance_cfg=wc_cfg,
         )
 
     if dry_run:
+        body_text_only = re.sub(r"<[^>]+>", " ", article["content"])
+        has_inducement = bool(INDUCEMENT_RE.search(body_text_only))
+        has_raw_url = bool(RAW_URL_CHECK_RE.search(body_text_only))
+        has_ai_notice = "AI 辅助" in body_text_only or "AI辅助" in body_text_only
+        has_invest_notice = "不构成任何投资建议" in body_text_only
+        used_wx_brief = bool(payload.get("wechat_brief")) if kind == "daily" else bool(payload.get("wechat_weekly_brief"))
         print(f"[DRY-RUN] 类型: {kind} | 发布模式: {resolved_mode}")
         print(f"API Base: {api_base}")
         print(f"反代鉴权已配置: {'是' if bool(api_key) else '否'}")
@@ -1216,6 +1450,14 @@ def run_publish(
         print(f"公众号凭证已配置: {'是' if bool(appid and appsecret) else '否'}")
         print(f"动态日期封面: {'开启' if dynamic_cover else '关闭'}")
         print(f"正文速览信息图: {'开启' if enable_brief_card else '关闭'}")
+        print(
+            f"公众号合规分流: 原始 {len(raw_pool)} 篇 → 合规保留 {len(compliant_pool)} 篇"
+            f"（自动拦截 {filtered_out_count} 篇）"
+        )
+        print(f"专属合规速览(wechat_brief): {'已启用' if used_wx_brief else '降级复审 ai_brief'}")
+        print(f"诱导分享/在看话术: {'发现风险' if has_inducement else '无（合规）'}")
+        print(f"正文裸外链(http/https): {'发现风险' if has_raw_url else '无（合规）'}")
+        print(f"AI辅助与投资免责声明: {'齐全（合规）' if (has_ai_notice and has_invest_notice) else '缺失'}")
         print(f"标题 ({len(article['title'])} 字): {article['title']}")
         print(f"作者 ({len(article['author'])} 字): {article['author']}")
         print(f"摘要 ({len(article['digest'])} 字): {article['digest']}")
@@ -1252,15 +1494,19 @@ def run_publish(
                     if kind == "weekly":
                         wk = str(payload.get("week") or "")
                         dr = str(payload.get("date_range") or "")
-                        theme = to_simplified(
-                            str((payload.get("weekly_brief") or {}).get("theme_title") or "每周精选汇总")
+                        wx_wk_brief = payload.get("wechat_weekly_brief") or payload.get("weekly_brief") or {}
+                        raw_theme = _sanitize_wechat_text(str(wx_wk_brief.get("theme_title") or ""))
+                        theme = (
+                            raw_theme
+                            if (raw_theme and is_wechat_compliant_text(raw_theme, compliance_kws))
+                            else "财经与科技精选回顾"
                         )
                         generate_cover(
                             dyn_path,
                             title=f"{site_cfg.get('title') or '老张的每日书签'} · 周刊",
                             subtitle=theme,
                             badge_text=f"周刊 {wk} · {dr}",
-                            stats_text=f"{item_count} picks  ·  {host_label}",
+                            stats_text=f"{len(compliant_pool)} picks  ·  {host_label}",
                             accent_hex="#A78BFA",
                             secondary_hex="#10B981",
                         )
@@ -1270,9 +1516,9 @@ def run_publish(
                         generate_cover(
                             dyn_path,
                             title=str(site_cfg.get("title") or "老张的每日书签"),
-                            subtitle=str(site_cfg.get("subtitle") or "时政 · 财经 · 科技前沿"),
+                            subtitle=_resolve_wechat_subtitle(site_cfg),
                             badge_text=f"#{issue_no:03d} · {d_str}",
-                            stats_text=f"{item_count} articles  ·  {host_label}",
+                            stats_text=f"{len(compliant_pool)} articles  ·  {host_label}",
                         )
                     thumb_media_id = upload_permanent_image(
                         access_token,
@@ -1295,21 +1541,24 @@ def run_publish(
                     "可将此值填入 GitHub Repository Variables 的 WECHAT_MP_THUMB_MEDIA_ID 以复用封面。"
                 )
 
-        # Inline '今日速览' infographic for daily articles
+        # Inline '今日速览' infographic for daily articles (built strictly from compliant items & brief)
         brief_image_url = ""
         if kind == "daily" and enable_brief_card:
             try:
-                ai_brief = payload.get("ai_brief") or {}
                 d_str = str(payload.get("date") or "")
                 issue_no = int(payload.get("issue_number") or compute_issue_number(d_str, site_cfg))
-                raw_p_items = list(payload.get("new_items") or [])
-                p_items = (
-                    [it for it in raw_p_items if not matches_compliance_exclude(it, compliance_kws)]
-                    if compliance_kws
-                    else raw_p_items
+                p_items = list(compliant_pool)
+                compliant_brief, _ = _select_compliant_daily_brief(
+                    payload,
+                    p_items,
+                    wechat_compliance_cfg=wc_cfg,
+                    compliance_exclude_keywords=compliance_kws,
                 )
-                ordered_cats = list(payload.get("categories") or [])
-                resolved_major = _resolve_major_news(p_items, ai_brief, ordered_cats)
+                ordered_cats = [
+                    c for c in (payload.get("categories") or [])
+                    if any(str(it.get("category") or "") == c for it in p_items)
+                ]
+                resolved_major = _resolve_major_news(p_items, compliant_brief, ordered_cats)
                 with tempfile.TemporaryDirectory() as tmp_dir:
                     brief_path = Path(tmp_dir) / "brief-card.png"
                     generate_brief_card(
@@ -1318,9 +1567,9 @@ def run_publish(
                         issue_number=issue_no,
                         digest_date=d_str,
                         total_count=len(p_items),
-                        tldr=list(ai_brief.get("tldr") or []),
+                        tldr=list(compliant_brief.get("tldr") or []),
                         major_news=resolved_major,
-                        cross_insight=str(ai_brief.get("cross_insight") or ""),
+                        cross_insight=str(compliant_brief.get("cross_insight") or ""),
                         footer_host=host_label,
                     )
                     brief_image_url = upload_article_image(
@@ -1344,6 +1593,7 @@ def run_publish(
                 brief_image_url=brief_image_url,
                 categories_cfg=cfg["categories"],
                 compliance_exclude_keywords=compliance_kws,
+                wechat_compliance_cfg=wc_cfg,
             )
         else:
             article["thumb_media_id"] = thumb_media_id

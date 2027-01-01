@@ -26,6 +26,7 @@ FEED_HEALTH_FILE = DATA_DIR / "feed-health.json"
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "title": "老张的每日书签",
     "subtitle": "时政 · 财经 · 科技前沿",
+    "wechat_subtitle": "财经洞察 · 科技前沿",
     "url": "https://news.lzhang.tech",
     "timezone": "Asia/Shanghai",
     "retention_days": 30,
@@ -37,10 +38,28 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "wechat_max_per_category": 20,
     "wechat_max_total": 40,
     "issue_start_date": "2026-12-29",
-    "wechat_footer_cta": "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8:30「老张的每日书签」继续为你降噪。",
+    "wechat_footer_cta": "「老张的每日书签」每日早 8:30 更新，持续为你整理全球财经与科技前沿动态。",
+    "wechat_compliance_notice": (
+        "声明：本文资讯标题翻译、摘要与要点梳理由 AI 辅助整理，内容整理自公开媒体与官方技术博客，"
+        "版权归原作者及原发布机构所有。文中涉及的市场与财经信息仅供参考，不构成任何投资建议。"
+    ),
     "weekly_retention_weeks": 12,
     "weekly_max_items": 20,
     "repo_url": "",
+}
+
+DEFAULT_WECHAT_COMPLIANCE: dict[str, Any] = {
+    "enabled": True,
+    "exclude_categories": ["时政要闻"],
+    "exclude_sources": [
+        "BBC 中文",
+        "BBC World",
+        "纽约时报中文网",
+        "NPR World",
+        "DW 德国之声中文",
+        "RFI 华语",
+    ],
+    "extra_exclude_keywords": [],
 }
 
 DEFAULT_EDITOR_PICKS: dict[str, Any] = {
@@ -86,6 +105,62 @@ def matches_compliance_exclude(item_or_text: dict[str, Any] | str, keywords: lis
     if not haystack:
         return False
     return any(kw and kw.lower() in haystack for kw in keywords)
+
+
+def get_wechat_compliance_keywords(cfg: dict[str, Any]) -> list[str]:
+    """Return deduplicated compliance keywords combining global and WeChat-specific lists."""
+    base = list((cfg.get("filters") or {}).get("compliance_exclude_keywords") or [])
+    wc = cfg.get("wechat_compliance") or {}
+    extra = list(wc.get("extra_exclude_keywords") or []) if wc.get("enabled", True) else []
+    return list(dict.fromkeys(base + extra))
+
+
+def is_wechat_compliant_text(text: str, compliance_keywords: list[str] | None = None) -> bool:
+    """Return True if a text snippet does not hit any WeChat compliance keyword."""
+    if not text:
+        return True
+    if not compliance_keywords:
+        return True
+    return not matches_compliance_exclude(text, compliance_keywords)
+
+
+def is_wechat_compliant_item(
+    item: dict[str, Any],
+    wechat_compliance_cfg: dict[str, Any] | None = None,
+    compliance_keywords: list[str] | None = None,
+) -> bool:
+    """Return True if an article item passes all WeChat Official Account compliance checks."""
+    if not isinstance(item, dict):
+        return False
+    if item.get("wechat_safe") is False:
+        return False
+
+    wc = wechat_compliance_cfg if wechat_compliance_cfg is not None else {}
+    enabled = bool(wc.get("enabled", True))
+    if enabled:
+        cat = str(item.get("category") or "").strip().lower()
+        exc_cats = {str(c or "").strip().lower() for c in (wc.get("exclude_categories") or []) if str(c or "").strip()}
+        if cat and cat in exc_cats:
+            return False
+
+        src = str(item.get("source") or "").strip().lower()
+        exc_srcs = {str(s or "").strip().lower() for s in (wc.get("exclude_sources") or []) if str(s or "").strip()}
+        if src and src in exc_srcs:
+            return False
+
+    combined_kws = list(compliance_keywords or [])
+    if enabled and wc.get("extra_exclude_keywords"):
+        combined_kws = list(dict.fromkeys(combined_kws + list(wc.get("extra_exclude_keywords") or [])))
+    if combined_kws and matches_compliance_exclude(item, combined_kws):
+        return False
+    return True
+
+
+def filter_wechat_compliant_items(items: list[dict[str, Any]], cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """Filter a list of items using the WeChat compliance configuration in cfg."""
+    wc_cfg = cfg.get("wechat_compliance") or DEFAULT_WECHAT_COMPLIANCE
+    kws = get_wechat_compliance_keywords(cfg)
+    return [it for it in items if is_wechat_compliant_item(it, wc_cfg, kws)]
 
 
 def _kw_matches(text: str, kw: str) -> bool:
@@ -220,6 +295,41 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
         "compliance_exclude_keywords": compliance_keywords,
     }
 
+    wc_raw = raw.get("wechat_compliance")
+    if wc_raw is None:
+        wc_raw = {}
+    if not isinstance(wc_raw, dict):
+        raise ValueError("feeds.yaml 中的 wechat_compliance 必须为字典结构")
+    wc_env_raw = (os.getenv("WECHAT_COMPLIANCE_EXTRA_KEYWORDS") or "").strip()
+    wc_env_extra = [p.strip().lower() for p in re.split(r"[,，\n]+", wc_env_raw) if p.strip()]
+    wc_extra_kws = list(
+        dict.fromkeys(
+            _normalize_keywords(wc_raw.get("extra_exclude_keywords")) + wc_env_extra
+        )
+    )
+    wechat_compliance = {
+        "enabled": bool(wc_raw.get("enabled", DEFAULT_WECHAT_COMPLIANCE["enabled"])),
+        "exclude_categories": [
+            str(x or "").strip()
+            for x in (
+                wc_raw["exclude_categories"]
+                if "exclude_categories" in wc_raw
+                else DEFAULT_WECHAT_COMPLIANCE["exclude_categories"]
+            )
+            if str(x or "").strip()
+        ],
+        "exclude_sources": [
+            str(x or "").strip()
+            for x in (
+                wc_raw["exclude_sources"]
+                if "exclude_sources" in wc_raw
+                else DEFAULT_WECHAT_COMPLIANCE["exclude_sources"]
+            )
+            if str(x or "").strip()
+        ],
+        "extra_exclude_keywords": wc_extra_kws,
+    }
+
     categories_raw = raw.get("categories") or []
     if not isinstance(categories_raw, list):
         raise ValueError("feeds.yaml 中的 categories 必须为列表")
@@ -280,6 +390,7 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
         "editor_picks": editor_picks,
         "github_trending": github_trending,
         "filters": global_filters,
+        "wechat_compliance": wechat_compliance,
         "categories": categories,
     }
 

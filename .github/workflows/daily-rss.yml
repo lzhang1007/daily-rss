@@ -99,6 +99,8 @@ jobs:
           SILICONFLOW_MODEL: ${{ vars.SILICONFLOW_MODEL }}
           GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMPLIANCE_EXTRA_KEYWORDS: ${{ secrets.COMPLIANCE_EXTRA_KEYWORDS }}
+          WECHAT_COMPLIANCE_EXTRA_KEYWORDS: ${{ secrets.WECHAT_COMPLIANCE_EXTRA_KEYWORDS }}
           FORCE_AI: ${{ inputs.force_ai }}
         run: |
           if [ "$FORCE_AI" = "true" ]; then
@@ -146,6 +148,7 @@ jobs:
           WECHAT_MP_API_BASE: ${{ vars.WECHAT_MP_API_BASE || secrets.WECHAT_MP_API_BASE }}
           WECHAT_MP_API_KEY: ${{ secrets.WECHAT_MP_API_KEY }}
           COMPLIANCE_EXTRA_KEYWORDS: ${{ secrets.COMPLIANCE_EXTRA_KEYWORDS }}
+          WECHAT_COMPLIANCE_EXTRA_KEYWORDS: ${{ secrets.WECHAT_COMPLIANCE_EXTRA_KEYWORDS }}
           WECHAT_MP_MODE: ${{ vars.WECHAT_MP_MODE }}
           WECHAT_MP_DYNAMIC_COVER: ${{ vars.WECHAT_MP_DYNAMIC_COVER || 'true' }}
           WECHAT_MP_BRIEF_CARD: ${{ vars.WECHAT_MP_BRIEF_CARD || 'true' }}

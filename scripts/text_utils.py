@@ -23,6 +23,7 @@ _WIRE_CREDIT_AFTER_ZH_RE = re.compile(
     r"[A-Z][A-Za-z.\- ]{0,60}/(?:Reuters|Agence France-Presse|AFP|Associated Press|AP|"
     r"Getty Images|EPA|Bloomberg|Pool|Handout).*)$",
 )
+_RAW_URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"'）)】\]，。；！？]+", re.IGNORECASE)
 
 
 def to_simplified(text: str) -> str:
@@ -43,6 +44,15 @@ def clean_summary_noise(text: str) -> str:
     cleaned = _WP_TRUNC_RE.sub("", cleaned).strip()
     cleaned = _WIRE_CREDIT_AFTER_ZH_RE.sub(r"\1", cleaned).strip()
     return cleaned
+
+
+def strip_wechat_external_urls(text: str) -> str:
+    """Remove raw http(s)/www external URLs from WeChat body text to stay platform-compliant."""
+    if not text:
+        return ""
+    cleaned = _RAW_URL_RE.sub("", text)
+    cleaned = re.sub(r"[（(\[]\s*[）)\]]", "", cleaned)
+    return _WS_RE.sub(" ", cleaned).strip()
 
 
 def smart_truncate(text: str, max_len: int) -> str:

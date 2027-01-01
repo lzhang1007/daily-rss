@@ -1,6 +1,7 @@
 site:
   title: 老张的每日书签
   subtitle: 时政 · 财经 · 科技前沿
+  wechat_subtitle: 财经洞察 · 科技前沿
   url: https://news.lzhang.tech
   timezone: Asia/Shanghai
   retention_days: 30
@@ -12,7 +13,8 @@ site:
   wechat_max_per_category: 20
   wechat_max_total: 40
   issue_start_date: "2026-12-29"
-  wechat_footer_cta: "觉得有启发？点个「在看」或转发给同频的朋友，明天早 8:30「老张的每日书签」继续为你降噪。"
+  wechat_footer_cta: "「老张的每日书签」每日早 8:30 更新，持续为你整理全球财经与科技前沿动态。"
+  wechat_compliance_notice: "声明：本文资讯标题翻译、摘要与要点梳理由 AI 辅助整理，内容整理自公开媒体与官方技术博客，版权归原作者及原发布机构所有。文中涉及的市场与财经信息仅供参考，不构成任何投资建议。"
   weekly_retention_weeks: 12
   weekly_max_items: 20
   repo_url: https://github.com/lzhang1007/daily-rss
@@ -73,7 +75,79 @@ filters:
     - 流亡政府
     - 异见人士
     - 政治迫害
+    - 达赖
+    - 达赖喇嘛
+    - 达赖集团
+    - 转世灵童
+    - 哲布尊丹巴
+    - 反间谍
+    - 危害国安
+    - 人权团体
+    - 人权组织
+    - 人大代表资格
+    - 政治局常委
+    - 中共政治局
+    - 习近平
+    - 中纪委
+    - 罢免人大代表
+    - 天安门
+    - 新疆集中营
+    - 强制劳动
+    - dalai lama
+    - uyghur
+    - tiananmen
+    - falun gong
+    - taiwan independence
+    - hong kong national security
+    - 非法集资
+    - 资金盘
+    - 荐股
+    - 内幕消息
+    - 稳赚不赔
+    - 翻墙教程
+    - 梯子推荐
   include_keywords: []
+
+# 微信公众号专属合规分流规则（网页版 news.lzhang.tech 保持全量不变，公众号自动过滤高危时政/境外政媒/违规内容）
+# 可通过 GitHub Secrets 配置 WECHAT_COMPLIANCE_EXTRA_KEYWORDS 追加私有拦截词（逗号分隔）
+wechat_compliance:
+  enabled: true
+  exclude_categories:
+    - 时政要闻
+  exclude_sources:
+    - BBC 中文
+    - BBC World
+    - 纽约时报中文网
+    - NPR World
+    - DW 德国之声中文
+    - RFI 华语
+  extra_exclude_keywords:
+    - 时政
+    - 对台
+    - 台海
+    - 两岸
+    - 统战
+    - 制裁中国
+    - 间谍基地
+    - 空袭
+    - 动武
+    - 哈马斯
+    - 俄乌停火
+    - 婚外情
+    - 爱泼斯坦
+    - 违宪
+    - 政治献金
+    - 国防部长
+    - 军演
+    - 核武器
+    - 弱智
+    - 白痴
+    - 滚蛋
+    - 炒币
+    - 合约带单
+    - 空投返佣
+    - 博彩
+    - 代孕
 
 # 严格按顺序展示与推送：时政要闻（10）→ 财经洞察（10）→ 科技与前沿（20），每日共 40 条
 categories:

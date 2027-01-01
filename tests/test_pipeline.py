@@ -661,7 +661,7 @@ class TestWeChatMP(unittest.TestCase):
         self.assertLessEqual(len(article["digest"]), 120)
         self.assertIn("#001 · 2026-12-29", article["content"])
         self.assertIn("今日核心信号", article["content"])
-        self.assertIn("今日三条重大新闻推荐", article["content"])
+        self.assertIn("今日三大焦点", article["content"])
         self.assertIn("★ 必读", article["content"])
         self.assertIn("开源项目新突破", article["content"])
         self.assertNotIn("<table", article["content"].lower())
@@ -670,7 +670,10 @@ class TestWeChatMP(unittest.TestCase):
         self.assertNotIn("dispatch", article["content"])
         self.assertNotIn("$ open", article["content"])
         self.assertNotIn("<script>", article["content"])
-        self.assertIn("另有 1 篇可在网页版查看", article["content"])
+        self.assertIn("另有 1 篇可在完整版查看", article["content"])
+        self.assertIn("AI 辅助整理", article["content"])
+        self.assertIn("不构成任何投资建议", article["content"])
+        self.assertNotIn("点个「在看」", article["content"])
         self.assertNotIn("A3", article["content"])
 
     def test_token_error_hints_and_utf8_json(self) -> None:
@@ -942,7 +945,7 @@ class TestTop3Upgrades(unittest.TestCase):
         )
         self.assertNotIn("<table", art["content"].lower())
         self.assertLessEqual(len(art["content"]), 19500)
-        self.assertIn("今日三条重大新闻推荐", art["content"])
+        self.assertIn("今日三大焦点", art["content"])
         self.assertIn("重磅时政一", art["content"])
         self.assertIn("重磅财经二", art["content"])
         self.assertIn("重磅科技三", art["content"])
@@ -1030,9 +1033,9 @@ class TestTop3Upgrades(unittest.TestCase):
             ],
         }
         art = wechat_mp.compose_wechat_article(wechat_payload, {"title": "老张的每日书签", "wechat_author": "老张"})
-        pos_pol = art["content"].find("时政要闻")
-        pos_fin = art["content"].find("财经洞察")
-        pos_tech = art["content"].find("科技与前沿")
+        pos_pol = art["content"].find("01 · 时政要闻")
+        pos_fin = art["content"].find("02 · 财经洞察")
+        pos_tech = art["content"].find("03 · 科技与前沿")
         self.assertTrue(0 < pos_pol < pos_fin < pos_tech)
 
     def test_smart_truncate_and_clean_summary_noise(self) -> None:
@@ -1408,7 +1411,7 @@ class TestTop3Upgrades(unittest.TestCase):
         self.assertLessEqual(len(c_img), 19200)
         self.assertNotIn("<table", c_img.lower())
         self.assertIn("https://mmbiz.qpic.cn/test/0", c_img)
-        self.assertNotIn("今日三条重大新闻推荐", c_img)
+        self.assertNotIn("今日三大焦点", c_img)
         self.assertNotIn("今日核心信号", c_img)
 
         art_txt = wechat_mp.compose_wechat_article(
@@ -1420,7 +1423,7 @@ class TestTop3Upgrades(unittest.TestCase):
         c_txt = art_txt["content"]
         self.assertLessEqual(len(c_txt), 19200)
         self.assertNotIn("<table", c_txt.lower())
-        self.assertIn("今日三条重大新闻推荐", c_txt)
+        self.assertIn("今日三大焦点", c_txt)
         self.assertIn("影响解读：", c_txt)
         self.assertIn("今日核心信号", c_txt)
         self.assertIn("跨界脉络：", c_txt)
@@ -1897,6 +1900,259 @@ class TestTop3Upgrades(unittest.TestCase):
         )
         self.assertLessEqual(len(wk_art["content"]), 19200)
         self.assertNotIn("<table", wk_art["content"].lower())
+
+
+class TestWeChatComplianceSplit(unittest.TestCase):
+    def test_wechat_compliance_filters_politics_sources_ai_flag_related_and_urls(self) -> None:
+        cfg = config.load_config()
+        wc_cfg = cfg["wechat_compliance"]
+        kws = config.get_wechat_compliance_keywords(cfg)
+
+        payload = {
+            "date": "2027-01-01",
+            "issue_number": 4,
+            "categories": ["时政要闻", "财经洞察", "科技与前沿"],
+            "ai_brief": {
+                "tldr": [
+                    "美国对古巴动武推升地缘风险。",
+                    "中国以反间谍条例纳入AI与无人机。",
+                    "企业级AI落地转向工程稳定性与推理降本。",
+                ],
+                "cross_insight": "空袭与反间谍监管重塑全球供应链。",
+                "major_news": [
+                    {"id": "pol1", "title": "习近平新年贺词对台表述", "summary": "涉政内容", "reason": "时政"},
+                    {"id": "fin1", "title": "全球铜价走强带动矿业盈利预期", "summary": "工业金属需求回升。", "reason": "大宗商品"},
+                ],
+                "highlight_ids": ["pol1", "fin1", "tech1"],
+            },
+            "new_items": [
+                {
+                    "id": "pol1",
+                    "category": "时政要闻",
+                    "source": "DW 德国之声中文",
+                    "title_zh": "前省级领导被罢免人大代表资格",
+                    "summary_zh": "涉及中国国内高敏政治报道。",
+                },
+                {
+                    "id": "pol2",
+                    "category": "财经洞察",
+                    "source": "纽约时报中文网",
+                    "title_zh": "境外政媒跨分类报道",
+                    "summary_zh": "即使挂在财经洞察，黑名单源也应被公众号过滤。",
+                },
+                {
+                    "id": "unsafe1",
+                    "category": "科技与前沿",
+                    "source": "量子位",
+                    "title_zh": "某创始人痛批行业现状",
+                    "summary_zh": "这是一条被 AI 标记为不适合公众号发布的争议报道。",
+                    "wechat_safe": False,
+                },
+                {
+                    "id": "fin1",
+                    "category": "财经洞察",
+                    "source": "CNBC Top",
+                    "title_zh": "全球铜价走强带动矿业盈利预期",
+                    "summary_zh": "工业金属需求回升，详情见 https://example.com/report 与 www.demo.org/abc。",
+                    "related_sources": [{"source": "BBC World", "title": "Blocked src", "link": "https://bbc.co.uk/1"}],
+                    "is_hot_topic": True,
+                    "wechat_safe": True,
+                },
+                {
+                    "id": "tech1",
+                    "category": "科技与前沿",
+                    "source": "Android Developers Blog",
+                    "title_zh": "Android 17 渲染管线性能再提升",
+                    "summary_zh": "官方团队公布 Compose 新一轮内存与帧率优化数据。",
+                    "wechat_safe": True,
+                },
+            ],
+        }
+
+        art = wechat_mp.compose_wechat_article(
+            payload,
+            cfg["site"],
+            site_url=cfg["site"]["url"],
+            categories_cfg=cfg["categories"],
+            compliance_exclude_keywords=kws,
+            wechat_compliance_cfg=wc_cfg,
+        )
+        html_out = art["content"]
+        self.assertIn("2篇", art["title"])
+        self.assertNotIn("时政要闻", html_out)
+        self.assertNotIn("DW 德国之声中文", html_out)
+        self.assertNotIn("纽约时报中文网", html_out)
+        self.assertNotIn("BBC World", html_out)
+        self.assertNotIn("同题：", html_out)
+        self.assertNotIn("某创始人痛批行业现状", html_out)
+        self.assertNotIn("反间谍", html_out)
+        self.assertNotIn("空袭", html_out)
+        self.assertNotIn("动武", html_out)
+        self.assertNotIn("习近平", html_out)
+        self.assertNotIn("https://example.com", html_out)
+        self.assertNotIn("www.demo.org", html_out)
+        self.assertNotIn("点个「在看」", html_out)
+        self.assertNotIn("转发给", html_out)
+        self.assertIn("财经洞察 · 科技前沿", html_out)
+        self.assertIn("Android 17 渲染管线性能再提升", html_out)
+        self.assertIn("AI 辅助整理", html_out)
+        self.assertIn("不构成任何投资建议", html_out)
+
+    def test_ai_enrich_stores_wechat_safe_and_wechat_brief(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive_path = root / "2027-01-01.json"
+            archive_path.write_text(
+                json.dumps(
+                    {
+                        "date": "2027-01-01",
+                        "items": [
+                            {
+                                "id": "p1",
+                                "category": "时政要闻",
+                                "source": "DW 德国之声中文",
+                                "title": "Sensitive politics item",
+                                "summary": "Some sensitive summary.",
+                            },
+                            {
+                                "id": "t1",
+                                "category": "科技与前沿",
+                                "source": "Kotlin Blog",
+                                "title": "Kotlin 2.3 released",
+                                "summary": "Compiler speed improves by 30%.",
+                            },
+                            {
+                                "id": "t2",
+                                "category": "科技与前沿",
+                                "source": "量子位",
+                                "title": "争议粗俗发言报道",
+                                "summary": "包含粗俗辱骂引述的争议文章。",
+                            },
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            calls: list[str] = []
+
+            def fake_call_ai(prompt: str, **kwargs: Any) -> tuple[dict[str, Any], str]:
+                calls.append(prompt)
+                if "待处理列表" in prompt:
+                    return (
+                        {
+                            "items": {
+                                "p1": {"title_zh": "涉政新闻", "summary_zh": "涉政摘要。", "wechat_safe": False},
+                                "t1": {"title_zh": "Kotlin 2.3 正式发布", "summary_zh": "编译器速度提升 30%。", "wechat_safe": True},
+                                "t2": {"title_zh": "争议粗俗发言报道", "summary_zh": "争议文章摘要。", "wechat_safe": False},
+                            }
+                        },
+                        "deepseek-chat",
+                    )
+                if "经过微信公众号合规筛选后" in prompt:
+                    self.assertNotIn("p1", prompt)
+                    self.assertNotIn("t2", prompt)
+                    self.assertIn("t1", prompt)
+                    return (
+                        {
+                            "tldr": ["Kotlin 与移动端开发工具链持续提速。"],
+                            "cross_insight": "底层编译优化直接提升工程研发效率。",
+                            "highlight_ids": ["t1"],
+                            "major_news": [
+                                {
+                                    "id": "t1",
+                                    "title": "Kotlin 2.3 正式发布",
+                                    "summary": "编译器速度提升 30%。",
+                                    "reason": "开发者核心工具升级",
+                                    "impact": "显著缩短 Android 与多平台构建耗时。",
+                                }
+                            ],
+                        },
+                        "deepseek-chat",
+                    )
+                return (
+                    {
+                        "tldr": ["全量网页版核心信号。"],
+                        "cross_insight": "全量跨界点评。",
+                        "highlight_ids": ["p1", "t1"],
+                        "major_news": [{"id": "t1", "title": "Kotlin 2.3", "summary": "提速。", "reason": "重要"}],
+                    },
+                    "deepseek-chat",
+                )
+
+            with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "sk-test"}, clear=False), patch(
+                "scripts.ai.call_ai_json", side_effect=fake_call_ai
+            ):
+                rc = ai.enrich_daily(
+                    target_date="2027-01-01",
+                    data_dir=root,
+                    run_result_file=root / ".tmp_run_result.json",
+                )
+            self.assertEqual(rc, 0)
+            saved = json.loads(archive_path.read_text(encoding="utf-8"))
+            by_id = {it["id"]: it for it in saved["items"]}
+            self.assertFalse(by_id["p1"]["wechat_safe"])
+            self.assertTrue(by_id["t1"]["wechat_safe"])
+            self.assertFalse(by_id["t2"]["wechat_safe"])
+            self.assertEqual(saved["wechat_brief"]["tldr"], ["Kotlin 与移动端开发工具链持续提速。"])
+            self.assertEqual(saved["wechat_brief"]["highlight_ids"], ["t1"])
+
+    def test_weekly_wechat_compliance_filtering(self) -> None:
+        cfg = config.load_config()
+        wk_payload = {
+            "week": "2027-W01",
+            "date_range": "12.26 – 01.01",
+            "days_covered": 7,
+            "categories": ["时政要闻", "财经洞察", "科技与前沿"],
+            "weekly_brief": {
+                "theme_title": "空袭与反间谍震荡",
+                "intro": "涉敏开场白包含反间谍条例。",
+                "trends": ["反间谍监管升级", "AI 编程工具进入工程化落地期"],
+                "top_picks": [
+                    {"id": "p1", "reason": "时政看点"},
+                    {"id": "t1", "reason": "值得关注的 Kotlin 进展"},
+                ],
+            },
+            "timelines": [
+                {
+                    "topic": "古巴空袭连续追踪",
+                    "category": "时政要闻",
+                    "summary": "涉军事件",
+                    "events": [
+                        {"date": "2026-12-31", "source": "DW 德国之声中文", "note": "空袭前夕"},
+                        {"date": "2027-01-01", "source": "RFI 华语", "note": "空袭后续"},
+                    ],
+                },
+                {
+                    "topic": "Android 与 Kotlin 生态演进",
+                    "category": "科技与前沿",
+                    "summary": "官方连续发布性能优化",
+                    "events": [
+                        {"date": "2026-12-31", "source": "Android Developers Blog", "note": "Compose 升级"},
+                        {"date": "2027-01-01", "source": "Kotlin Blog", "note": "编译器提速 https://kotlinlang.org"},
+                    ],
+                },
+            ],
+            "items": [
+                {"id": "p1", "category": "时政要闻", "source": "DW 德国之声中文", "title_zh": "涉政新闻", "summary_zh": "涉政摘要"},
+                {"id": "t1", "category": "科技与前沿", "source": "Kotlin Blog", "title_zh": "Kotlin 2.3 发布", "summary_zh": "构建提速，详见 https://kotlinlang.org"},
+            ],
+        }
+        art = wechat_mp.compose_weekly_wechat_article(
+            wk_payload,
+            cfg["site"],
+            site_url=cfg["site"]["url"],
+            compliance_exclude_keywords=config.get_wechat_compliance_keywords(cfg),
+            wechat_compliance_cfg=cfg["wechat_compliance"],
+        )
+        html_out = art["content"]
+        self.assertNotIn("时政要闻", html_out)
+        self.assertNotIn("反间谍", html_out)
+        self.assertNotIn("空袭", html_out)
+        self.assertNotIn("https://kotlinlang.org", html_out)
+        self.assertIn("Android 与 Kotlin 生态演进", html_out)
+        self.assertIn("AI 辅助整理", html_out)
+        self.assertIn("不构成任何投资建议", html_out)
 
 
 if __name__ == "__main__":

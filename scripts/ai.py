@@ -14,7 +14,15 @@ from typing import Any
 
 import requests
 
-from scripts.config import DATA_DIR, RUN_RESULT_FILE
+from scripts.config import (
+    DATA_DIR,
+    FEEDS_FILE,
+    RUN_RESULT_FILE,
+    filter_wechat_compliant_items,
+    get_wechat_compliance_keywords,
+    is_wechat_compliant_text,
+    load_config,
+)
 from scripts.text_utils import clean_summary_noise, to_simplified
 
 DATE_FILE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
@@ -432,14 +440,18 @@ def _build_item_batch_prompt(batch: list[dict[str, Any]]) -> str:
             }
         )
     return (
-        "请为以下新闻/技术文章逐条生成**让读者读完标题和简介就能立刻明白核心意思**的简体中文结果。\n"
+        "请为以下新闻/技术文章逐条生成**让读者读完标题和简介就能立刻明白核心意思**的简体中文结果，并同时完成微信公众号合规初审。\n"
         "要求：\n"
         "- 如果 need_title_zh=true，提供自然、准确、简洁的中文标题 title_zh（建议 14–32 个汉字）；否则可省略 title_zh 或留空。\n"
         "- 无论中英文文章，都必须提供 summary_zh：55–90 个汉字的完整陈述句（必须以中文句号「。」结尾），直接说清「发生了什么 + 关键细节/结论或影响」。"
-        "严禁出现摄影署名或来源图注（如 Reuters、Getty Images、The New York Times 等），禁止写「本文介绍了」「点击查看」等空话；"
+        "严禁出现摄影署名或来源图注（如 Reuters、Getty Images、The New York Times 等），禁止写「本文介绍了」「点击查看」等空话，严禁使用「震惊」「刚刚出大事」「必看」等标题党词汇；"
         "如果 context 较少，请结合 title 与 source 给出客观克制的要点说明，不要编造未提及的数字。\n"
+        "- 必须为每条输出布尔值 wechat_safe（true 或 false），严格对照《微信公众平台运营规范》与《互联网新闻信息服务管理规定》判定是否适合个人公众号发布："
+        "凡涉及①中国国内政治、党政领导人/官员任免、政府政策敏感批评或境外涉华政治解读；②港澳台/涉藏/涉疆/民族宗教/领土主权/国安反间谍/人权争议；"
+        "③战争空袭、军事冲突、恐怖主义、政治丑闻；④违法违规、色情低俗、粗俗辱骂（脏话/人身攻击）、婚外情猎奇八卦；"
+        "⑤个股荐股、承诺收益、虚拟货币交易推广或非法金融的，一律设为 false；其余客观财经、商业、科技、工程技术资讯设为 true。\n"
         "严格只返回 JSON：\n"
-        '{"items":{"id":{"title_zh":"...","summary_zh":"..."}}}\n\n'
+        '{"items":{"id":{"title_zh":"...","summary_zh":"...","wechat_safe":true}}}\n\n'
         "待处理列表：\n"
         + json.dumps(compact, ensure_ascii=False)
     )
@@ -498,6 +510,68 @@ def _build_brief_prompt(brief_date: str, brief_input: list[dict[str, Any]]) -> s
     )
 
 
+def _build_wechat_brief_prompt(brief_date: str, brief_input: list[dict[str, Any]]) -> str:
+    return (
+        f"以下是 {brief_date} 经过微信公众号合规筛选后的 {len(brief_input)} 条财经与科技前沿资讯。\n"
+        "请全部使用客观克制的简体中文，严格符合《微信公众平台运营规范》，严格返回 JSON：\n"
+        '{"tldr":["要点1","要点2","要点3"],'
+        '"cross_insight":"45-80字跨界关联点评",'
+        '"highlight_ids":["id1","id2","id3"],'
+        '"major_news":[{"id":"id1","title":"精炼中文标题","summary":"45-70字核心概要","reason":"15-30字关注点","impact":"30-55字对行业/技术人/消费者的客观影响"}]}\n'
+        "合规与内容要求：\n"
+        "- 严禁涉及国内时政、党政领导人、港澳台/民族宗教/领土/国安反间谍、军事空袭冲突或境外涉华政治评论。\n"
+        "- 严禁荐股、承诺收益、引导买卖股票或虚拟币，涉及市场数据保持中性客观；严禁标题党、低俗或粗俗表述。\n"
+        "- tldr（今日核心信号）提炼 3 条**跨多篇资讯的财经/科技行业宏观趋势**（每条 20–42 字），**禁止简单复述 major_news 里单篇标题或事件**。\n"
+        "- cross_insight 用一句克制有洞察力的点评（45–80 字），串联今天财经商业与科技前沿之间的深层联动。\n"
+        "- highlight_ids 挑选 3 篇最值得精读的 id（必须是列表中真实存在的 id，尽量覆盖财经与科技）。\n"
+        "- major_news（今日三大焦点）精选 3 篇**具体单篇必读报道**（建议财经 1 篇、科技 2 篇），id 必须真实存在，与 tldr 形成“宏观趋势 + 单篇焦点”互补而不重复。\n\n"
+        + json.dumps(brief_input, ensure_ascii=False)
+    )
+
+
+def _parse_brief_payload(
+    brief_res: dict[str, Any],
+    valid_ids: set[str],
+    compliance_keywords: list[str] | None = None,
+) -> tuple[list[str], str, list[str], list[dict[str, str]]]:
+    kws = compliance_keywords or []
+    new_tldr = [
+        to_simplified(str(x).strip())
+        for x in (brief_res.get("tldr") or [])
+        if str(x).strip() and is_wechat_compliant_text(str(x), kws)
+    ][:4]
+    raw_cross = to_simplified(str(brief_res.get("cross_insight") or "").strip())
+    new_cross = raw_cross if (raw_cross and is_wechat_compliant_text(raw_cross, kws)) else ""
+    new_hl = [
+        str(hid).strip()
+        for hid in (brief_res.get("highlight_ids") or [])
+        if str(hid).strip() in valid_ids
+    ][:3]
+    new_major: list[dict[str, str]] = []
+    for entry in brief_res.get("major_news") or []:
+        if not isinstance(entry, dict):
+            continue
+        mid = str(entry.get("id") or "").strip()
+        if mid not in valid_ids:
+            continue
+        m_title = to_simplified(str(entry.get("title") or "").strip())
+        m_summary = to_simplified(str(entry.get("summary") or "").strip())
+        m_reason = to_simplified(str(entry.get("reason") or "").strip())
+        m_impact = to_simplified(str(entry.get("impact") or "").strip())
+        if kws and not is_wechat_compliant_text(f"{m_title} {m_summary} {m_reason} {m_impact}", kws):
+            continue
+        major_item: dict[str, str] = {
+            "id": mid,
+            "title": m_title,
+            "summary": m_summary,
+            "reason": m_reason,
+        }
+        if m_impact:
+            major_item["impact"] = m_impact
+        new_major.append(major_item)
+    return new_tldr, new_cross, new_hl, new_major[:3]
+
+
 def _format_brief_input(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [
         {
@@ -518,6 +592,7 @@ def enrich_daily(
     dry_run: bool = False,
     data_dir: Path = DATA_DIR,
     run_result_file: Path = RUN_RESULT_FILE,
+    config_path: Path = FEEDS_FILE,
     max_items: int = 45,
 ) -> int:
     """Enrich daily items in safe batches with Chinese headlines, 45-85 char summaries, TL;DR & highlights."""
@@ -525,6 +600,11 @@ def enrich_daily(
     if not archive_path:
         print("跳过 AI 增强: 未找到每日归档 JSON。")
         return 0
+
+    try:
+        cfg = load_config(config_path)
+    except Exception:
+        cfg = {"filters": {"compliance_exclude_keywords": []}, "wechat_compliance": {"enabled": True}}
 
     archive = json.loads(archive_path.read_text(encoding="utf-8"))
     items: list[dict[str, Any]] = list(archive.get("items") or [])
@@ -558,7 +638,7 @@ def enrich_daily(
         )
         return 0
 
-    item_updates: dict[str, dict[str, str]] = {}
+    item_updates: dict[str, dict[str, Any]] = {}
     model_name = provider_cfg.get("label") or provider_cfg["model"] if provider_cfg else "edge-translate"
     enriched_count = 0
     translated_count = 0
@@ -609,6 +689,9 @@ def enrich_daily(
                     item_updates.setdefault(iid, {})["summary_zh"] = s_zh
                     enriched_count += 1
                     updated_by_llm = True
+                if isinstance(upd.get("wechat_safe"), bool):
+                    it["wechat_safe"] = upd["wechat_safe"]
+                    item_updates.setdefault(iid, {})["wechat_safe"] = upd["wechat_safe"]
                 if updated_by_llm:
                     it["ai_source"] = used_model
                     item_updates.setdefault(iid, {})["ai_source"] = used_model
@@ -680,34 +763,7 @@ def enrich_daily(
 
         if brief_res is not None:
             valid_ids = {str(it.get("id") or "") for it in items}
-            new_tldr = [
-                to_simplified(str(x).strip())
-                for x in (brief_res.get("tldr") or [])
-                if str(x).strip()
-            ][:4]
-            new_cross = to_simplified(str(brief_res.get("cross_insight") or "").strip())
-            new_hl = [
-                str(hid).strip()
-                for hid in (brief_res.get("highlight_ids") or [])
-                if str(hid).strip() in valid_ids
-            ][:3]
-            new_major: list[dict[str, str]] = []
-            for entry in brief_res.get("major_news") or []:
-                if not isinstance(entry, dict):
-                    continue
-                mid = str(entry.get("id") or "").strip()
-                if mid not in valid_ids:
-                    continue
-                major_item: dict[str, str] = {
-                    "id": mid,
-                    "title": to_simplified(str(entry.get("title") or "").strip()),
-                    "summary": to_simplified(str(entry.get("summary") or "").strip()),
-                    "reason": to_simplified(str(entry.get("reason") or "").strip()),
-                }
-                imp_val = to_simplified(str(entry.get("impact") or "").strip())
-                if imp_val:
-                    major_item["impact"] = imp_val
-                new_major.append(major_item)
+            new_tldr, new_cross, new_hl, new_major = _parse_brief_payload(brief_res, valid_ids)
             if new_tldr:
                 tldr = new_tldr
             if new_cross:
@@ -715,7 +771,7 @@ def enrich_daily(
             if new_hl:
                 highlight_ids = new_hl
             if new_major:
-                major_news = new_major[:3]
+                major_news = new_major
 
     ai_brief: dict[str, Any] = {
         "tldr": tldr,
@@ -725,7 +781,71 @@ def enrich_daily(
     }
     if cross_insight:
         ai_brief["cross_insight"] = cross_insight
+
+    # Step 2.5: Generate a dedicated WeChat-compliant brief strictly from compliant finance+tech items
+    existing_wx_brief = archive.get("wechat_brief") or {}
+    wx_tldr = [to_simplified(str(x)) for x in (existing_wx_brief.get("tldr") or []) if str(x).strip()]
+    wx_cross = to_simplified(str(existing_wx_brief.get("cross_insight") or "").strip())
+    wx_hl = list(existing_wx_brief.get("highlight_ids") or [])
+    wx_major: list[dict[str, str]] = list(existing_wx_brief.get("major_news") or [])
+    wx_model = str(existing_wx_brief.get("model") or "")
+    wx_candidates = filter_wechat_compliant_items(items[:max_items], cfg)
+    wx_kws = get_wechat_compliance_keywords(cfg)
+    if provider_cfg and wx_candidates and (
+        force
+        or not wx_tldr
+        or not wx_major
+        or not wx_cross
+        or pending_items
+        or wx_model in ("", "gtx-fallback", "edge-fallback", "edge-translate", "edge+gtx-fallback")
+    ):
+        brief_date = str(archive.get("date") or "")
+        wx_res: dict[str, Any] | None = None
+        try:
+            wx_res, wx_model = call_ai_json(
+                _build_wechat_brief_prompt(brief_date, _format_brief_input(wx_candidates)),
+                provider_cfg=provider_cfg,
+            )
+        except Exception as exc:
+            safe_wx = [
+                it for it in wx_candidates
+                if it.get("ai_source") and it.get("ai_source") != "translate_fallback"
+            ]
+            if 0 < len(safe_wx) < len(wx_candidates):
+                try:
+                    wx_res, wx_model = call_ai_json(
+                        _build_wechat_brief_prompt(brief_date, _format_brief_input(safe_wx)),
+                        provider_cfg=provider_cfg,
+                    )
+                except Exception as exc2:
+                    print(f"[警告] 公众号合规速览重试失败: {exc2}", file=sys.stderr)
+            else:
+                print(f"[警告] 公众号合规速览生成失败: {exc}", file=sys.stderr)
+
+        if wx_res is not None:
+            valid_wx_ids = {str(it.get("id") or "") for it in wx_candidates}
+            n_tldr, n_cross, n_hl, n_major = _parse_brief_payload(wx_res, valid_wx_ids, wx_kws)
+            if n_tldr:
+                wx_tldr = n_tldr
+            if n_cross:
+                wx_cross = n_cross
+            if n_hl:
+                wx_hl = n_hl
+            if n_major:
+                wx_major = n_major
+
+    wechat_brief: dict[str, Any] = {
+        "tldr": wx_tldr,
+        "highlight_ids": wx_hl,
+        "major_news": wx_major,
+        "model": wx_model or model_name,
+    }
+    if wx_cross:
+        wechat_brief["cross_insight"] = wx_cross
+
     archive["ai_brief"] = ai_brief
+    if wx_tldr or wx_major or wx_cross:
+        archive["wechat_brief"] = wechat_brief
     archive["items"] = items
     archive_path.write_text(
         json.dumps(archive, ensure_ascii=False, indent=2) + "\n",
@@ -737,6 +857,8 @@ def enrich_daily(
             run_data = json.loads(run_result_file.read_text(encoding="utf-8"))
             if run_data.get("date") == archive.get("date"):
                 run_data["ai_brief"] = ai_brief
+                if wx_tldr or wx_major or wx_cross:
+                    run_data["wechat_brief"] = wechat_brief
                 for it in run_data.get("new_items") or []:
                     upd = item_updates.get(str(it.get("id") or ""))
                     if upd:
@@ -748,9 +870,11 @@ def enrich_daily(
         except (OSError, json.JSONDecodeError):
             pass
 
+    wx_blocked = sum(1 for it in items if it.get("wechat_safe") is False)
     print(
         f"[成功] AI 增强完成 ({model_name}): 概括 {enriched_count} 篇、"
-        f"翻译标题 {translated_count} 篇、TL;DR {len(tldr)} 条、必读 {len(highlight_ids)} 篇"
+        f"翻译标题 {translated_count} 篇、TL;DR {len(tldr)} 条、必读 {len(highlight_ids)} 篇、"
+        f"公众号合规候选 {len(wx_candidates)} 篇（AI 标记拦截 {wx_blocked} 篇）"
     )
     return 0
 
@@ -761,6 +885,7 @@ def synthesize_weekly(
     date_range: str,
     *,
     candidate_timelines: list[dict[str, Any]] | None = None,
+    wechat_compliant: bool = False,
 ) -> dict[str, Any] | None:
     """Generate weekly theme, intro, trends, top picks, and multi-day timelines using AI if configured."""
     provider_cfg = detect_ai_provider()
@@ -788,8 +913,15 @@ def synthesize_weekly(
             )
             + "\n"
         )
+    domain_desc = "财经与科技前沿" if wechat_compliant else "时政/财经/科技"
+    compliance_rules = (
+        "- 严格遵守《微信公众平台运营规范》：严禁涉及国内时政、党政领导人、港澳台/民族宗教/国安/军事冲突或境外涉华政治评论；"
+        "严禁荐股、承诺收益或引导买卖；措辞客观克制，不使用标题党或低俗词汇。\n"
+        if wechat_compliant
+        else ""
+    )
     prompt = (
-        f"以下是 {week_label}（{date_range}）精选的 {len(compact)} 条时政/财经/科技周刊候选文章。\n"
+        f"以下是 {week_label}（{date_range}）精选的 {len(compact)} 条{domain_desc}周刊候选文章。\n"
         "请作为主编，严格返回如下 JSON：\n"
         '{"theme_title":"本周主题短标题(8-16字)","intro":"一段克制有洞察力的周刊开场白(40-90字)",'
         '"trends":["本周趋势1(18-40字)","本周趋势2","本周趋势3"],'
@@ -797,7 +929,8 @@ def synthesize_weekly(
         '"timelines":[{"topic":"事件短标题(6-18字)","summary":"一句话脉络总结(25-55字)",'
         '"events":[{"date":"YYYY-MM-DD","id":"真实存在的id","note":"节点进展(12-28字)"}]}]}\n'
         "要求：\n"
-        "- top_picks 精选 3 篇。\n"
+        + compliance_rules
+        + "- top_picks 精选 3 篇。\n"
         "- timelines 挑选 2–4 条贯穿本周多天、或同主题持续演进的热点脉络（每条 2–4 个事件节点，id 必须真实存在，按时间正序排列）。\n"
         + tl_hint
         + "\n文章列表：\n"
