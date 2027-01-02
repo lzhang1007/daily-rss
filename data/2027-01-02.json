@@ -1,11 +1,11 @@
 {
   "date": "2027-01-02",
   "issue_number": 5,
-  "generated_at": "2027-01-02T09:42:16.711650+08:00",
-  "total_count": 40,
+  "generated_at": "2027-01-02T10:26:23.392071+08:00",
+  "total_count": 42,
   "filtered_count": 9,
   "clustered_count": 1,
-  "hydrated_count": 1,
+  "hydrated_count": 2,
   "editor_pick_count": 0,
   "categories": [
     "时政要闻",
@@ -14,14 +14,30 @@
     "文娱星闻",
     "体育与科学"
   ],
-  "failed_feeds": [
-    {
-      "name": "ESPN NBA",
-      "url": "https://www.espn.com/espn/rss/nba/news",
-      "error": "The content for this response was already consumed"
-    }
-  ],
+  "failed_feeds": [],
   "items": [
+    {
+      "id": "4a0581aa065335a9",
+      "title": "特朗普说对伊军事打击动用了B-1轰炸机 B-2轰炸机已准备就绪",
+      "link": "https://www.chinanews.com.cn/gj/2027/01-02/10758860.shtml",
+      "summary": "ããç¾å½æ»ç»ç¹ææ®1æ¥å¯¹ç¾å½åªä½è¯´ï¼å¯¹ä¼æçåäºæå»âè¿æªç»æâãè¡å¨å¨ç¨äºB-1è½°ç¸æºï¼B-2è½°ç¸æºå·²åå¤å°±ç»ªï¼å¦æéè¦éæ¶åºå¨ãä»è¯´ï¼æè´¥ä¼ææ¯è¾¾æåè®®æ´å®¹æã…",
+      "source": "中新网国际",
+      "category": "时政要闻",
+      "published_at": "2027-01-02T10:01:54+08:00",
+      "published_display": "10:01",
+      "related_sources": [
+        {
+          "source": "界面新闻国际",
+          "title": "特朗普说对伊军事打击动用了B-1轰炸机，B-2轰炸机已准备就绪",
+          "link": "https://www.jiemian.com/article/15514373.html"
+        }
+      ],
+      "is_hot_topic": true,
+      "excerpt": "ããç¾å½æ»ç»ç¹ææ®1æ¥å¯¹ç¾å½åªä½è¯´ï¼å¯¹ä¼æçåäºæå»âè¿æªç»æâãè¡å¨å¨ç¨äºB-1è½°ç¸æºï¼B-2è½°ç¸æºå·²åå¤å°±ç»ªï¼å¦æéè¦éæ¶åºå¨ãä»è¯´ï¼æè´¥ä¼ææ¯è¾¾æåè®®æ´å®¹æã åä½ç¾¤éåâéç¨éç¥âï¼è¿äºè¡¥è´´ç±»å¥è·¯åä¸å«ä¿¡ï¼ 70ä¸ä¸ªæ°çã33å£°éåã1360å ¬æ¤å¿æ¿å½©çº¸â¦â¦å ¨çç¸ç»§è¿æ¥2027å¹´ 2027å¹´åº¦åç»ï¼èç¦å½é æ¶äºâäºå¤§çç¹âï¼ä¸çå°åä½å¤å»ï¼",
+      "summary_zh": "美国总统特朗普1日称，对伊朗的军事打击“远未结束”，行动动用了B-1轰炸机，B-2轰炸机已准备就绪可随时出动，并称击败伊朗比达成协议更容易。",
+      "wechat_safe": true,
+      "ai_source": "deepseek-chat"
+    },
     {
       "id": "136453dbf384dcb4",
       "title": "伊朗对美以发动代号为“明确胜利”的首轮反击",
@@ -46,7 +62,7 @@
       "is_hot_topic": true,
       "excerpt": "据伊朗伊斯兰共和国广播电视台1月2日报道，伊朗伊斯兰革命卫队当天发表声明说，革命卫队已启动代号为“明确胜利”的军事行动，对美国和以色列目标发动首轮反击。（新华社）",
       "summary_zh": "伊朗伊斯兰革命卫队1月2日发表声明，宣布启动代号“明确胜利”的军事行动，对美国和以色列目标发动首轮反击，相关消息由伊朗国家电视台报道。",
-      "wechat_safe": false,
+      "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
@@ -58,8 +74,8 @@
       "category": "时政要闻",
       "published_at": "2027-01-02T09:25:07+08:00",
       "published_display": "09:25",
-      "summary_zh": "美国媒体援引美军官员称，美军在对伊朗军事行动中由C-130运输机投放GBU-43“炸弹之母”，目标为伊朗伊斯兰革命卫队基地，这是该炸弹十年来首次使用。",
-      "wechat_safe": false,
+      "summary_zh": "美国媒体1日援引美军官员称，美军在对伊朗军事行动中使用了被称为“炸弹之母”的GBU-43炸弹，为十年来首次使用，由C-130飞机投放至伊朗革命卫队基地。",
+      "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
@@ -71,8 +87,8 @@
       "category": "时政要闻",
       "published_at": "2027-01-02T08:58:38+08:00",
       "published_display": "08:58",
-      "summary_zh": "以色列国防军称，1月2日凌晨伊朗以较短间隔向以色列发射30枚以上弹道导弹，防空警报持续一个多小时后解除，目前无直接人员伤亡或重大损失报告。",
-      "wechat_safe": false,
+      "summary_zh": "以色列国防军1月2日凌晨称，伊朗以较短间隔向以色列发射30枚以上弹道导弹，防空警报持续一个多小时后解除，目前尚无直接人员伤亡或重大损失报告。",
+      "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
@@ -84,9 +100,9 @@
       "category": "时政要闻",
       "published_at": "2027-01-02T07:48:46+08:00",
       "published_display": "07:48",
-      "title_zh": "美以对伊朗发动新一轮军事打击，伊朗随即展开反击",
+      "title_zh": "美以对伊朗发动新一轮军事打击，伊朗随即反击",
       "summary_zh": "美国与以色列周五对伊朗发动新一轮军事打击，伊朗随即展开多轮反击，地区紧张局势进一步升级，双方军事对抗持续扩大。",
-      "wechat_safe": false,
+      "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
@@ -98,9 +114,23 @@
       "category": "时政要闻",
       "published_at": "2027-01-02T07:43:42+08:00",
       "published_display": "07:43",
-      "title_zh": "美以恢复对伊朗大规模空袭，伊朗多地传出爆炸",
-      "summary_zh": "美国与以色列恢复对伊朗的大规模空袭行动，代号“真正联盟”，并称打击伊朗高层领导层；伊朗多地传出爆炸，以色列全境拉响警报并预警伊朗导弹来袭。",
-      "wechat_safe": false,
+      "title_zh": "美以重启对伊朗大规模空袭，伊朗全境传出爆炸",
+      "summary_zh": "美国与以色列启动代号“真正联盟”的行动，对伊朗发动大规模空袭并针对其高层领导，伊朗国家媒体与目击者称全境发生剧烈爆炸，以色列全国拉响防空警报。",
+      "wechat_safe": true,
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "be938dec1610f1a2",
+      "title": "Avalanches kill dozens in the Indian Himalayas",
+      "link": "https://www.npr.org/2027/01/01/nx-s1-6097335/avalanches-kill-dozens-in-the-indian-himalayas",
+      "summary": "Dozens of people have died or gone missing after avalanches buried a remote village in the Gurez valley this week.",
+      "source": "NPR World",
+      "category": "时政要闻",
+      "published_at": "2027-01-02T07:13:48+08:00",
+      "published_display": "07:13",
+      "title_zh": "印度喜马拉雅山区雪崩致数十人死亡或失踪",
+      "summary_zh": "印度喜马拉雅山区古雷兹山谷一处偏远村庄本周遭雪崩掩埋，造成数十人死亡或失踪，救援工作因积雪深厚和严寒天气面临困难。",
+      "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
@@ -112,7 +142,7 @@
       "category": "时政要闻",
       "published_at": "2027-01-02T06:49:05+08:00",
       "published_display": "06:49",
-      "summary_zh": "印控克什米尔古雷兹山谷雪崩死亡人数升至72人，另有10人失踪；印度军方称偏远村庄积雪深厚、气温严寒，救援工作面临重重困难。",
+      "summary_zh": "印度警方1月1日称，印控克什米尔古雷兹山谷雪崩死亡人数升至72人，另有10人失踪；印度军方表示积雪深厚、气温严寒使救援工作面临困难。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -125,9 +155,9 @@
       "category": "时政要闻",
       "published_at": "2027-01-02T06:20:53+08:00",
       "published_display": "06:20",
-      "title_zh": "加沙遭以色列袭击致20名巴勒斯坦人死亡",
-      "summary_zh": "医护人员与目击者称，以色列对加沙的袭击造成20名巴勒斯坦人死亡；自以色列总理艾森科特就职并誓言终结哈马斯统治以来，袭击几乎每日发生。",
-      "wechat_safe": false,
+      "title_zh": "加沙医疗人员称以军袭击致20名巴勒斯坦人死亡",
+      "summary_zh": "加沙医疗人员与目击者称，以色列军队的袭击造成20名巴勒斯坦人死亡；自以色列总理艾森科特上任并誓言终结哈马斯统治以来，当地几乎每日都有袭击发生。",
+      "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
@@ -139,8 +169,8 @@
       "category": "时政要闻",
       "published_at": "2027-01-01T22:55:00+08:00",
       "published_display": "22:55",
-      "summary_zh": "中国商务部称美国禁止中国汽车的法案“性质极其恶劣”，将坚决采取反制措施但未透露内容；芯片法案争端同步发酵，中美贸易休战面临考验。",
-      "wechat_safe": false,
+      "summary_zh": "中国商务部周五称美国禁止中国汽车的法案“性质极其恶劣”，将坚决采取反制措施但未透露内容；芯片法案争端同步升温，中美贸易休战面临考验。",
+      "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
@@ -153,7 +183,7 @@
       "published_at": "2027-01-01T21:44:55+08:00",
       "published_display": "21:44",
       "excerpt": "赖清德元旦新年谈话在国际社会高度关注台海情势、中国人民解放军建军百年，以及香港移交30周年的背景下登场。 台湾总统赖清德发表2027新年谈话，主题定为“以实力守护和平，以繁荣照顾人民”。这场谈话在国际社会高度关注台海情势、中国大陆解放军建军百年，以及香港移交30周年的背景下登场。 在元旦日早晨的演说中，身兼执政民主进步党主席的赖清德除了呈现台湾经济成绩亮眼之外，也提出中国国民党执政时期解严40周年的历史，重申两岸都有责任以人民福祉为念，共同维持和平现状。 赖清德还以“香港经验”强调“和平不能只靠一纸协定”或强权承诺。有分析认为，这是回应特朗普近日在国际舆论引发骚动的涉台言论。 此前一天，中国国家主席，中共中央总书记习近平在其新年贺词中称：“希望更多台湾同胞参与到两岸和平发展和祖国统一大业中来。”",
-      "summary_zh": "台湾地区领导人赖清德发表2027年元旦谈话，主题为“以实力守护和平，以繁荣照顾人民”，并以香港经验强调和平不能只靠一纸协定或强权承诺。",
+      "summary_zh": "台湾总统赖清德发表2027年元旦谈话，主题为“以实力守护和平，以繁荣照顾人民”，并援引香港经验强调和平不能只靠一纸协定，外界视为回应近期涉台言论。",
       "wechat_safe": false,
       "ai_source": "deepseek-chat"
     },
@@ -166,33 +196,46 @@
       "category": "时政要闻",
       "published_at": "2026-12-31T20:00:00+08:00",
       "published_display": "20:00",
-      "summary_zh": "联合国安理会紧急审议美国对古巴的军事打击；古特雷斯秘书长结束十年任期正式告别联合国；乌克兰、苏丹等地冲突持续，联合国就平民保护与人道危机发出警告。",
-      "wechat_safe": false,
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "677f4faecafee90e",
-      "title": "求求各大APP的年终报告，不要再假装懂我",
-      "link": "https://www.huxiu.com/article/4919183.html?f=rss",
-      "summary": "本文来自微信公众号： 新周刊 ，作者：腾宇，编辑：桃子酱 近年来，晒年度报告成了一种重要的年终仪式。但是，这一年，我打算不分享任何报告。 我要的不多，只想要不被他人盘点甚至是暴力拆解、利用的一年。这一年说到底是我的，怎么过的，我自己心里有数，用不着谁来替我起标题，谁也别来提醒我。 都2027年了，但2026年的年度报告追着我打的情景还历历在目。一过12月中旬，各大App就像约好了一样，排着队往你的脸上堆年度报告。 互联网重度爱好者晒出了各家的年度报告。",
-      "source": "虎嗅网",
-      "category": "财经洞察",
-      "published_at": "2027-01-02T09:27:18+08:00",
-      "published_display": "09:27",
-      "summary_zh": "文章批评各大App每年年底集中推送年度报告，认为平台以盘点之名拆解并利用用户数据，呼吁尊重用户不愿被他人定义和消费的意愿。",
+      "summary_zh": "联合国安理会紧急审议美国对古巴的军事打击，秘书长古特雷斯结束十年任期正式告别；乌克兰、苏丹等地冲突持续，联合国就平民保护与人道危机发出警告。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "9582d109a0a84c04",
-      "title": "有些公关稿得晚点再看",
-      "link": "https://www.huxiu.com/article/4919182.html?f=rss",
-      "summary": "本文来自微信公众号： 王智远 ，作者：王智远 我认为，一家企业的产品做得再好，也得有机会让客户知道它好在哪儿。 做To B业务的朋友，对这件事儿应该深有体会。 销售好不容易约上一个客户，见面一聊，人家已经找了三家供应商，方案都快比完了。 这时候销售心里最憋屈的问题是，当初客户列名单时，怎么就没想到我们公司？ 咱们顺着这个问题往下捋。 客户那三家供应商是怎么来的？找同行打听过，跑过行业展会，也可能自己上网搜了不少资料，这些事儿，现在AI也能干。",
+      "id": "122f4cff39b411a3",
+      "title": "AI越来越\"全能\"，哈佛耶鲁们决定重做文科",
+      "link": "https://www.huxiu.com/article/4919175.html?f=rss",
+      "summary": "本文来自微信公众号： AI时代仍不辍思考 ，作者：创业思考碎片 2026年12月15日，耶鲁第24任校长Maurie McInnis发表公开信，宣布成立\"耶鲁教育未来委员会\"，重新审视AI时代本科教育的目的与内容。这位艺术史学者没有先谈算力和就业，而是搬出1828年的《耶鲁报告》：大学教育要同时塑造\"心智的训练\"（discipline of the mind）和\"心智的装备\"（furniture of the mind），并且警告\"一座昂贵的建筑，不应只靠一根柱子支撑\"。",
       "source": "虎嗅网",
       "category": "财经洞察",
-      "published_at": "2027-01-02T09:22:35+08:00",
-      "published_display": "09:22",
-      "summary_zh": "文章指出To B企业若只靠销售和展会获客，客户筛选供应商时容易漏掉自己，建议公关稿应延后发布，先让客户在搜索与AI检索中看到产品价值。",
+      "published_at": "2027-01-02T10:17:00+08:00",
+      "published_display": "10:17",
+      "summary_zh": "耶鲁校长McInnis发公开信宣布成立“耶鲁教育未来委员会”，重新审视AI时代本科教育目的与内容，并援引1828年《耶鲁报告》强调心智训练与装备并重。",
+      "wechat_safe": true,
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "ea7e5e97c3c19a43",
+      "title": "韩国“尸皮针” 想进中国，人体数据规模太小拿不了证，也撑不起十四亿人大市场",
+      "link": "https://www.huxiu.com/article/4919189.html?f=rss",
+      "summary": "本文来自微信公众号： 动脉网 ，作者：黄雨柔 据《首尔经济日报》报道，韩国多家布局ECM（细胞外基质）产品的企业计划针对中国、美国等海外市场调整产品。 具体来看，Hans Biomed正在调整旗下CellREDM的粒径和物理性能；L&C Bio已经开发了标准版、Fine和V系列等不同粒径产品，目前正计划开发保留Re2O作用机制、同时结合高分子等成分的新产品；与此同时，韩国还有更多企业已经开发和销售液状、水凝胶等不同剂型和组织来源的ECM产品。",
+      "source": "虎嗅网",
+      "category": "财经洞察",
+      "published_at": "2027-01-02T10:08:25+08:00",
+      "published_display": "10:08",
+      "summary_zh": "韩国多家ECM细胞外基质企业计划调整产品以进军中美市场，包括Hans Biomed调整CellREDM粒径、L&C Bio开发多粒径及复合新品，但人体数据规模或成在华拿证障碍。",
+      "wechat_safe": true,
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "8ca87c0c188642b4",
+      "title": "美军正在为可能再袭古巴做准备，施压古巴同意“一系列全面要求”",
+      "link": "https://wallstreetcn.com/articles/3789386",
+      "summary": "美军正调动军事装备，为对古巴第二轮打击做准备。 据新华社1月1日援引《华尔街日报》报道，美国官员透露，美军正调动进攻性军事装备，为总统特朗普一旦下令对古巴发动第二轮打击做准备。自2026年12月28日空袭古巴以来，特朗普政府已向哈瓦那提出“一系列全面要求”。 部分美方官员称，特朗普尚未就是否再次动武作出最终决定，仍希望为外交留出空间。新年前夜在海湖庄园受访时，他拒绝透露是否计划再袭古巴，且不排除派遣地面部队，称“所有选项都在桌面上”。",
+      "source": "华尔街见闻",
+      "category": "财经洞察",
+      "published_at": "2027-01-02T09:55:43+08:00",
+      "published_display": "09:55",
+      "summary_zh": "美官员透露美军正调动进攻性装备，为特朗普可能下令对古巴第二轮打击做准备；自2026年12月28日空袭后美方已向哈瓦那提出全面要求，特朗普称所有选项均在桌上。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -206,7 +249,7 @@
       "published_at": "2027-01-02T09:16:00+08:00",
       "published_display": "09:16",
       "title_zh": "美以对伊朗发动新打击，油价上涨比特币下跌",
-      "summary_zh": "美国和以色列对伊朗发动新一轮打击后，离岸平台原油价格跳涨、比特币走低，尽管美国市场因元旦假期休市，交易仍在离岸平台进行。",
+      "summary_zh": "美国和以色列对伊朗发动新一轮打击后，国际原油价格走高，比特币价格下跌；由于美国市场因元旦假期休市，Hyperliquid等离岸平台的原油交易出现跳涨。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -220,7 +263,7 @@
       "published_at": "2027-01-02T09:10:11+08:00",
       "published_display": "09:10",
       "title_zh": "特朗普称美国已对伊朗发动空袭",
-      "summary_zh": "特朗普宣布美国已对伊朗发动空袭，并警告若伊朗报复袭击地区能源设施，美方将摧毁其基础设施，中东局势因此再度紧张。",
+      "summary_zh": "特朗普表示美国已对伊朗发动空袭，并警告德黑兰，如果伊朗政权以地区能源设施为目标进行报复，美国将摧毁其基础设施。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -233,8 +276,8 @@
       "category": "财经洞察",
       "published_at": "2027-01-02T07:23:53+08:00",
       "published_display": "07:23",
-      "summary_zh": "元旦假期全球主要市场休市，美股1月4日恢复交易；商务部反对美国网联汽车安全法案并将公布反制措施，抗癌针医保新标准落地，恒大地产被裁定破产。",
-      "wechat_safe": false,
+      "summary_zh": "元旦假期全球主要市场休市，美股、欧股、日韩股市及A股、港股均暂停交易；商务部反对美国《2026年网联汽车安全法案》成法，抗癌针医保支付新标准落地，恒大地产被裁定破产。",
+      "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
@@ -247,21 +290,7 @@
       "published_at": "2027-01-02T07:14:46+08:00",
       "published_display": "07:14",
       "title_zh": "美以对伊朗发动新打击，中东战事重燃",
-      "summary_zh": "美国和以色列对伊朗发动新一轮打击，伊朗称已对美以目标实施报复，地区局势陷入动荡，中东战事再度升级。",
-      "wechat_safe": true,
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "cf4a8ad18a08ba82",
-      "title": "‘This keeps me awake at night’: Could rogue AI agents empty my bank account and life savings?",
-      "link": "https://www.marketwatch.com/story/this-keeps-me-awake-at-night-could-rogue-ai-agents-empty-my-bank-account-and-life-savings-814bf053?mod=mw_rss_topstories",
-      "summary": "The National Security Agency warned that AI’s ability to improve itself could overwhelm current security defenses.",
-      "source": "MarketWatch",
-      "category": "财经洞察",
-      "published_at": "2027-01-02T01:45:00+08:00",
-      "published_display": "01:45",
-      "title_zh": "失控AI代理会清空银行账户吗？NSA发出警告",
-      "summary_zh": "美国国家安全局警告，AI自我改进能力可能压垮现有安全防线，引发公众担忧失控AI代理是否会盗空银行账户与毕生积蓄。",
+      "summary_zh": "美国和以色列对伊朗发动新一轮打击，中东战事重燃；德黑兰称已对美国与以色列目标实施报复，地区局势因此陷入动荡。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -274,8 +303,8 @@
       "category": "财经洞察",
       "published_at": "2027-01-01T17:15:44+08:00",
       "published_display": "17:15",
-      "title_zh": "家庭能源账单飙升，四项措施可控制支出",
-      "summary_zh": "英国家庭能源账单即将上涨，报道给出四项可操作措施，帮助居民在涨价周期内控制用电与燃气支出、降低账单压力。",
+      "title_zh": "家庭能源账单即将上涨，四项措施可控制开支",
+      "summary_zh": "英国家庭能源账单即将上涨，报道给出四项可操作建议，帮助居民在电价与燃气费用上升期间控制支出、降低能源开销。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -288,8 +317,35 @@
       "category": "科技与前沿",
       "published_at": "2027-01-02T02:03:32+08:00",
       "published_display": "02:03",
-      "title_zh": "谷歌Pixel 11系列涨价，最高上调350美元",
-      "summary_zh": "谷歌上调Pixel 11全系售价，其中512GB版本由1019美元涨至1099美元，最高涨幅达350美元，反映手机硬件成本压力上升。",
+      "title_zh": "谷歌上调 Pixel 11 系列售价，最高涨 350 美元",
+      "summary_zh": "谷歌对 Pixel 11 全系机型提价，其中 512GB 版本由 1019 美元涨至 1099 美元，最高涨幅达 350 美元，涨价信息由科技媒体率先发现。",
+      "wechat_safe": true,
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "8983c455406ae9ac",
+      "title": "t8y2/motty — SSH, SFTP, port forwarding, VNC/RDP, AI assistant and MCP in one native window — Go desktop app on Viva, n…",
+      "link": "https://github.com/t8y2/motty",
+      "summary": "[Go · ★ 124 today] SSH, SFTP, port forwarding, VNC/RDP, AI assistant and MCP in one native window — Go desktop app on Viva, no webview. Also runs in a browser via Docker.",
+      "source": "GitHub Trending",
+      "category": "科技与前沿",
+      "published_at": "2027-01-02T10:26:23.392071+08:00",
+      "published_display": "10:26",
+      "title_zh": "开源工具 motty：单窗口集成 SSH、远程桌面与 AI 助手",
+      "summary_zh": "GitHub 开源项目 motty 用 Go 编写，在原生桌面窗口中集成 SSH、SFTP、端口转发、VNC/RDP、AI 助手与 MCP，无需 webview，也可通过 Docker 在浏览器运行。",
+      "wechat_safe": true,
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "7a4f262cc6d75f90",
+      "title": "Exact：面向 AI 原生的语言与框架，用于构建原生跨平台应用",
+      "link": "https://www.infoq.cn/article/gmJL3rYjeTjzGHulm9qf?utm_source=rss&utm_medium=article",
+      "summary": "点击查看原文>",
+      "source": "InfoQ 中文",
+      "category": "科技与前沿",
+      "published_at": "2027-01-02T10:26:23.392071+08:00",
+      "published_display": "10:26",
+      "summary_zh": "InfoQ 中文报道介绍 Exact，这是一种面向 AI 原生的编程语言与框架，目标是用于构建原生跨平台应用，原文未提供更多技术细节。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -302,22 +358,8 @@
       "category": "科技与前沿",
       "published_at": "2027-01-02T08:20:24.674144+08:00",
       "published_display": "08:20",
-      "title_zh": "开源工具解锁英伟达GPU：UEFI预驱动级修改",
-      "summary_zh": "GitHub热榜项目nv-uefi-unlocker用Rust编写，可在UEFI预驱动阶段解锁英伟达GPU的SS、ReBAR与GPC/TPC等限制，支持Windows、Linux与黑苹果。",
-      "wechat_safe": true,
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "e9dbf459bd01dca3",
-      "title": "firecrawl/firecrawl — Firecrawl is the knowledge infrastructure to make your agents smarter. It connects your agents to…",
-      "link": "https://github.com/firecrawl/firecrawl",
-      "summary": "[TypeScript · ★ 909 today] Firecrawl is the knowledge infrastructure to make your agents smarter. It connects your agents to the web, and to Alexandria, our library of everything…",
-      "source": "GitHub Trending",
-      "category": "科技与前沿",
-      "published_at": "2027-01-02T08:20:24.674144+08:00",
-      "published_display": "08:20",
-      "title_zh": "Firecrawl 开源知识基础设施，让 AI 智能体更聪明",
-      "summary_zh": "GitHub 趋势榜项目 Firecrawl 以 TypeScript 编写，定位为智能体的知识基础设施，可把 AI 智能体接入网页及 Alexandria 资料库，当日新增约 909 颗星。",
+      "title_zh": "开源项目 nv-uefi-unlocker：在 UEFI 阶段解锁英伟达 GPU 功能",
+      "summary_zh": "GitHub 项目 nv-uefi-unlocker 用 Rust 编写，可在 UEFI 驱动加载前解锁英伟达 GPU 的 Resizable BAR、GPC/TPC 等功能，适用于 Windows、Linux 与黑苹果等 EFI 启动系统。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -330,8 +372,8 @@
       "category": "科技与前沿",
       "published_at": "2027-01-02T07:58:18+08:00",
       "published_display": "07:58",
-      "title_zh": "2026 年大模型回顾：工具循环成为主角",
-      "summary_zh": "技术博客回顾 2026 年大模型进展，认为 AI 实验室已找到商业模式，Anthropic 借此完成万亿美元级 IPO，智能体成为一类实用软件。",
+      "title_zh": "2026 年大模型回顾：工具调用循环成为主流范式",
+      "summary_zh": "Simon Willison 撰文回顾 2026 年大模型发展，认为 AI 实验室找到了可持续商业模式，智能体已成为一类实用软件，工具调用循环是这一年的核心特征。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -344,8 +386,8 @@
       "category": "科技与前沿",
       "published_at": "2027-01-02T05:08:31+08:00",
       "published_display": "05:08",
-      "title_zh": "Plaud 承认数据泄露：黑客或已获取私人录音",
-      "summary_zh": "AI 录音设备厂商 Plaud 宣布发生数据泄露，黑客可能已获取用户的完整录音、转写文本及 AI 摘要，涉及被该设备记录下的私人对话内容。",
+      "title_zh": "Plaud 承认数据泄露，黑客或已获取用户私密录音",
+      "summary_zh": "AI 录音设备厂商 Plaud 宣布发生数据泄露，黑客可能已访问用户的录音、转录文本及 AI 摘要等私密内容，使用该设备的用户需留意相关风险。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -359,8 +401,8 @@
       "published_at": "2027-01-02T03:01:50+08:00",
       "published_display": "03:01",
       "excerpt": "Math describing a soap solution flowing past an obstacle matches quantum behavior. In quantum fluids, huge numbers of particles share a single quantum state and behave as one, which allows them to flow without any friction. Most of these fluids exist only at temperatures close to absolute zero, and the waves that form in them usually span mere micrometers.",
-      "title_zh": "科学家用肥皂泡模拟奇异的量子涡旋",
-      "summary_zh": "研究显示，描述肥皂液绕过障碍物流动的数学方程与量子流体行为相符，量子流体中大量粒子共享同一量子态且无摩擦流动，通常需接近绝对零度。",
+      "title_zh": "科学家用肥皂泡模拟奇异量子涡旋",
+      "summary_zh": "研究显示，描述肥皂溶液绕过障碍物流动的数学方程与量子流体行为相吻合，或可借助宏观肥皂泡实验模拟通常只在接近绝对零度下出现的量子涡旋。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -373,8 +415,8 @@
       "category": "科技与前沿",
       "published_at": "2027-01-02T02:48:35+08:00",
       "published_display": "02:48",
-      "title_zh": "持续集成服务 Travis CI 将于 2027 年 7 月关停",
-      "summary_zh": "Hacker News 用户披露收到 Travis CI 通知，该持续集成服务计划于 2027 年 7 月停止运营，长期使用该平台的开发者需提前迁移构建流程。",
+      "title_zh": "持续集成服务 Travis CI 宣布将于 2027 年 7 月关停",
+      "summary_zh": "老牌持续集成服务 Travis CI 已向用户发出通知，宣布将于 2027 年 7 月前停止运营，开发者需提前将构建流水线迁移至其他平台。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -387,8 +429,8 @@
       "category": "科技与前沿",
       "published_at": "2027-01-02T02:00:00+08:00",
       "published_display": "02:00",
-      "title_zh": "不想放弃社交媒体？教你重新掌控信息流",
-      "summary_zh": "科技媒体给出实用建议：若暂时无法彻底退出社交媒体，可通过调整关注对象、关闭推荐算法等方式重新掌控信息流，让内容重新为自己服务。",
+      "title_zh": "不想退出社交媒体？几招重新掌控你的信息流",
+      "summary_zh": "TechCrunch 给出实用建议：若暂时不打算彻底退出社交媒体，可通过调整关注列表、关闭推荐算法等方式重新掌控信息流，让内容重新为自己服务。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -401,21 +443,8 @@
       "category": "科技与前沿",
       "published_at": "2027-01-02T00:56:47+08:00",
       "published_display": "00:56",
-      "title_zh": "Anthropic 承认误将聊天标题与位置数据发给第三方",
-      "summary_zh": "Anthropic 表示，因“无意”操作，Claude 的聊天标题与位置数据被发送至第三方反欺诈平台 Sift，持续时间超过两年，涉及用户隐私数据外泄。",
-      "wechat_safe": true,
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "1ccd555c39e793a3",
-      "title": "深入解析 Honeycomb 从 Lambda 函数向托管实例的转型",
-      "link": "https://www.infoq.cn/article/kEKqctkW7Yy80g924VkL?utm_source=rss&utm_medium=article",
-      "summary": "点击查看原文>",
-      "source": "InfoQ 中文",
-      "category": "科技与前沿",
-      "published_at": "2027-01-01T20:00:00+08:00",
-      "published_display": "20:00",
-      "summary_zh": "InfoQ 中文文章解析可观测性厂商 Honeycomb 的架构转型，介绍其从 AWS Lambda 函数迁移至托管实例的过程与考量，涉及成本、性能与运维取舍。",
+      "title_zh": "Anthropic 承认“无意间”向第三方发送聊天与位置数据",
+      "summary_zh": "Anthropic 表示，公司在超过两年时间里“无意间”将 Claude 的聊天标题与位置数据发送给第三方反欺诈平台 Sift，目前未说明受影响用户规模。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -428,7 +457,7 @@
       "category": "科技与前沿",
       "published_at": "2027-01-01T17:00:00+08:00",
       "published_display": "17:00",
-      "summary_zh": "少数派本周推荐 9 部值得一看的影视作品，涵盖《罗摩衍那：传奇崛起》《沙丘3》等电影、英剧《万物生灵》圣诞特别集、动画《魂环》及纪录片。",
+      "summary_zh": "少数派本周推荐9部值得一看的作品，涵盖《罗摩衍那：传奇崛起》《戴高乐之战》《沙丘3》等电影，以及英剧、动画和纪录片。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -441,8 +470,8 @@
       "category": "科技与前沿",
       "published_at": "2027-01-01T09:39:12+08:00",
       "published_display": "09:39",
-      "title_zh": "本·柯林斯谈最好的新年决心：向创作者表达感谢",
-      "summary_zh": "记者本·柯林斯分享其最好的新年决心：若某篇文章、歌曲、画作或影视作品以新的方式打动自己，就主动联系创作者，告诉对方作品让生活变得更好。",
+      "title_zh": "本·柯林斯：最好的新年决心是向创作者表达感谢",
+      "summary_zh": "记者本·柯林斯分享其最好的新年决心：若某篇文章、歌曲、画作或影视作品真正打动自己，就主动联系创作者，告诉对方这让自己生活变得更好。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -455,7 +484,7 @@
       "category": "科技与前沿",
       "published_at": "2027-01-01T08:35:20+08:00",
       "published_display": "08:35",
-      "summary_zh": "手机国补退出致部分机型降价千元，苹果被曝接受三星内存涨价30%，国际航协新规限制携带两个充电宝；飞书CEO谢欣转岗任首席顾问，腾讯称成熟业务应成为新创业阵地。",
+      "summary_zh": "爱范儿早报：手机国补退出致部分机型降价千元，苹果被曝接受三星内存涨价30%，国际航协新规限带两个充电宝；飞书CEO谢欣转岗，腾讯发新年全员信。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -469,20 +498,33 @@
       "published_at": "2026-12-31T15:51:19+08:00",
       "published_display": "15:51",
       "excerpt": "唐诗、宋词、元曲、明清小说、AI短剧。 在刚刚结束的2026年度海淀区网络传播发展大会上，马未都从中国三千多年的文学演变史讲起，聊到了当下爆火的AI短剧。 而且，每当一种新的文艺形式出现，往往都会伴随着一条新的鄙视链。唐代的诗人瞧不上词，后来词成了宋代的文学高峰。到了元代，曲又被嫌弃太俗。 据国家广电总局数据显示，今年前10个月，全国上线微短剧近55万部，是去年全年的近17倍，其中AI剧占比超过94%，平均每分钟就有一部以上的AI短剧问世。 鹅蛋瞧不上鸭蛋，鸭蛋瞧不上鸡蛋，鸡蛋瞧不上鸽子蛋，鸽子蛋瞧不上鹌鹑蛋。但鹌鹑蛋依然可以好好地端上我们的早餐桌。",
-      "summary_zh": "马未都在海淀区网络传播发展大会上称，中国审美三千年来由雅到俗，唐诗宋词元曲明清小说到AI短剧皆如此；前10个月全国上线微短剧近55万部，AI剧占比超94%。",
+      "summary_zh": "马未都在海淀区网络传播发展大会上称，中国审美三千年来由雅到俗，新文艺形式常伴随鄙视链；广电总局数据显示前10个月上线微短剧近55万部，AI剧占比超94%。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "7c5e020f31efd4a3",
-      "title": "电影市场2026：变局之年 结构分化 - 中国经营网",
-      "link": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5id052Rm93clJWeDlESFhlRTRQRnpnVFoyYjR5cGxzaXYxa2Y1TlNOaW9NZXBjZkQ5V2NxYnlJN2d5YnhDMTc3X0xuTWdkOHZiTlF5Vi1rTVVEdXRyb0FPeUNB?oc=5",
-      "summary": "电影市场2026：变局之年 结构分化 中国经营网 超341亿元 三个关键词看2026年中国电影市场 凤凰网山东 短剧破千亿、复联5不及预期，谁在赚钱？ 新浪财经 经济日报财经早餐【1月2日星期六】 ThePaper.cn 场次稳定票价持续回落 《2026中国电影市场数据洞察》发布 搜狐网",
+      "id": "a519ebb47d1f68b0",
+      "title": "2027华山迎新音乐会在北峰之巅举行",
+      "link": "https://www.chinanews.com.cn/cul/2027/01-02/10758840.shtml",
+      "summary": "中新网陕西渭南1月2日电 (记者 阿琳娜)作为“五岳共迎第一缕阳光”联合行动的重要项目，以“智启华山·五岳和鸣”为主题的2027华山迎新音乐会1日在北峰举行，拉开了西岳华山迎接五洲宾客的新年序幕。",
+      "source": "中新网文化",
+      "category": "文娱星闻",
+      "published_at": "2027-01-02T09:51:35+08:00",
+      "published_display": "09:51",
+      "summary_zh": "2027华山迎新音乐会在华山北峰举行，主题为“智启华山·五岳和鸣”，是“五岳共迎第一缕阳光”联合行动的重要项目，拉开华山新年迎客序幕。",
+      "wechat_safe": true,
+      "ai_source": "deepseek-chat"
+    },
+    {
+      "id": "037d3e14ebb6f0d9",
+      "title": "歌声激活城市消费新引擎 “跟着演唱会游南宁”引燃跨年文旅热潮 - 新华网",
+      "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPbUhVb1JIYTZGbmJVY2VNaTFJNktFek91NDB6SEJzUzFSVGlMVFZCT3gwMDJ5WElOaVlFdEhVRXFqVG4xZUFWZ1YwcUlLS2ZzZGFtN0Zqa1NuMmFmYzJwRFUzRGJ5Z0xYSXFGZXRjM0RmOF8yWTVZSzVoNXBrZ1hFOVdR?oc=5",
+      "summary": "歌声激活城市消费新引擎 “跟着演唱会游南宁”引燃跨年文旅热潮 新华网 周深演唱会创造吉尼斯世界纪录：舞台采用正射影像投影幕面积达7339.76平方米，创最大威亚悬吊式投影幕纪录 ThePaper.cn 头顶 7339 平米天幕，周深南宁演唱会刷新吉尼斯纪录|吉尼斯世界纪录|周深|威亚悬吊式投影幕_新浪新闻 新浪网 周深在央视跨年晚会演唱《每个人》| 一首歌装下两种贵州乡音 搜狐网 当钢琴声再次响起，周深把故事唱进了这片蓝色雪景里|周深|My only+Rubia|Enough|南宁演唱会_新浪新闻 新浪网",
       "source": "国内文娱精选",
       "category": "文娱星闻",
-      "published_at": "2027-01-02T08:51:00+08:00",
-      "published_display": "08:51",
-      "summary_zh": "2026年中国电影市场呈现变局与结构分化，全年票房超341亿元，场次稳定而票价持续回落，短剧规模破千亿，复联5表现不及预期，行业盈利格局生变。",
+      "published_at": "2027-01-02T09:49:44+08:00",
+      "published_display": "09:49",
+      "summary_zh": "周深南宁演唱会采用面积达7339.76平方米的威亚悬吊式投影幕，创吉尼斯世界纪录，并带动“跟着演唱会游南宁”跨年文旅消费热潮。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -495,8 +537,8 @@
       "category": "文娱星闻",
       "published_at": "2027-01-02T08:34:33+08:00",
       "published_display": "08:34",
-      "title_zh": "杰西卡·阿尔芭离婚协议：前夫终身份得一半演艺养老金",
-      "summary_zh": "据12月31日法院文件，杰西卡·阿尔芭与离婚前夫卡什·沃伦约定平分其退休福利，沃伦可终身获得她演艺养老金的一半，作为离婚协议的一部分。",
+      "title_zh": "杰西卡·阿尔芭离婚协议：前夫终身份得部分演艺养老金",
+      "summary_zh": "据12月31日提交的法庭文件，杰西卡·阿尔芭与前夫卡什·沃伦在离婚协议中约定平分她的退休福利，沃伦将终身获得其部分演艺养老金。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -509,8 +551,8 @@
       "category": "文娱星闻",
       "published_at": "2027-01-02T07:52:28+08:00",
       "published_display": "07:52",
-      "title_zh": "2027年新专辑发行日历：音乐人新作持续更新",
-      "summary_zh": "Billboard发布2027年新专辑发行日历，汇总已公布的音乐人新作与发行日期，并随各艺人陆续官宣新项目持续更新，供乐迷追踪全年专辑动态。",
+      "title_zh": "2027年新专辑发行日历：持续更新的音乐发布清单",
+      "summary_zh": "Billboard发布2027年新专辑发行日历，随音乐人陆续公布新项目持续更新，供读者追踪最新专辑发行日期。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -523,21 +565,21 @@
       "category": "文娱星闻",
       "published_at": "2027-01-02T06:10:00+08:00",
       "published_display": "06:10",
-      "title_zh": "1月流媒体新片20佳：帕丁森两部新作领衔",
-      "summary_zh": "Variety盘点1月流媒体新上线20部佳片，罗伯特·帕丁森两部作品领衔，其中A24剧情片《Primetime》登陆HBO Max，另有《Fjord》《Hope》等。",
+      "title_zh": "1月流媒体新片20佳：《黄金时段》《峡湾》《希望》等上线",
+      "summary_zh": "Variety盘点1月流媒体新上线的20部佳片，包括罗伯特·帕丁森主演的A24新片《黄金时段》等，HBO Max将上线该片。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "3f0c233a54bf51ac",
-      "title": "广西柳州原创彩调剧《刘三姐》惠民演出“搬”进公园",
-      "link": "https://www.chinanews.com.cn/cul/2027/01-01/10758752.shtml",
-      "summary": "中新网柳州1月1日电 (林馨)1月1日，柳州原创彩调剧《刘三姐》惠民演出在广西柳州市鱼峰公园歌仙广场歌圩大舞台上演。演出把剧场“搬”进被誉为“全国山歌圣地”的鱼峰山，让游客和市民沉浸式感受柳州风情。",
-      "source": "中新网文化",
-      "category": "文娱星闻",
-      "published_at": "2027-01-01T21:24:02+08:00",
-      "published_display": "21:24",
-      "summary_zh": "1月1日，广西柳州原创彩调剧《刘三姐》惠民演出在鱼峰公园歌仙广场歌圩大舞台上演，把剧场搬进被誉为全国山歌圣地的鱼峰山，让市民游客沉浸式感受柳州风情。",
+      "id": "c0992c3317ea0b19",
+      "title": "斯诺克大师挑战赛特鲁姆普两连胜怎么发生的？西安站赛程直播与数据全知道 - Sina Sports",
+      "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE1BV0YzY1hZdEZjQ3Z2cnJTMnJpS2ZCVEMwZlBSaUZ5SDZia011M2cta3hwSmxEbFMwU3kxOXoyODNuaFE4bmVSVDVpbDhyVzU4SnJlM1pYRFpYbTlYZ3RuSHZPbXZrQWh4MzBmQ1Ricl9LbFBISmtr?oc=5",
+      "summary": "斯诺克大师挑战赛特鲁姆普两连胜怎么发生的？西安站赛程直播与数据全知道 Sina Sports 吴宜泽父亲回应儿子因身体不适退赛：他没什么事情，就人有点不太舒服 新浪新闻 吴宜泽因身体不适退出西安斯诺克大师挑战赛，此前回应与孙怡恋情传闻 凤凰网 吴宜泽，因身体不适退出今晚比赛；组委会道歉，公布退票公告 搜狐网 吴宜泽身体不适退出西安表演赛，无缘战奥沙利文，遭网暴倍感压力 腾讯新闻",
+      "source": "国内体育精选",
+      "category": "体育与科学",
+      "published_at": "2027-01-02T09:59:00+08:00",
+      "published_display": "09:59",
+      "summary_zh": "斯诺克大师挑战赛西安站，特鲁姆普取得两连胜；吴宜泽因身体不适退赛，组委会致歉并公布退票公告，其父回应称儿子并无大碍。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
@@ -550,111 +592,98 @@
       "category": "体育与科学",
       "published_at": "2027-01-02T09:17:07+08:00",
       "published_display": "09:17",
-      "title_zh": "2027年五大天象看点：日食、流星雨与超低满月",
-      "summary_zh": "BBC科学栏目盘点2027年五大天象看点，包括一次引人注目的日食、夏季流星雨以及一次位置异常低的满月，为天文爱好者列出全年观测重点。",
+      "title_zh": "2027年五大天象前瞻：日食、流星雨与超低满月",
+      "summary_zh": "天文观测机构梳理2027年值得期待的天象，包括一次罕见的日食、夏季流星雨以及一次位置异常偏低的满月，为天文爱好者提前规划观测提供参考。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     },
     {
-      "id": "84e51c0bb2b8c7c2",
-      "title": "Littler to face Humphries in huge semi-final clash",
-      "link": "https://www.bbc.co.uk/sport/darts/articles/cqdjj9g7pgg3o?at_medium=RSS&at_campaign=rss",
-      "summary": "Luke Littler beats Rob Cross to set-up huge semi-final with Luke Humphries at the World Darts Championship, with Ross Smith facing Ryan Joyce in the other tie.",
-      "source": "BBC Sport",
+      "id": "d2f608b8223358ca",
+      "title": "Dunleavy: Porzingis' no-show was 'lowbrow move,' put Warriors in tough spot",
+      "link": "https://www.espn.com/nba/story/_/id/50940501/warriors-gm-says-kristaps-porzingis-no-show-was-low-brow",
+      "summary": "Warriors GM Mike Dunleavy said center Kristaps Porzingis' preseason disappearance was a \"lowbrow move\" that put the Warriors in a difficult spot.",
+      "source": "ESPN NBA",
       "category": "体育与科学",
-      "published_at": "2027-01-02T08:03:42+08:00",
-      "published_display": "08:03",
-      "title_zh": "世界飞镖锦标赛：利特勒半决赛对阵汉弗莱斯",
-      "summary_zh": "世界飞镖锦标赛中，卢克·利特勒击败罗布·克罗斯，将在半决赛对阵卢克·汉弗莱斯；另一场半决赛由罗斯·史密斯对阵瑞安·乔伊斯。",
-      "wechat_safe": true,
-      "ai_source": "deepseek-chat"
-    },
-    {
-      "id": "b9b3553da7fff26b",
-      "title": "2027粤港澳大湾区女子半程马拉松元旦热力开跑 - 央广网",
-      "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9Vd2tmdktVZWNOR1dRazFhTzAwZnhzMU5ZelRZUnpOOUhTZVh5UUo5TUkzX3ZSX2xMV2ZuQng2OTc4czd6aDdLdjM4V29MbkRtRnl5X1I0bERxN21ucTNxZjBoRHRHdWo1U1U5TXFlbDc?oc=5",
-      "summary": "2027粤港澳大湾区女子半程马拉松元旦热力开跑 央广网 曾经的“最快女护士”张水华新年第一跑夺得第三名，父亲在终点观赛并为她送上鲜花，新年愿望：战胜自己、让自己更强大 ThePaper.cn 粤港澳大湾区女子半程马拉松在广州增城开跑 搜狐网 曾经的“最快女护士”张水华在广州开启2027年第一跑，收获第三名 凤凰网 粤港澳大湾区女子半马张水华获第3 女性力量展现团结精神 中华网",
-      "source": "国内体育精选",
-      "category": "体育与科学",
-      "published_at": "2027-01-02T08:02:15+08:00",
-      "published_display": "08:02",
-      "summary_zh": "2027粤港澳大湾区女子半程马拉松元旦在广州增城开跑，曾被称为最快女护士的张水华夺得第三名，其父亲在终点送花，她表示新年愿望是战胜自己、变得更强。",
+      "published_at": "2027-01-02T08:40:37+08:00",
+      "published_display": "08:40",
+      "title_zh": "勇士总经理批评波尔津吉斯季前赛缺席为低劣之举",
+      "summary_zh": "勇士总经理邓利维表示，中锋波尔津吉斯在季前赛期间无故缺席是“低劣之举”，让球队陷入被动局面，引发外界对球员职业态度的关注。",
       "wechat_safe": true,
       "ai_source": "deepseek-chat"
     }
   ],
   "ai_brief": {
     "tldr": [
-      "中东战事升级推高油价与避险情绪，离岸市场率先定价，全球风险资产短期承压。",
-      "中美科技与贸易摩擦向汽车、芯片领域延伸，反制措施待公布，供应链不确定性上升。",
-      "AI智能体商业化加速但安全与隐私事件频发，监管与用户信任成为行业新变量。"
+      "美以对伊朗军事行动升级，能源与避险资产波动加剧，地缘风险溢价重回定价核心。",
+      "中美在汽车与芯片领域互施禁令，贸易休战承压，供应链本地化与反制措施同步提速。",
+      "AI智能体进入工具调用循环的实用阶段，但数据泄露频发，安全与合规成落地瓶颈。"
     ],
     "highlight_ids": [
-      "32148a5dfc904254",
+      "a1638c8150518998",
       "eb6164e1ba3466e2",
       "aafb8bd68d2a675e"
     ],
     "major_news": [
       {
-        "id": "32148a5dfc904254",
-        "title": "美以对伊朗发动新一轮军事打击，伊朗多轮反击",
-        "summary": "美国与以色列周五对伊朗发动新一轮军事打击，伊朗随即展开多轮反击，地区紧张局势进一步升级，双方军事对抗持续扩大。",
-        "reason": "中东战事重燃，直接牵动全球能源与避险资产定价。",
-        "impact": "油价与黄金短期波动加剧，航空、航运及能源进口企业成本压力上升，普通投资者需关注避险资产配置。"
+        "id": "a1638c8150518998",
+        "title": "美以启动“真正联盟”行动，对伊朗发动大规模空袭",
+        "summary": "美以启动代号“真正联盟”的行动，对伊朗发动大规模空袭并针对其高层领导，伊朗全境传出剧烈爆炸，以色列全国拉响防空警报。",
+        "reason": "美以联合行动直指伊朗高层，冲突烈度显著升级。",
+        "impact": "油价与避险资产短线跳涨，中东航运与能源供应链风险溢价上升，全球通胀预期承压。"
       },
       {
         "id": "eb6164e1ba3466e2",
-        "title": "中国称将反制美国汽车禁令，措施适时公布",
-        "summary": "中国商务部称美国禁止中国汽车的法案“性质极其恶劣”，将坚决采取反制措施但未透露内容；芯片法案争端同步发酵，中美贸易休战面临考验。",
-        "reason": "中美科技与贸易摩擦向汽车、芯片领域延伸，反制措施待公布。",
-        "impact": "中国车企出海与芯片供应链面临不确定性，相关出口企业需评估合规与市场替代方案。"
+        "title": "中国称将反制美国汽车禁令，措施“适时公布”",
+        "summary": "中国商务部称美国禁止中国汽车的法案“性质极其恶劣”，将坚决采取反制措施但未透露内容；芯片法案争端同步升温，中美贸易休战面临考验。",
+        "reason": "汽车与芯片双线摩擦，贸易休战面临实质性考验。",
+        "impact": "车企出海与芯片供应链面临政策不确定性，相关出口企业需评估合规与市场替代方案。"
       },
       {
         "id": "aafb8bd68d2a675e",
-        "title": "2026年大模型回顾：工具循环成为主角",
-        "summary": "技术博客回顾2026年大模型进展，认为AI实验室已找到商业模式，Anthropic借此完成万亿美元级IPO，智能体成为一类实用软件。",
-        "reason": "AI商业化路径清晰化，智能体从概念走向实用软件。",
-        "impact": "技术团队需加速智能体工具链与安全治理布局，投资者关注AI应用层变现能力与估值分化。"
+        "title": "2026年大模型回顾：工具调用循环成为主流范式",
+        "summary": "Simon Willison撰文回顾2026年大模型发展，认为AI实验室找到了可持续商业模式，智能体已成为一类实用软件，工具调用循环是这一年的核心特征。",
+        "reason": "智能体从演示走向实用软件，商业模式初步跑通。",
+        "impact": "开发者应围绕工具调用与智能体工作流重构产品，企业需同步建立数据安全与权限治理。"
       }
     ],
     "model": "deepseek-chat",
-    "cross_insight": "中东冲突推升能源与避险溢价，中美科技禁令与反制措施加剧供应链割裂，而AI智能体商业化提速却伴随数据泄露与失控风险，三条线共同指向2027年全球秩序在安全与效率间的再平衡。"
+    "cross_insight": "中东战火推高油价与避险情绪，中美科技禁令则加速供应链割裂；AI从演示走向工具调用，却在数据泄露中暴露治理短板——地缘、贸易与技术三条线正共同抬高全球运行成本。"
   },
   "wechat_brief": {
     "tldr": [
-      "中东局势再度紧张推升离岸油价，避险资产与风险资产同步承压，全球市场波动预期升温。",
-      "AI智能体从技术概念走向商业落地，但数据泄露与失控风险同步暴露，安全治理成新焦点。",
-      "硬件成本上行与补贴退坡叠加，消费电子涨价周期延续，供应链议价格局正在重塑。"
+      "中东军事冲突升级推高原油与避险资产波动，能源与航运风险溢价重新定价。",
+      "AI智能体工具调用循环走向实用化，同时数据合规与隐私泄露风险集中暴露。",
+      "硬件成本与终端定价同步上行，内存涨价与手机提价显示供应链压力传导。"
     ],
     "highlight_ids": [
-      "15f903dc9d4a7cd5",
+      "8204c72b11c4f728",
       "aafb8bd68d2a675e",
-      "cf4a8ad18a08ba82"
+      "84992e71ae9fb144"
     ],
     "major_news": [
       {
-        "id": "15f903dc9d4a7cd5",
-        "title": "美以对伊朗发动新一轮打击，中东局势再度升级",
-        "summary": "美国和以色列对伊朗发动新一轮打击，伊朗称已对美以目标实施报复，地区局势陷入动荡，中东战事再度升级，离岸市场原油价格随之跳涨。",
-        "reason": "中东冲突重燃，能源与避险资产定价面临重估",
-        "impact": "油价波动将传导至运输与制造成本，普通消费者或面临能源与商品价格上行压力。"
+        "id": "8204c72b11c4f728",
+        "title": "美以对伊朗发动新打击，油价上涨比特币下跌",
+        "summary": "美国和以色列对伊朗发动新一轮打击后，国际原油价格走高，比特币价格下跌；美国市场因元旦假期休市，离岸平台原油交易出现跳涨。",
+        "reason": "冲突升级下的跨资产价格反应",
+        "impact": "能源与避险资产波动加大，企业需关注油价传导与供应链成本风险。"
       },
       {
         "id": "aafb8bd68d2a675e",
-        "title": "2026年大模型回顾：工具循环成为主角",
-        "summary": "技术博客回顾2026年大模型进展，认为AI实验室已找到商业模式，Anthropic借此完成万亿美元级IPO，智能体成为一类实用软件。",
-        "reason": "AI商业化路径与智能体落地形态的关键观察",
-        "impact": "开发者需重新评估智能体工具链的工程价值，企业采购AI的评估标准将转向可交付成果。"
+        "title": "2026年大模型回顾：工具调用循环成主流范式",
+        "summary": "Simon Willison回顾2026年大模型发展，认为AI实验室已找到可持续商业模式，智能体成为实用软件，工具调用循环是年度核心特征。",
+        "reason": "智能体从演示走向工程化落地",
+        "impact": "开发者需围绕工具调用与评测体系重构应用架构与成本模型。"
       },
       {
-        "id": "cf4a8ad18a08ba82",
-        "title": "NSA警告失控AI代理风险，公众担忧账户安全",
-        "summary": "美国国家安全局警告，AI自我改进能力可能压垮现有安全防线，引发公众担忧失控AI代理是否会盗空银行账户与毕生积蓄。",
-        "reason": "AI代理权限边界与金融安全的现实风险",
-        "impact": "金融与科技企业需前置设计权限隔离与审计机制，个人用户应审慎授予AI工具支付类权限。"
+        "id": "84992e71ae9fb144",
+        "title": "Anthropic承认无意间向第三方发送聊天与位置数据",
+        "summary": "Anthropic表示，公司在超过两年时间里无意间将Claude的聊天标题与位置数据发送给第三方反欺诈平台Sift，未说明受影响用户规模。",
+        "reason": "AI服务数据合规风险再受关注",
+        "impact": "企业选型AI服务需核查数据流向与第三方共享条款，强化合规审计。"
       }
     ],
     "model": "deepseek-chat",
-    "cross_insight": "地缘冲突推高能源与避险溢价，硬件成本上行与AI商业化提速同时挤压终端定价空间；而AI代理与录音设备接连曝出数据外泄，说明技术红利兑现的速度正快于安全治理的补位。"
+    "cross_insight": "中东冲突推高能源与避险资产波动，AI智能体加速落地却伴随数据泄露与合规成本上升，硬件涨价与终端提价则显示供应链压力正沿产业链向消费端传导。"
   }
 }
