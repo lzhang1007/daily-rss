@@ -300,13 +300,13 @@ def build_weekly_digest(
             wx_cat_counts = Counter(str(it.get("category") or "未分类") for it in wx_selected)
             wx_top_cats = "、".join(f"{name}({cnt})" for name, cnt in wx_cat_counts.most_common(3))
             wx_weekly_brief = {
-                "theme_title": f"{week_label} 国际、财经与科技精选",
+                "theme_title": f"{week_label} 国际、财经、科技与文娱精选",
                 "intro": (
                     f"本期汇总 {date_range} 共 {daily_files_used} 天归档，"
-                    f"精选 {len(wx_selected)} 篇国际、财经与科技前沿资讯。"
+                    f"精选 {len(wx_selected)} 篇国际、财经、科技与文娱体育资讯。"
                 ),
                 "trends": [
-                    f"本周主要分布在：{wx_top_cats}" if wx_top_cats else "本周聚焦国际、财经与科技前沿动态。",
+                    f"本周主要分布在：{wx_top_cats}" if wx_top_cats else "本周聚焦国际、财经、科技与文娱体育动态。",
                 ],
                 "top_picks": [
                     {

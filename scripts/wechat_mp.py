@@ -84,6 +84,121 @@ def _effective_compliance_keywords(
     return list(dict.fromkeys(kws))
 
 
+def _resolve_category_quota(
+    display_cat: str,
+    wechat_compliance_cfg: dict[str, Any] | None,
+    default_max: int,
+) -> int:
+    if not wechat_compliance_cfg or not wechat_compliance_cfg.get("enabled", True):
+        return default_max
+    quotas = wechat_compliance_cfg.get("category_quotas") or {}
+    if not isinstance(quotas, dict) or not quotas:
+        return default_max
+    if display_cat in quotas:
+        return max(1, int(quotas[display_cat]))
+    renames = wechat_compliance_cfg.get("category_renames") or {}
+    for orig, mapped in renames.items():
+        if mapped == display_cat and orig in quotas:
+            return max(1, int(quotas[orig]))
+    return default_max
+
+
+def _select_diverse_slice(
+    items: list[dict[str, Any]],
+    limit: int,
+    pinned_prefix: int = 0,
+) -> list[dict[str, Any]]:
+    """Keep top pinned_prefix priority items, then source-diverse round-robin up to limit."""
+    if limit <= 0 or len(items) <= limit:
+        return list(items[:limit]) if limit > 0 else []
+    pin_n = max(0, min(pinned_prefix, limit, len(items)))
+    picked = list(items[:pin_n])
+    rest = items[pin_n:]
+    by_source: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    source_order: list[str] = []
+    for it in rest:
+        src = str(it.get("source") or "unknown")
+        if src not in by_source:
+            source_order.append(src)
+        by_source[src].append(it)
+    while len(picked) < limit:
+        added = False
+        for src in source_order:
+            bucket = by_source[src]
+            if bucket and len(picked) < limit:
+                picked.append(bucket.pop(0))
+                added = True
+        if not added:
+            break
+    return picked
+
+
+def _select_wechat_daily_items(
+    raw_items: list[dict[str, Any]],
+    *,
+    payload_categories: list[str],
+    categories_cfg: list[dict[str, Any]] | None,
+    wechat_compliance_cfg: dict[str, Any] | None,
+    compliance_exclude_keywords: list[str] | None,
+    max_per_cat: int,
+    max_total: int,
+) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]], list[str], list[dict[str, Any]], int]:
+    """Filter compliant items and apply per-category priority + WeChat Plan A quotas."""
+    compliant = [
+        it for it in raw_items
+        if is_wechat_compliant_item(it, wechat_compliance_cfg, compliance_exclude_keywords)
+    ]
+    editor_picks = [it for it in compliant if it.get("is_editor_pick")]
+    regular_items = [it for it in compliant if not it.get("is_editor_pick")]
+
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for item in regular_items:
+        display_cat = resolve_wechat_category(str(item.get("category") or "未分类"), wechat_compliance_cfg)
+        grouped[display_cat].append(item)
+
+    cat_prio_map: dict[str, tuple[list[str], int]] = {}
+    if categories_cfg:
+        for c in categories_cfg:
+            raw_name = str(c.get("name") or "")
+            display_name = resolve_wechat_category(raw_name, wechat_compliance_cfg)
+            val = (list(c.get("priority_keywords") or []), int(c.get("priority_slots") or 0))
+            cat_prio_map[raw_name] = val
+            cat_prio_map[display_name] = val
+        for c_name, c_items in list(grouped.items()):
+            p_kw, p_slots = cat_prio_map.get(c_name, ([], 0))
+            if p_kw and p_slots > 0:
+                grouped[c_name] = prioritize_category_items(c_items, p_kw, p_slots)
+
+    ordered_cat_names: list[str] = []
+    for raw_name in payload_categories:
+        name = resolve_wechat_category(str(raw_name or ""), wechat_compliance_cfg)
+        if name and name in grouped and name not in ordered_cat_names:
+            ordered_cat_names.append(name)
+    for name in grouped:
+        if name not in ordered_cat_names:
+            ordered_cat_names.append(name)
+
+    selected_grouped: dict[str, list[dict[str, Any]]] = {}
+    selected_flat: list[dict[str, Any]] = list(editor_picks)
+    shown = len(editor_picks)
+    for cat_name in ordered_cat_names:
+        if shown >= max_total:
+            break
+        remaining = max_total - shown
+        cat_cap = _resolve_category_quota(cat_name, wechat_compliance_cfg, max_per_cat)
+        limit = min(cat_cap, remaining)
+        _, p_slots = cat_prio_map.get(cat_name, ([], 0))
+        sliced = _select_diverse_slice(grouped[cat_name], limit, pinned_prefix=p_slots)
+        if sliced:
+            selected_grouped[cat_name] = sliced
+            selected_flat.extend(sliced)
+            shown += len(sliced)
+
+    final_ordered_cats = [c for c in ordered_cat_names if c in selected_grouped]
+    hidden_count = max(0, len(compliant) - len(selected_flat))
+    return editor_picks, selected_grouped, final_ordered_cats, selected_flat, hidden_count
+
+
 def _select_compliant_daily_brief(
     payload: dict[str, Any],
     compliant_items: list[dict[str, Any]],
@@ -727,6 +842,7 @@ def _build_daily_html(
     cross_insight: str = "",
     brief_image_url: str = "",
     excluded_sources: set[str] | None = None,
+    hidden_count_override: int | None = None,
 ) -> str:
     meta_line = f"共 {count} 篇 · 约 {est_minutes} 分钟阅读 · AI 辅助整理"
     parts = [
@@ -814,7 +930,11 @@ def _build_daily_html(
         parts.append('<p style="margin:18px 0;color:#64748b;text-align:center;">今日暂无新文章更新。</p>')
 
     total_items_available = len(editor_picks) + sum(len(v) for v in grouped.values())
-    hidden_count = max(0, total_items_available - shown)
+    hidden_count = (
+        hidden_count_override
+        if hidden_count_override is not None
+        else max(0, total_items_available - shown)
+    )
     parts.append(
         _render_footer_cta(
             cta_text=cta_text,
@@ -842,14 +962,6 @@ def compose_wechat_article(
     """Compose a clean table-free WeChat-compliant daily mpnews article guaranteed under 20,000 chars."""
     digest_date = str(payload.get("date") or "")
     raw_items = list(payload.get("new_items") or [])
-    items = [
-        it for it in raw_items
-        if is_wechat_compliant_item(it, wechat_compliance_cfg, compliance_exclude_keywords)
-    ]
-    if wechat_compliance_cfg or compliance_exclude_keywords or len(items) != len(raw_items):
-        count = len(items)
-    else:
-        count = int(payload.get("new_count", len(items)))
     failed_feeds = list(payload.get("failed_feeds") or [])
     site_title = to_simplified(str(site_cfg.get("title") or "老张的每日书签"))
     subtitle = _resolve_wechat_subtitle(site_cfg)
@@ -859,8 +971,22 @@ def compose_wechat_article(
     compliance_notice = _sanitize_wechat_text(
         str(site_cfg.get("wechat_compliance_notice") or DEFAULT_SITE_CONFIG["wechat_compliance_notice"])
     )
-    max_per_cat = int(site_cfg.get("wechat_max_per_category", 20))
-    max_total = int(site_cfg.get("wechat_max_total", 40))
+    max_per_cat = int(site_cfg.get("wechat_max_per_category", 12))
+    max_total = int(site_cfg.get("wechat_max_total", 30))
+
+    editor_picks, grouped, ordered_cat_names, items, hidden_count = _select_wechat_daily_items(
+        raw_items,
+        payload_categories=list(payload.get("categories") or []),
+        categories_cfg=categories_cfg,
+        wechat_compliance_cfg=wechat_compliance_cfg,
+        compliance_exclude_keywords=compliance_exclude_keywords,
+        max_per_cat=max_per_cat,
+        max_total=max_total,
+    )
+    if wechat_compliance_cfg or compliance_exclude_keywords or len(items) != len(raw_items):
+        count = len(items)
+    else:
+        count = int(payload.get("new_count", len(items)))
 
     issue_number = int(payload.get("issue_number") or compute_issue_number(digest_date, site_cfg))
     ai_brief, _ = _select_compliant_daily_brief(
@@ -881,36 +1007,6 @@ def compose_wechat_article(
     page_url = f"{base_url}/archive/{digest_date}.html" if base_url and digest_date else base_url
     content_source_url = page_url[:1000]
 
-    editor_picks = [it for it in items if it.get("is_editor_pick")]
-    regular_items = [it for it in items if not it.get("is_editor_pick")]
-
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for item in regular_items:
-        display_cat = resolve_wechat_category(str(item.get("category") or "未分类"), wechat_compliance_cfg)
-        grouped[display_cat].append(item)
-
-    if categories_cfg:
-        cat_prio_map = {}
-        for c in categories_cfg:
-            raw_name = str(c.get("name") or "")
-            display_name = resolve_wechat_category(raw_name, wechat_compliance_cfg)
-            val = (c.get("priority_keywords") or [], int(c.get("priority_slots") or 0))
-            cat_prio_map[raw_name] = val
-            cat_prio_map[display_name] = val
-        for c_name, c_items in list(grouped.items()):
-            p_kw, p_slots = cat_prio_map.get(c_name, ([], 0))
-            if p_kw and p_slots > 0:
-                grouped[c_name] = prioritize_category_items(c_items, p_kw, p_slots)
-
-    ordered_cat_names: list[str] = []
-    for raw_name in list(payload.get("categories") or []):
-        name = resolve_wechat_category(str(raw_name or ""), wechat_compliance_cfg)
-        if name and name in grouped and name not in ordered_cat_names:
-            ordered_cat_names.append(name)
-    for name in grouped:
-        if name not in ordered_cat_names:
-            ordered_cat_names.append(name)
-
     major_news = _resolve_major_news(items, ai_brief, ordered_cat_names, wechat_compliance_cfg)
 
     if tldr_list:
@@ -918,7 +1014,7 @@ def compose_wechat_article(
     elif major_news:
         digest = _truncate(f"#{issue_number:03d} 焦点：{major_news[0]['title']}", 120)
     else:
-        digest = _truncate(f"#{issue_number:03d} {digest_date} 共 {count} 篇国际、财经与科技精选。", 120)
+        digest = _truncate(f"#{issue_number:03d} {digest_date} 共 {count} 篇国际、财经、科技与文娱精选。", 120)
 
     est_minutes = max(1, math.ceil(max(1, count) / 5))
 
@@ -965,6 +1061,7 @@ def compose_wechat_article(
             cross_insight=cross_insight,
             brief_image_url=brief_image_url,
             excluded_sources=excluded_sources,
+            hidden_count_override=hidden_count,
             **opts,
         )
         if len(content_html) <= WECHAT_MAX_HTML_LEN:
@@ -1423,8 +1520,21 @@ def run_publish(
     wc_cfg = cfg.get("wechat_compliance") or DEFAULT_WECHAT_COMPLIANCE
     compliance_kws = get_wechat_compliance_keywords(cfg)
     raw_pool = list(payload.get("items") or []) if kind == "weekly" else list(payload.get("new_items") or [])
-    compliant_pool = [it for it in raw_pool if is_wechat_compliant_item(it, wc_cfg, compliance_kws)]
-    filtered_out_count = max(0, len(raw_pool) - len(compliant_pool))
+    if kind == "weekly":
+        compliant_pool = [it for it in raw_pool if is_wechat_compliant_item(it, wc_cfg, compliance_kws)]
+        filtered_out_count = max(0, len(raw_pool) - len(compliant_pool))
+    else:
+        raw_compliant = [it for it in raw_pool if is_wechat_compliant_item(it, wc_cfg, compliance_kws)]
+        filtered_out_count = max(0, len(raw_pool) - len(raw_compliant))
+        _, _, _, compliant_pool, _ = _select_wechat_daily_items(
+            raw_pool,
+            payload_categories=list(payload.get("categories") or []),
+            categories_cfg=cfg["categories"],
+            wechat_compliance_cfg=wc_cfg,
+            compliance_exclude_keywords=compliance_kws,
+            max_per_cat=int(site_cfg.get("wechat_max_per_category", 12)),
+            max_total=int(site_cfg.get("wechat_max_total", 30)),
+        )
 
     if kind == "weekly":
         article = compose_weekly_wechat_article(

@@ -37,6 +37,8 @@ body:
         - 时政要闻
         - 财经洞察
         - 科技与前沿
+        - 文娱星闻
+        - 体育与科学
       default: 0
     validations:
       required: false

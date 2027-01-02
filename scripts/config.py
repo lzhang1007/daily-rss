@@ -25,8 +25,8 @@ FEED_HEALTH_FILE = DATA_DIR / "feed-health.json"
 
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "title": "老张的每日书签",
-    "subtitle": "时政 · 财经 · 科技前沿",
-    "wechat_subtitle": "国际要闻 · 财经洞察 · 科技前沿",
+    "subtitle": "时政 · 财经 · 科技 · 文娱体育",
+    "wechat_subtitle": "国际 · 财经 · 科技 · 文娱体育",
     "url": "https://news.lzhang.tech",
     "timezone": "Asia/Shanghai",
     "retention_days": 30,
@@ -35,10 +35,10 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "notify_max_per_category": 3,
     "notify_max_total": 12,
     "wechat_author": "老张",
-    "wechat_max_per_category": 20,
-    "wechat_max_total": 40,
+    "wechat_max_per_category": 12,
+    "wechat_max_total": 30,
     "issue_start_date": "2026-12-29",
-    "wechat_footer_cta": "「老张的每日书签」每日早 8:30 更新，持续为你整理全球国际、财经与科技前沿动态。",
+    "wechat_footer_cta": "「老张的每日书签」每日早 8:30 更新，为你整理国际、财经、科技与文娱体育每日精选。",
     "wechat_compliance_notice": (
         "声明：本文资讯标题翻译、摘要与要点梳理由 AI 辅助整理，内容整理自公开媒体与官方技术博客，"
         "版权归原作者及原发布机构所有。文中涉及的市场与财经信息仅供参考，不构成任何投资建议。"
@@ -52,6 +52,7 @@ DEFAULT_WECHAT_COMPLIANCE: dict[str, Any] = {
     "enabled": True,
     "exclude_categories": [],
     "category_renames": {"时政要闻": "国际要闻"},
+    "category_quotas": {},
     "exclude_sources": [
         "BBC 中文",
         "纽约时报中文网",
@@ -338,6 +339,22 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
             if ks and vs:
                 category_renames[ks] = vs
 
+    raw_quotas = (
+        wc_raw["category_quotas"]
+        if "category_quotas" in wc_raw
+        else DEFAULT_WECHAT_COMPLIANCE["category_quotas"]
+    )
+    category_quotas: dict[str, int] = {}
+    if isinstance(raw_quotas, dict):
+        for k, v in raw_quotas.items():
+            ks = str(k or "").strip()
+            try:
+                vi = int(v)
+            except (TypeError, ValueError):
+                continue
+            if ks and vi > 0:
+                category_quotas[ks] = vi
+
     wechat_compliance = {
         "enabled": bool(wc_raw.get("enabled", DEFAULT_WECHAT_COMPLIANCE["enabled"])),
         "exclude_categories": [
@@ -350,6 +367,7 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
             if str(x or "").strip()
         ],
         "category_renames": category_renames,
+        "category_quotas": category_quotas,
         "exclude_sources": [
             str(x or "").strip()
             for x in (

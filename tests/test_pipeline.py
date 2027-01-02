@@ -2003,7 +2003,7 @@ class TestWeChatComplianceSplit(unittest.TestCase):
         self.assertIn("01 · 国际要闻", html_out)
         self.assertIn("02 · 财经洞察", html_out)
         self.assertIn("03 · 科技与前沿", html_out)
-        self.assertIn("国际要闻 · 财经洞察 · 科技前沿", html_out)
+        self.assertIn("国际 · 财经 · 科技 · 文娱体育", html_out)
         self.assertIn("联合国发布2027全球气候与粮食安全展望", html_out)
         self.assertIn("欧洲多国推进跨境高速铁路互联互通", html_out)
         self.assertNotIn("DW 德国之声中文", html_out)
@@ -2199,6 +2199,124 @@ class TestWeChatComplianceSplit(unittest.TestCase):
         self.assertIn("Android 与 Kotlin 生态演进", html_out)
         self.assertIn("AI 辅助整理", html_out)
         self.assertIn("不构成任何投资建议", html_out)
+
+    def test_plan_a_exact_30_quotas_order_priority_and_diversity(self) -> None:
+        cfg = config.load_config()
+        wc_cfg = cfg["wechat_compliance"]
+        kws = config.get_wechat_compliance_keywords(cfg)
+
+        items_40: list[dict[str, Any]] = []
+        # 10 时政要闻: 2 blocked overseas Chinese political + 8 compliant international
+        items_40.append({"id": "pol_b1", "category": "时政要闻", "source": "DW 德国之声中文", "title_zh": "涉敏政治1", "summary_zh": "涉敏摘要。"})
+        items_40.append({"id": "pol_b2", "category": "时政要闻", "source": "RFI 华语", "title_zh": "涉敏政治2", "summary_zh": "涉敏摘要。"})
+        intl_srcs = ["中新网国际", "界面新闻国际", "UN News 中文", "Euronews World", "BBC World", "NPR World"]
+        for i in range(8):
+            items_40.append(
+                {
+                    "id": f"intl_{i}",
+                    "category": "时政要闻",
+                    "source": intl_srcs[i % len(intl_srcs)],
+                    "title_zh": f"全球国际合作与经贸动态第{i}条",
+                    "summary_zh": "多国推进绿色能源与跨境基础设施协作，带动区域贸易增长。",
+                    "wechat_safe": True,
+                }
+            )
+        # 8 财经洞察
+        for i in range(8):
+            items_40.append(
+                {
+                    "id": f"fin_{i}",
+                    "category": "财经洞察",
+                    "source": "CNBC Top" if i % 2 == 0 else "华尔街见闻",
+                    "title_zh": f"全球商业与宏观市场观察第{i}条",
+                    "summary_zh": "主要经济体公布制造业与消费数据，科技与能源板块分化明显。",
+                    "wechat_safe": True,
+                }
+            )
+        # 14 科技与前沿 (put Android / Kotlin / Google at the end to verify top-3 pinning before slicing to 12)
+        for i in range(11):
+            items_40.append(
+                {
+                    "id": f"tech_{i}",
+                    "category": "科技与前沿",
+                    "source": "OpenAI News" if i % 2 == 0 else "量子位",
+                    "title_zh": f"人工智能与云计算工程进展第{i}条",
+                    "summary_zh": "大模型推理优化与开源生态持续演进，企业部署成本进一步下降。",
+                    "wechat_safe": True,
+                }
+            )
+        items_40.extend(
+            [
+                {"id": "tech_and", "category": "科技与前沿", "source": "Android Developers Blog", "title_zh": "Android 17 渲染性能大幅优化", "summary_zh": "官方团队发布 Compose 渲染管线升级。", "wechat_safe": True},
+                {"id": "tech_kt", "category": "科技与前沿", "source": "Kotlin Blog", "title_zh": "Kotlin 2.3 编译器提速实测", "summary_zh": "跨平台编译与增量构建耗时显著降低。", "wechat_safe": True},
+                {"id": "tech_gg", "category": "科技与前沿", "source": "Google AI Blog", "title_zh": "Google 推出新一代端侧模型", "summary_zh": "端侧推理延迟降低并支持多模态输入。", "wechat_safe": True},
+            ]
+        )
+        # 5 文娱星闻 (domestic + international + 1 gossip blocked)
+        items_40.extend(
+            [
+                {"id": "ent_bad", "category": "文娱星闻", "source": "E! Online", "title_zh": "某明星被爆出轨绯闻", "summary_zh": "低俗狗仔偷拍内容。", "wechat_safe": False},
+                {"id": "ent_cn1", "category": "文娱星闻", "source": "国内文娱精选", "title_zh": "2027元旦档电影票房破2亿元", "summary_zh": "多部国产新片上映，影院观影人次创近年同期新高。", "wechat_safe": True},
+                {"id": "ent_cn2", "category": "文娱星闻", "source": "国内文娱精选", "title_zh": "热门国产剧集官宣定档", "summary_zh": "主演阵容公布，将在多平台同步上线。", "wechat_safe": True},
+                {"id": "ent_gl1", "category": "文娱星闻", "source": "Variety", "title_zh": "好莱坞春季档大片预告片发布", "summary_zh": "多位知名演员亮相首映活动并分享幕后制作故事。", "wechat_safe": True},
+                {"id": "ent_gl2", "category": "文娱星闻", "source": "Billboard", "title_zh": "多位欧美流行歌手公布2027巡演日程", "summary_zh": "新专辑发行与全球巡演门票将于本月底开售。", "wechat_safe": True},
+            ]
+        )
+        # 3 体育与科学
+        items_40.extend(
+            [
+                {"id": "sp_1", "category": "体育与科学", "source": "中新网体育", "title_zh": "斯诺克新年赛程揭幕中国选手晋级", "summary_zh": "多位年轻选手表现亮眼，顺利闯入正赛阶段。", "wechat_safe": True},
+                {"id": "sp_2", "category": "体育与科学", "source": "ESPN NBA", "title_zh": "NBA常规赛太阳战胜尼克斯", "summary_zh": "核心球员高效发挥，帮助球队拿下客场连胜。", "wechat_safe": True},
+                {"id": "sp_3", "category": "体育与科学", "source": "BBC Science", "title_zh": "2027年五大天文奇观观测指南", "summary_zh": "今年全球多地将迎来日食与流星雨等重要天象。", "wechat_safe": True},
+            ]
+        )
+
+        payload = {
+            "date": "2027-01-02",
+            "issue_number": 5,
+            "categories": ["时政要闻", "财经洞察", "科技与前沿", "文娱星闻", "体育与科学"],
+            "new_items": items_40,
+        }
+        art = wechat_mp.compose_wechat_article(
+            payload,
+            cfg["site"],
+            site_url=cfg["site"]["url"],
+            categories_cfg=cfg["categories"],
+            compliance_exclude_keywords=kws,
+            wechat_compliance_cfg=wc_cfg,
+        )
+        html_out = art["content"]
+        self.assertIn("（30篇）", art["title"])
+        self.assertLessEqual(len(html_out), 19200)
+        self.assertNotIn("<table", html_out.lower())
+
+        # Strict reading-flow order & exact Plan A per-category counts (6 + 7 + 12 + 3 + 2 = 30)
+        p1 = html_out.find("01 · 国际要闻")
+        p2 = html_out.find("02 · 财经洞察")
+        p3 = html_out.find("03 · 科技与前沿")
+        p4 = html_out.find("04 · 文娱星闻")
+        p5 = html_out.find("05 · 体育与科学")
+        self.assertTrue(0 < p1 < p2 < p3 < p4 < p5)
+        self.assertIn("01 · 国际要闻 <span", html_out)
+        self.assertIn("6 篇</span>", html_out[p1:p2])
+        self.assertIn("7 篇</span>", html_out[p2:p3])
+        self.assertIn("12 篇</span>", html_out[p3:p4])
+        self.assertIn("3 篇</span>", html_out[p4:p5])
+        self.assertIn("2 篇</span>", html_out[p5:])
+
+        # Android / Kotlin / Google pinned inside the 12 tech slots
+        tech_sec = html_out[p3:p4]
+        self.assertIn("Android 17 渲染性能大幅优化", tech_sec)
+        self.assertIn("Kotlin 2.3 编译器提速实测", tech_sec)
+        self.assertIn("Google 推出新一代端侧模型", tech_sec)
+
+        # Entertainment section mixes domestic + international & blocks gossip
+        ent_sec = html_out[p4:p5]
+        self.assertIn("2027元旦档电影票房破2亿元", ent_sec)
+        self.assertIn("好莱坞春季档大片预告片发布", ent_sec)
+        self.assertNotIn("某明星被爆出轨绯闻", html_out)
+        self.assertNotIn("DW 德国之声中文", html_out)
+        self.assertNotIn("RFI 华语", html_out)
 
 
 if __name__ == "__main__":

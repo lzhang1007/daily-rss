@@ -1,7 +1,7 @@
 site:
   title: 老张的每日书签
-  subtitle: 时政 · 财经 · 科技前沿
-  wechat_subtitle: 国际要闻 · 财经洞察 · 科技前沿
+  subtitle: 时政 · 财经 · 科技 · 文娱体育
+  wechat_subtitle: 国际 · 财经 · 科技 · 文娱体育
   url: https://news.lzhang.tech
   timezone: Asia/Shanghai
   retention_days: 30
@@ -10,10 +10,10 @@ site:
   notify_max_per_category: 3
   notify_max_total: 12
   wechat_author: 老张
-  wechat_max_per_category: 20
-  wechat_max_total: 40
+  wechat_max_per_category: 12
+  wechat_max_total: 30
   issue_start_date: "2026-12-29"
-  wechat_footer_cta: "「老张的每日书签」每日早 8:30 更新，持续为你整理全球国际、财经与科技前沿动态。"
+  wechat_footer_cta: "「老张的每日书签」每日早 8:30 更新，为你整理国际、财经、科技与文娱体育每日精选。"
   wechat_compliance_notice: "声明：本文资讯标题翻译、摘要与要点梳理由 AI 辅助整理，内容整理自公开媒体与官方技术博客，版权归原作者及原发布机构所有。文中涉及的市场与财经信息仅供参考，不构成任何投资建议。"
   weekly_retention_weeks: 12
   weekly_max_items: 20
@@ -115,6 +115,13 @@ wechat_compliance:
   exclude_categories: []
   category_renames:
     时政要闻: 国际要闻
+  # 公众号方案 A 精炼均衡配比：国际 6 + 财经 7 + 科技 12 + 文娱星闻 3 + 体育与科学 2 = 30 篇
+  category_quotas:
+    国际要闻: 6
+    财经洞察: 7
+    科技与前沿: 12
+    文娱星闻: 3
+    体育与科学: 2
   exclude_sources:
     - BBC 中文
     - 纽约时报中文网
@@ -128,6 +135,10 @@ wechat_compliance:
     - 统战
     - 间谍基地
     - 婚外情
+    - 出轨
+    - 偷拍
+    - 艳照
+    - 饭圈互撕
     - 爱泼斯坦
     - 伊斯兰国
     - 恐怖分子
@@ -142,7 +153,8 @@ wechat_compliance:
     - 博彩
     - 代孕
 
-# 严格按顺序展示与推送：时政要闻/公众号显示为国际要闻（10）→ 财经洞察（10）→ 科技与前沿（20），每日共 40 条
+# 严格按阅读心流排序：国际要闻 → 财经洞察 → 科技与前沿 → 文娱星闻 → 体育与科学
+# 抓取池共 40 条（10/8/14/5/3，为公众号合规筛选留足缓冲），公众号定额展示 30 条（6/7/12/3/2）
 categories:
   - name: 时政要闻
     quota: 10
@@ -181,7 +193,7 @@ categories:
         max_items: 3
 
   - name: 财经洞察
-    quota: 10
+    quota: 8
     feeds:
       - name: BBC Business
         url: https://feeds.bbci.co.uk/news/business/rss.xml
@@ -209,7 +221,7 @@ categories:
         max_items: 3
 
   - name: 科技与前沿
-    quota: 20
+    quota: 14
     priority_slots: 3
     priority_keywords:
       - android
@@ -291,4 +303,69 @@ categories:
         max_items: 3
       - name: 爱范儿
         url: https://www.ifanr.com/feed
+        max_items: 2
+
+  - name: 文娱星闻
+    quota: 5
+    exclude_keywords:
+      - 星座运势
+      - 偷拍
+      - 狗仔
+      - 艳照
+      - 涉毒
+      - 嫖娼
+      - 饭圈
+      - 互撕
+      - 出轨
+      - 婚外情
+      - naked
+      - nude
+      - sex tape
+    feeds:
+      # 国内大众娱乐/票房/影视明星 + 文化
+      - name: 国内文娱精选
+        url: https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=zh-CN&gl=CN&ceid=CN:zh-Hans
+        max_items: 4
+      - name: 中新网文化
+        url: https://www.chinanews.com.cn/rss/culture.xml
+        max_items: 3
+      - name: 机核网
+        url: https://www.gcores.com/rss
+        max_items: 2
+      # 国际主流明星娱乐/影视/音乐动态
+      - name: BBC Entertainment
+        url: https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml
+        max_items: 3
+      - name: Variety
+        url: https://variety.com/feed/
+        max_items: 3
+      - name: Billboard
+        url: https://www.billboard.com/feed/
+        max_items: 2
+      - name: E! Online
+        url: https://www.eonline.com/syndication/feeds/rssfeeds/topstories.xml
+        max_items: 2
+
+  - name: 体育与科学
+    quota: 3
+    feeds:
+      # 国内外重大体育赛事
+      - name: 中新网体育
+        url: https://www.chinanews.com.cn/rss/sports.xml
+        max_items: 3
+      - name: 国内体育精选
+        url: https://news.google.com/rss/headlines/section/topic/SPORTS?hl=zh-CN&gl=CN&ceid=CN:zh-Hans
+        max_items: 3
+      - name: BBC Sport
+        url: https://feeds.bbci.co.uk/sport/rss.xml
+        max_items: 2
+      - name: ESPN NBA
+        url: https://www.espn.com/espn/rss/nba/news
+        max_items: 2
+      # 航天与前沿科学探索
+      - name: BBC Science
+        url: https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
+        max_items: 2
+      - name: NASA Breaking News
+        url: https://www.nasa.gov/rss/dyn/breaking_news.rss
         max_items: 2
