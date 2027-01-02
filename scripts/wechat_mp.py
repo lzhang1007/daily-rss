@@ -32,6 +32,7 @@ from scripts.config import (
     is_wechat_compliant_text,
     load_config,
     prioritize_category_items,
+    resolve_wechat_category,
 )
 from scripts.cover import generate_brief_card, generate_cover
 from scripts.notify import _load_payload
@@ -420,10 +421,14 @@ def _resolve_major_news(
     items: list[dict[str, Any]],
     ai_brief: dict[str, Any],
     ordered_cats: list[str],
+    wechat_compliance_cfg: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
     item_map = {str(it.get("id") or ""): it for it in items}
     resolved: list[dict[str, str]] = []
     used: set[str] = set()
+
+    def _cat_of(it: dict[str, Any]) -> str:
+        return resolve_wechat_category(str(it.get("category") or ""), wechat_compliance_cfg)
 
     for entry in ai_brief.get("major_news") or []:
         if not isinstance(entry, dict):
@@ -439,7 +444,7 @@ def _resolve_major_news(
         impact = _sanitize_wechat_text(str(entry.get("impact") or ""))
         resolved.append(
             {
-                "category": str(src_it.get("category") or ""),
+                "category": _cat_of(src_it),
                 "source": str(src_it.get("source") or ""),
                 "title": _truncate(title, 85),
                 "summary": _truncate(summary, 115),
@@ -453,13 +458,13 @@ def _resolve_major_news(
     for cat_name in ordered_cats:
         if len(resolved) >= 3:
             break
-        cand = next((it for it in items if it.get("category") == cat_name and str(it.get("id") or "") not in used), None)
+        cand = next((it for it in items if _cat_of(it) == cat_name and str(it.get("id") or "") not in used), None)
         if cand:
             cid = str(cand.get("id") or "")
             used.add(cid)
             resolved.append(
                 {
-                    "category": str(cand.get("category") or ""),
+                    "category": _cat_of(cand),
                     "source": str(cand.get("source") or ""),
                     "title": _truncate(_sanitize_wechat_text(str(cand.get("title_zh") or cand.get("title") or "")), 85),
                     "summary": _truncate(
@@ -477,7 +482,7 @@ def _resolve_major_news(
             used.add(cid)
             resolved.append(
                 {
-                    "category": str(it.get("category") or ""),
+                    "category": _cat_of(it),
                     "source": str(it.get("source") or ""),
                     "title": _truncate(_sanitize_wechat_text(str(it.get("title_zh") or it.get("title") or "")), 85),
                     "summary": _truncate(
@@ -881,37 +886,39 @@ def compose_wechat_article(
 
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in regular_items:
-        grouped[str(item.get("category") or "未分类")].append(item)
+        display_cat = resolve_wechat_category(str(item.get("category") or "未分类"), wechat_compliance_cfg)
+        grouped[display_cat].append(item)
 
     if categories_cfg:
-        cat_prio_map = {
-            str(c.get("name") or ""): (
-                c.get("priority_keywords") or [],
-                int(c.get("priority_slots") or 0),
-            )
-            for c in categories_cfg
-        }
+        cat_prio_map = {}
+        for c in categories_cfg:
+            raw_name = str(c.get("name") or "")
+            display_name = resolve_wechat_category(raw_name, wechat_compliance_cfg)
+            val = (c.get("priority_keywords") or [], int(c.get("priority_slots") or 0))
+            cat_prio_map[raw_name] = val
+            cat_prio_map[display_name] = val
         for c_name, c_items in list(grouped.items()):
             p_kw, p_slots = cat_prio_map.get(c_name, ([], 0))
             if p_kw and p_slots > 0:
                 grouped[c_name] = prioritize_category_items(c_items, p_kw, p_slots)
 
     ordered_cat_names: list[str] = []
-    for name in list(payload.get("categories") or []):
+    for raw_name in list(payload.get("categories") or []):
+        name = resolve_wechat_category(str(raw_name or ""), wechat_compliance_cfg)
         if name and name in grouped and name not in ordered_cat_names:
             ordered_cat_names.append(name)
     for name in grouped:
         if name not in ordered_cat_names:
             ordered_cat_names.append(name)
 
-    major_news = _resolve_major_news(items, ai_brief, ordered_cat_names)
+    major_news = _resolve_major_news(items, ai_brief, ordered_cat_names, wechat_compliance_cfg)
 
     if tldr_list:
         digest = _truncate(f"#{issue_number:03d} 速览：{tldr_list[0]}", 120)
     elif major_news:
         digest = _truncate(f"#{issue_number:03d} 焦点：{major_news[0]['title']}", 120)
     else:
-        digest = _truncate(f"#{issue_number:03d} {digest_date} 共 {count} 篇财经与科技精选。", 120)
+        digest = _truncate(f"#{issue_number:03d} {digest_date} 共 {count} 篇国际、财经与科技精选。", 120)
 
     est_minutes = max(1, math.ceil(max(1, count) / 5))
 
@@ -1159,9 +1166,14 @@ def compose_weekly_wechat_article(
 
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in items:
-        grouped[str(item.get("category") or "未分类")].append(item)
+        display_cat = resolve_wechat_category(str(item.get("category") or "未分类"), wechat_compliance_cfg)
+        grouped[display_cat].append(item)
 
-    ordered_cats = [c for c in (payload.get("categories") or []) if c in grouped]
+    ordered_cats: list[str] = []
+    for raw_c in payload.get("categories") or []:
+        c = resolve_wechat_category(str(raw_c or ""), wechat_compliance_cfg)
+        if c in grouped and c not in ordered_cats:
+            ordered_cats.append(c)
     for c in grouped:
         if c not in ordered_cats:
             ordered_cats.append(c)
@@ -1450,10 +1462,16 @@ def run_publish(
         print(f"公众号凭证已配置: {'是' if bool(appid and appsecret) else '否'}")
         print(f"动态日期封面: {'开启' if dynamic_cover else '关闭'}")
         print(f"正文速览信息图: {'开启' if enable_brief_card else '关闭'}")
+        cat_dist_counts: dict[str, int] = defaultdict(int)
+        for it in compliant_pool:
+            cat_dist_counts[resolve_wechat_category(str(it.get("category") or "未分类"), wc_cfg)] += 1
+        cat_dist_str = " · ".join(f"{k} {v} 篇" for k, v in cat_dist_counts.items())
         print(
             f"公众号合规分流: 原始 {len(raw_pool)} 篇 → 合规保留 {len(compliant_pool)} 篇"
             f"（自动拦截 {filtered_out_count} 篇）"
         )
+        if cat_dist_str:
+            print(f"公众号栏目分布: {cat_dist_str}")
         print(f"专属合规速览(wechat_brief): {'已启用' if used_wx_brief else '降级复审 ai_brief'}")
         print(f"诱导分享/在看话术: {'发现风险' if has_inducement else '无（合规）'}")
         print(f"正文裸外链(http/https): {'发现风险' if has_raw_url else '无（合规）'}")
@@ -1554,11 +1572,13 @@ def run_publish(
                     wechat_compliance_cfg=wc_cfg,
                     compliance_exclude_keywords=compliance_kws,
                 )
-                ordered_cats = [
-                    c for c in (payload.get("categories") or [])
-                    if any(str(it.get("category") or "") == c for it in p_items)
-                ]
-                resolved_major = _resolve_major_news(p_items, compliant_brief, ordered_cats)
+                ordered_cats = []
+                for raw_c in payload.get("categories") or []:
+                    disp_c = resolve_wechat_category(str(raw_c or ""), wc_cfg)
+                    if any(resolve_wechat_category(str(it.get("category") or ""), wc_cfg) == disp_c for it in p_items):
+                        if disp_c not in ordered_cats:
+                            ordered_cats.append(disp_c)
+                resolved_major = _resolve_major_news(p_items, compliant_brief, ordered_cats, wc_cfg)
                 with tempfile.TemporaryDirectory() as tmp_dir:
                     brief_path = Path(tmp_dir) / "brief-card.png"
                     generate_brief_card(

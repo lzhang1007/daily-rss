@@ -22,6 +22,7 @@ from scripts.config import (
     get_wechat_compliance_keywords,
     is_wechat_compliant_text,
     load_config,
+    resolve_wechat_category,
 )
 from scripts.text_utils import clean_summary_noise, to_simplified
 
@@ -446,10 +447,12 @@ def _build_item_batch_prompt(batch: list[dict[str, Any]]) -> str:
         "- 无论中英文文章，都必须提供 summary_zh：55–90 个汉字的完整陈述句（必须以中文句号「。」结尾），直接说清「发生了什么 + 关键细节/结论或影响」。"
         "严禁出现摄影署名或来源图注（如 Reuters、Getty Images、The New York Times 等），禁止写「本文介绍了」「点击查看」等空话，严禁使用「震惊」「刚刚出大事」「必看」等标题党词汇；"
         "如果 context 较少，请结合 title 与 source 给出客观克制的要点说明，不要编造未提及的数字。\n"
-        "- 必须为每条输出布尔值 wechat_safe（true 或 false），严格对照《微信公众平台运营规范》与《互联网新闻信息服务管理规定》判定是否适合个人公众号发布："
-        "凡涉及①中国国内政治、党政领导人/官员任免、政府政策敏感批评或境外涉华政治解读；②港澳台/涉藏/涉疆/民族宗教/领土主权/国安反间谍/人权争议；"
-        "③战争空袭、军事冲突、恐怖主义、政治丑闻；④违法违规、色情低俗、粗俗辱骂（脏话/人身攻击）、婚外情猎奇八卦；"
-        "⑤个股荐股、承诺收益、虚拟货币交易推广或非法金融的，一律设为 false；其余客观财经、商业、科技、工程技术资讯设为 true。\n"
+        "- 必须为每条输出布尔值 wechat_safe（true 或 false），严格对照《微信公众平台运营规范》与《互联网新闻信息服务管理规定》判定是否适合个人公众号发布：\n"
+        "  • 凡涉及①中国国内政治、党政领导人/官员任免、政府政策敏感批评或境外涉华政治解读；②港澳台/涉藏/涉疆/民族宗教/领土主权/国安反间谍/人权争议；"
+        "③血腥暴力细节、恐怖主义/极端组织、政变暗杀、政治丑闻与婚外情猎奇八卦；④违法违规、色情低俗、粗俗辱骂（脏话/人身攻击）；"
+        "⑤个股荐股、承诺收益、虚拟货币交易推广或非法金融的，一律设为 false。\n"
+        "  • 其余客观中立的国际新闻（如全球经贸、外交峰会、气候灾害与民生、国际组织/联合国动态、外国公开商业/科技监管政策、中新网/界面新闻等国内权威媒体的国际报道）"
+        "以及财经、商业、科技、工程技术资讯，均设为 true。\n"
         "严格只返回 JSON：\n"
         '{"items":{"id":{"title_zh":"...","summary_zh":"...","wechat_safe":true}}}\n\n'
         "待处理列表：\n"
@@ -512,19 +515,19 @@ def _build_brief_prompt(brief_date: str, brief_input: list[dict[str, Any]]) -> s
 
 def _build_wechat_brief_prompt(brief_date: str, brief_input: list[dict[str, Any]]) -> str:
     return (
-        f"以下是 {brief_date} 经过微信公众号合规筛选后的 {len(brief_input)} 条财经与科技前沿资讯。\n"
+        f"以下是 {brief_date} 经过微信公众号合规筛选后的 {len(brief_input)} 条国际要闻、财经洞察与科技前沿资讯。\n"
         "请全部使用客观克制的简体中文，严格符合《微信公众平台运营规范》，严格返回 JSON：\n"
         '{"tldr":["要点1","要点2","要点3"],'
         '"cross_insight":"45-80字跨界关联点评",'
         '"highlight_ids":["id1","id2","id3"],'
-        '"major_news":[{"id":"id1","title":"精炼中文标题","summary":"45-70字核心概要","reason":"15-30字关注点","impact":"30-55字对行业/技术人/消费者的客观影响"}]}\n'
+        '"major_news":[{"id":"id1","title":"精炼中文标题","summary":"45-70字核心概要","reason":"15-30字关注点","impact":"30-55字对行业/技术人/普通人的客观影响"}]}\n'
         "合规与内容要求：\n"
-        "- 严禁涉及国内时政、党政领导人、港澳台/民族宗教/领土/国安反间谍、军事空袭冲突或境外涉华政治评论。\n"
+        "- 严禁涉及国内时政、党政领导人、港澳台/民族宗教/领土/国安反间谍或境外涉华政治评论；国际动态仅作客观事实陈述，不带煽动性或血腥表述。\n"
         "- 严禁荐股、承诺收益、引导买卖股票或虚拟币，涉及市场数据保持中性客观；严禁标题党、低俗或粗俗表述。\n"
-        "- tldr（今日核心信号）提炼 3 条**跨多篇资讯的财经/科技行业宏观趋势**（每条 20–42 字），**禁止简单复述 major_news 里单篇标题或事件**。\n"
-        "- cross_insight 用一句克制有洞察力的点评（45–80 字），串联今天财经商业与科技前沿之间的深层联动。\n"
-        "- highlight_ids 挑选 3 篇最值得精读的 id（必须是列表中真实存在的 id，尽量覆盖财经与科技）。\n"
-        "- major_news（今日三大焦点）精选 3 篇**具体单篇必读报道**（建议财经 1 篇、科技 2 篇），id 必须真实存在，与 tldr 形成“宏观趋势 + 单篇焦点”互补而不重复。\n\n"
+        "- tldr（今日核心信号）提炼 3 条**跨多篇资讯的国际/财经/科技宏观趋势**（每条 20–42 字），**禁止简单复述 major_news 里单篇标题或事件**。\n"
+        "- cross_insight 用一句克制有洞察力的点评（45–80 字），串联今天国际动态、财经商业与科技前沿之间的深层联动。\n"
+        "- highlight_ids 挑选 3 篇最值得精读的 id（必须是列表中真实存在的 id，尽量覆盖不同栏目）。\n"
+        "- major_news（今日三大焦点）精选 3 篇**具体单篇必读报道**（尽量国际要闻、财经洞察、科技与前沿各 1 篇），id 必须真实存在，与 tldr 形成“宏观趋势 + 单篇焦点”互补而不重复。\n\n"
         + json.dumps(brief_input, ensure_ascii=False)
     )
 
@@ -572,11 +575,18 @@ def _parse_brief_payload(
     return new_tldr, new_cross, new_hl, new_major[:3]
 
 
-def _format_brief_input(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _format_brief_input(
+    candidates: list[dict[str, Any]],
+    wechat_compliance_cfg: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     return [
         {
             "id": str(it.get("id") or ""),
-            "category": it.get("category", ""),
+            "category": (
+                resolve_wechat_category(str(it.get("category") or ""), wechat_compliance_cfg)
+                if wechat_compliance_cfg is not None
+                else it.get("category", "")
+            ),
             "source": it.get("source", ""),
             "title": str(it.get("title_zh") or it.get("title") or "")[:120],
             "summary": str(it.get("summary_zh") or it.get("summary") or "")[:140],
@@ -791,6 +801,7 @@ def enrich_daily(
     wx_model = str(existing_wx_brief.get("model") or "")
     wx_candidates = filter_wechat_compliant_items(items[:max_items], cfg)
     wx_kws = get_wechat_compliance_keywords(cfg)
+    wc_cfg = cfg.get("wechat_compliance") or {}
     if provider_cfg and wx_candidates and (
         force
         or not wx_tldr
@@ -803,7 +814,7 @@ def enrich_daily(
         wx_res: dict[str, Any] | None = None
         try:
             wx_res, wx_model = call_ai_json(
-                _build_wechat_brief_prompt(brief_date, _format_brief_input(wx_candidates)),
+                _build_wechat_brief_prompt(brief_date, _format_brief_input(wx_candidates, wc_cfg)),
                 provider_cfg=provider_cfg,
             )
         except Exception as exc:
@@ -814,7 +825,7 @@ def enrich_daily(
             if 0 < len(safe_wx) < len(wx_candidates):
                 try:
                     wx_res, wx_model = call_ai_json(
-                        _build_wechat_brief_prompt(brief_date, _format_brief_input(safe_wx)),
+                        _build_wechat_brief_prompt(brief_date, _format_brief_input(safe_wx, wc_cfg)),
                         provider_cfg=provider_cfg,
                     )
                 except Exception as exc2:
@@ -913,10 +924,10 @@ def synthesize_weekly(
             )
             + "\n"
         )
-    domain_desc = "财经与科技前沿" if wechat_compliant else "时政/财经/科技"
+    domain_desc = "国际要闻、财经洞察与科技前沿" if wechat_compliant else "时政/财经/科技"
     compliance_rules = (
-        "- 严格遵守《微信公众平台运营规范》：严禁涉及国内时政、党政领导人、港澳台/民族宗教/国安/军事冲突或境外涉华政治评论；"
-        "严禁荐股、承诺收益或引导买卖；措辞客观克制，不使用标题党或低俗词汇。\n"
+        "- 严格遵守《微信公众平台运营规范》：严禁涉及国内时政、党政领导人、港澳台/民族宗教/国安反间谍或境外涉华政治评论；"
+        "国际事件仅作客观中立陈述；严禁荐股、承诺收益或引导买卖；措辞客观克制，不使用标题党或低俗词汇。\n"
         if wechat_compliant
         else ""
     )

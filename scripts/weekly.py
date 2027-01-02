@@ -19,6 +19,7 @@ from scripts.config import (
     filter_wechat_compliant_items,
     get_timezone,
     load_config,
+    resolve_wechat_category,
 )
 from scripts.text_utils import smart_truncate, to_simplified
 
@@ -276,8 +277,15 @@ def build_weekly_digest(
     final_timelines = list(weekly_brief.get("timelines") or []) or candidate_timelines
 
     # Generate a dedicated WeChat-compliant weekly brief & timelines from compliant items only
-    wx_all_items = filter_wechat_compliant_items(all_items, cfg)
-    wx_selected = filter_wechat_compliant_items(selected, cfg)
+    wc_cfg = cfg.get("wechat_compliance") or {}
+    wx_all_items = [
+        {**it, "category": resolve_wechat_category(str(it.get("category") or ""), wc_cfg)}
+        for it in filter_wechat_compliant_items(all_items, cfg)
+    ]
+    wx_selected = [
+        {**it, "category": resolve_wechat_category(str(it.get("category") or ""), wc_cfg)}
+        for it in filter_wechat_compliant_items(selected, cfg)
+    ]
     wx_candidate_timelines = build_weekly_timelines(wx_all_items, max_timelines=4)
     wx_weekly_brief: dict[str, Any] | None = None
     if wx_selected:
@@ -292,13 +300,13 @@ def build_weekly_digest(
             wx_cat_counts = Counter(str(it.get("category") or "未分类") for it in wx_selected)
             wx_top_cats = "、".join(f"{name}({cnt})" for name, cnt in wx_cat_counts.most_common(3))
             wx_weekly_brief = {
-                "theme_title": f"{week_label} 财经与科技精选",
+                "theme_title": f"{week_label} 国际、财经与科技精选",
                 "intro": (
                     f"本期汇总 {date_range} 共 {daily_files_used} 天归档，"
-                    f"精选 {len(wx_selected)} 篇财经与科技前沿资讯。"
+                    f"精选 {len(wx_selected)} 篇国际、财经与科技前沿资讯。"
                 ),
                 "trends": [
-                    f"本周主要分布在：{wx_top_cats}" if wx_top_cats else "本周聚焦财经与科技前沿动态。",
+                    f"本周主要分布在：{wx_top_cats}" if wx_top_cats else "本周聚焦国际、财经与科技前沿动态。",
                 ],
                 "top_picks": [
                     {

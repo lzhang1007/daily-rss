@@ -1,7 +1,7 @@
 site:
   title: 老张的每日书签
   subtitle: 时政 · 财经 · 科技前沿
-  wechat_subtitle: 财经洞察 · 科技前沿
+  wechat_subtitle: 国际要闻 · 财经洞察 · 科技前沿
   url: https://news.lzhang.tech
   timezone: Asia/Shanghai
   retention_days: 30
@@ -13,7 +13,7 @@ site:
   wechat_max_per_category: 20
   wechat_max_total: 40
   issue_start_date: "2026-12-29"
-  wechat_footer_cta: "「老张的每日书签」每日早 8:30 更新，持续为你整理全球财经与科技前沿动态。"
+  wechat_footer_cta: "「老张的每日书签」每日早 8:30 更新，持续为你整理全球国际、财经与科技前沿动态。"
   wechat_compliance_notice: "声明：本文资讯标题翻译、摘要与要点梳理由 AI 辅助整理，内容整理自公开媒体与官方技术博客，版权归原作者及原发布机构所有。文中涉及的市场与财经信息仅供参考，不构成任何投资建议。"
   weekly_retention_weeks: 12
   weekly_max_items: 20
@@ -108,17 +108,16 @@ filters:
     - 梯子推荐
   include_keywords: []
 
-# 微信公众号专属合规分流规则（网页版 news.lzhang.tech 保持全量不变，公众号自动过滤高危时政/境外政媒/违规内容）
+# 微信公众号专属合规分流规则（网页版 news.lzhang.tech 保持全量不变，公众号保留合规「国际要闻」，屏蔽高危境外涉华政媒与违规内容）
 # 可通过 GitHub Secrets 配置 WECHAT_COMPLIANCE_EXTRA_KEYWORDS 追加私有拦截词（逗号分隔）
 wechat_compliance:
   enabled: true
-  exclude_categories:
-    - 时政要闻
+  exclude_categories: []
+  category_renames:
+    时政要闻: 国际要闻
   exclude_sources:
     - BBC 中文
-    - BBC World
     - 纽约时报中文网
-    - NPR World
     - DW 德国之声中文
     - RFI 华语
   extra_exclude_keywords:
@@ -127,19 +126,13 @@ wechat_compliance:
     - 台海
     - 两岸
     - 统战
-    - 制裁中国
     - 间谍基地
-    - 空袭
-    - 动武
-    - 哈马斯
-    - 俄乌停火
     - 婚外情
     - 爱泼斯坦
-    - 违宪
-    - 政治献金
-    - 国防部长
-    - 军演
-    - 核武器
+    - 伊斯兰国
+    - 恐怖分子
+    - 恐怖袭击
+    - 血腥屠杀
     - 弱智
     - 白痴
     - 滚蛋
@@ -149,26 +142,40 @@ wechat_compliance:
     - 博彩
     - 代孕
 
-# 严格按顺序展示与推送：时政要闻（10）→ 财经洞察（10）→ 科技与前沿（20），每日共 40 条
+# 严格按顺序展示与推送：时政要闻/公众号显示为国际要闻（10）→ 财经洞察（10）→ 科技与前沿（20），每日共 40 条
 categories:
   - name: 时政要闻
     quota: 10
     feeds:
-      - name: BBC 中文
-        url: https://feeds.bbci.co.uk/zhongwen/simp/rss.xml
-        max_items: 6
+      # 国内持证权威媒体 & 国际官方/主流综合国际源（符合公众号合规分流）
+      - name: 中新网国际
+        url: https://www.chinanews.com.cn/rss/world.xml
+        max_items: 5
+      - name: 界面新闻国际
+        url: https://a.jiemian.com/index.php?m=article&a=rss&cid=4
+        max_items: 4
+      - name: UN News 中文
+        url: https://news.un.org/feed/subscribe/zh/news/all/rss.xml
+        max_items: 3
+      - name: Euronews World
+        url: https://www.euronews.com/rss?level=theme&name=news
+        max_items: 3
       - name: BBC World
         url: https://feeds.bbci.co.uk/news/world/rss.xml
-        max_items: 5
-      - name: 纽约时报中文网
-        url: https://cn.nytimes.com/rss/
-        max_items: 5
+        max_items: 4
       - name: NPR World
         url: https://feeds.npr.org/1004/rss.xml
+        max_items: 3
+      # 以下 4 个境外中文政媒仅用于网页版归档，公众号自动合规剔除
+      - name: BBC 中文
+        url: https://feeds.bbci.co.uk/zhongwen/simp/rss.xml
+        max_items: 4
+      - name: 纽约时报中文网
+        url: https://cn.nytimes.com/rss/
         max_items: 4
       - name: DW 德国之声中文
         url: https://rss.dw.com/xml/rss-chi-all
-        max_items: 4
+        max_items: 3
       - name: RFI 华语
         url: https://www.rfi.fr/cn/rss
         max_items: 3

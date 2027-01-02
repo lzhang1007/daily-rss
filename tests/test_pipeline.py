@@ -1162,14 +1162,17 @@ class TestTop3Upgrades(unittest.TestCase):
             }
 
             with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "sk-test-key"}, clear=True):
-                with patch("scripts.ai.requests.post", side_effect=[mock_batch_resp, mock_brief_resp]) as mock_post:
+                with patch(
+                    "scripts.ai.requests.post",
+                    side_effect=[mock_batch_resp, mock_brief_resp, mock_brief_resp],
+                ) as mock_post:
                     rc = ai.enrich_daily(
                         target_date="2026-12-30",
                         data_dir=root,
                         run_result_file=run_res,
                     )
             self.assertEqual(rc, 0)
-            self.assertEqual(mock_post.call_count, 2)
+            self.assertEqual(mock_post.call_count, 3)
             updated = json.loads(archive.read_text(encoding="utf-8"))
             self.assertEqual(updated["items"][0]["title_zh"], "美国在联合国为打击古巴行动辩护")
             self.assertEqual(updated["items"][0]["ai_source"], "deepseek-chat")
@@ -1903,27 +1906,28 @@ class TestTop3Upgrades(unittest.TestCase):
 
 
 class TestWeChatComplianceSplit(unittest.TestCase):
-    def test_wechat_compliance_filters_politics_sources_ai_flag_related_and_urls(self) -> None:
+    def test_wechat_compliance_keeps_safe_international_and_blocks_high_risk(self) -> None:
         cfg = config.load_config()
         wc_cfg = cfg["wechat_compliance"]
         kws = config.get_wechat_compliance_keywords(cfg)
 
         payload = {
-            "date": "2027-01-01",
-            "issue_number": 4,
+            "date": "2027-01-02",
+            "issue_number": 5,
             "categories": ["时政要闻", "财经洞察", "科技与前沿"],
             "ai_brief": {
                 "tldr": [
-                    "美国对古巴动武推升地缘风险。",
                     "中国以反间谍条例纳入AI与无人机。",
+                    "全球气候峰会达成清洁能源协作框架。",
                     "企业级AI落地转向工程稳定性与推理降本。",
                 ],
-                "cross_insight": "空袭与反间谍监管重塑全球供应链。",
+                "cross_insight": "反间谍与对台局势重塑供应链。",
                 "major_news": [
                     {"id": "pol1", "title": "习近平新年贺词对台表述", "summary": "涉政内容", "reason": "时政"},
+                    {"id": "intl1", "title": "联合国发布2027全球气候与粮食安全展望", "summary": "多国推进新能源与防灾合作。", "reason": "国际协作"},
                     {"id": "fin1", "title": "全球铜价走强带动矿业盈利预期", "summary": "工业金属需求回升。", "reason": "大宗商品"},
                 ],
-                "highlight_ids": ["pol1", "fin1", "tech1"],
+                "highlight_ids": ["pol1", "intl1", "fin1", "tech1"],
             },
             "new_items": [
                 {
@@ -1941,6 +1945,22 @@ class TestWeChatComplianceSplit(unittest.TestCase):
                     "summary_zh": "即使挂在财经洞察，黑名单源也应被公众号过滤。",
                 },
                 {
+                    "id": "intl1",
+                    "category": "时政要闻",
+                    "source": "中新网国际",
+                    "title_zh": "联合国发布2027全球气候与粮食安全展望",
+                    "summary_zh": "报告指出多国正加快清洁能源部署与跨境防灾预警协作。",
+                    "wechat_safe": True,
+                },
+                {
+                    "id": "intl2",
+                    "category": "时政要闻",
+                    "source": "BBC World",
+                    "title_zh": "欧洲多国推进跨境高速铁路互联互通",
+                    "summary_zh": "欧盟更新跨境铁路信号标准以提升跨国通勤效率。",
+                    "wechat_safe": True,
+                },
+                {
                     "id": "unsafe1",
                     "category": "科技与前沿",
                     "source": "量子位",
@@ -1954,7 +1974,7 @@ class TestWeChatComplianceSplit(unittest.TestCase):
                     "source": "CNBC Top",
                     "title_zh": "全球铜价走强带动矿业盈利预期",
                     "summary_zh": "工业金属需求回升，详情见 https://example.com/report 与 www.demo.org/abc。",
-                    "related_sources": [{"source": "BBC World", "title": "Blocked src", "link": "https://bbc.co.uk/1"}],
+                    "related_sources": [{"source": "RFI 华语", "title": "Blocked src", "link": "https://rfi.fr/1"}],
                     "is_hot_topic": True,
                     "wechat_safe": True,
                 },
@@ -1978,22 +1998,25 @@ class TestWeChatComplianceSplit(unittest.TestCase):
             wechat_compliance_cfg=wc_cfg,
         )
         html_out = art["content"]
-        self.assertIn("2篇", art["title"])
+        self.assertIn("4篇", art["title"])
         self.assertNotIn("时政要闻", html_out)
+        self.assertIn("01 · 国际要闻", html_out)
+        self.assertIn("02 · 财经洞察", html_out)
+        self.assertIn("03 · 科技与前沿", html_out)
+        self.assertIn("国际要闻 · 财经洞察 · 科技前沿", html_out)
+        self.assertIn("联合国发布2027全球气候与粮食安全展望", html_out)
+        self.assertIn("欧洲多国推进跨境高速铁路互联互通", html_out)
         self.assertNotIn("DW 德国之声中文", html_out)
         self.assertNotIn("纽约时报中文网", html_out)
-        self.assertNotIn("BBC World", html_out)
+        self.assertNotIn("RFI 华语", html_out)
         self.assertNotIn("同题：", html_out)
         self.assertNotIn("某创始人痛批行业现状", html_out)
         self.assertNotIn("反间谍", html_out)
-        self.assertNotIn("空袭", html_out)
-        self.assertNotIn("动武", html_out)
         self.assertNotIn("习近平", html_out)
         self.assertNotIn("https://example.com", html_out)
         self.assertNotIn("www.demo.org", html_out)
         self.assertNotIn("点个「在看」", html_out)
         self.assertNotIn("转发给", html_out)
-        self.assertIn("财经洞察 · 科技前沿", html_out)
         self.assertIn("Android 17 渲染管线性能再提升", html_out)
         self.assertIn("AI 辅助整理", html_out)
         self.assertIn("不构成任何投资建议", html_out)
@@ -2001,11 +2024,11 @@ class TestWeChatComplianceSplit(unittest.TestCase):
     def test_ai_enrich_stores_wechat_safe_and_wechat_brief(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            archive_path = root / "2027-01-01.json"
+            archive_path = root / "2027-01-02.json"
             archive_path.write_text(
                 json.dumps(
                     {
-                        "date": "2027-01-01",
+                        "date": "2027-01-02",
                         "items": [
                             {
                                 "id": "p1",
@@ -2013,6 +2036,13 @@ class TestWeChatComplianceSplit(unittest.TestCase):
                                 "source": "DW 德国之声中文",
                                 "title": "Sensitive politics item",
                                 "summary": "Some sensitive summary.",
+                            },
+                            {
+                                "id": "w1",
+                                "category": "时政要闻",
+                                "source": "中新网国际",
+                                "title": "欧洲多国推进新能源电网互联",
+                                "summary": "欧洲多国签署跨境绿电输送协议。",
                             },
                             {
                                 "id": "t1",
@@ -2043,6 +2073,7 @@ class TestWeChatComplianceSplit(unittest.TestCase):
                         {
                             "items": {
                                 "p1": {"title_zh": "涉政新闻", "summary_zh": "涉政摘要。", "wechat_safe": False},
+                                "w1": {"title_zh": "欧洲多国推进新能源电网互联", "summary_zh": "欧洲多国签署跨境绿电输送协议。", "wechat_safe": True},
                                 "t1": {"title_zh": "Kotlin 2.3 正式发布", "summary_zh": "编译器速度提升 30%。", "wechat_safe": True},
                                 "t2": {"title_zh": "争议粗俗发言报道", "summary_zh": "争议文章摘要。", "wechat_safe": False},
                             }
@@ -2052,20 +2083,30 @@ class TestWeChatComplianceSplit(unittest.TestCase):
                 if "经过微信公众号合规筛选后" in prompt:
                     self.assertNotIn("p1", prompt)
                     self.assertNotIn("t2", prompt)
+                    self.assertIn("w1", prompt)
+                    self.assertIn("国际要闻", prompt)
+                    self.assertNotIn("时政要闻", prompt)
                     self.assertIn("t1", prompt)
                     return (
                         {
-                            "tldr": ["Kotlin 与移动端开发工具链持续提速。"],
-                            "cross_insight": "底层编译优化直接提升工程研发效率。",
-                            "highlight_ids": ["t1"],
+                            "tldr": ["欧洲能源基建与开发工具链同步升级。"],
+                            "cross_insight": "绿色能源与软件编译优化共同降低基础设施成本。",
+                            "highlight_ids": ["w1", "t1"],
                             "major_news": [
+                                {
+                                    "id": "w1",
+                                    "title": "欧洲多国推进新能源电网互联",
+                                    "summary": "欧洲多国签署跨境绿电输送协议。",
+                                    "reason": "国际能源协作重要进展",
+                                    "impact": "有助于平抑区域电价波动。",
+                                },
                                 {
                                     "id": "t1",
                                     "title": "Kotlin 2.3 正式发布",
                                     "summary": "编译器速度提升 30%。",
                                     "reason": "开发者核心工具升级",
                                     "impact": "显著缩短 Android 与多平台构建耗时。",
-                                }
+                                },
                             ],
                         },
                         "deepseek-chat",
@@ -2084,7 +2125,7 @@ class TestWeChatComplianceSplit(unittest.TestCase):
                 "scripts.ai.call_ai_json", side_effect=fake_call_ai
             ):
                 rc = ai.enrich_daily(
-                    target_date="2027-01-01",
+                    target_date="2027-01-02",
                     data_dir=root,
                     run_result_file=root / ".tmp_run_result.json",
                 )
@@ -2092,10 +2133,11 @@ class TestWeChatComplianceSplit(unittest.TestCase):
             saved = json.loads(archive_path.read_text(encoding="utf-8"))
             by_id = {it["id"]: it for it in saved["items"]}
             self.assertFalse(by_id["p1"]["wechat_safe"])
+            self.assertTrue(by_id["w1"]["wechat_safe"])
             self.assertTrue(by_id["t1"]["wechat_safe"])
             self.assertFalse(by_id["t2"]["wechat_safe"])
-            self.assertEqual(saved["wechat_brief"]["tldr"], ["Kotlin 与移动端开发工具链持续提速。"])
-            self.assertEqual(saved["wechat_brief"]["highlight_ids"], ["t1"])
+            self.assertEqual(saved["wechat_brief"]["tldr"], ["欧洲能源基建与开发工具链同步升级。"])
+            self.assertEqual(saved["wechat_brief"]["highlight_ids"], ["w1", "t1"])
 
     def test_weekly_wechat_compliance_filtering(self) -> None:
         cfg = config.load_config()
@@ -2105,7 +2147,7 @@ class TestWeChatComplianceSplit(unittest.TestCase):
             "days_covered": 7,
             "categories": ["时政要闻", "财经洞察", "科技与前沿"],
             "weekly_brief": {
-                "theme_title": "空袭与反间谍震荡",
+                "theme_title": "反间谍与对台震荡",
                 "intro": "涉敏开场白包含反间谍条例。",
                 "trends": ["反间谍监管升级", "AI 编程工具进入工程化落地期"],
                 "top_picks": [
@@ -2115,12 +2157,12 @@ class TestWeChatComplianceSplit(unittest.TestCase):
             },
             "timelines": [
                 {
-                    "topic": "古巴空袭连续追踪",
+                    "topic": "境外涉敏事件追踪",
                     "category": "时政要闻",
-                    "summary": "涉军事件",
+                    "summary": "涉敏事件",
                     "events": [
-                        {"date": "2026-12-31", "source": "DW 德国之声中文", "note": "空袭前夕"},
-                        {"date": "2027-01-01", "source": "RFI 华语", "note": "空袭后续"},
+                        {"date": "2026-12-31", "source": "DW 德国之声中文", "note": "涉敏前夕"},
+                        {"date": "2027-01-01", "source": "RFI 华语", "note": "涉敏后续"},
                     ],
                 },
                 {
@@ -2135,7 +2177,8 @@ class TestWeChatComplianceSplit(unittest.TestCase):
             ],
             "items": [
                 {"id": "p1", "category": "时政要闻", "source": "DW 德国之声中文", "title_zh": "涉政新闻", "summary_zh": "涉政摘要"},
-                {"id": "t1", "category": "科技与前沿", "source": "Kotlin Blog", "title_zh": "Kotlin 2.3 发布", "summary_zh": "构建提速，详见 https://kotlinlang.org"},
+                {"id": "w1", "category": "时政要闻", "source": "中新网国际", "title_zh": "全球气候协作新进展", "summary_zh": "多国推进清洁能源协议。", "wechat_safe": True},
+                {"id": "t1", "category": "科技与前沿", "source": "Kotlin Blog", "title_zh": "Kotlin 2.3 发布", "summary_zh": "构建提速，详见 https://kotlinlang.org", "wechat_safe": True},
             ],
         }
         art = wechat_mp.compose_weekly_wechat_article(
@@ -2147,8 +2190,11 @@ class TestWeChatComplianceSplit(unittest.TestCase):
         )
         html_out = art["content"]
         self.assertNotIn("时政要闻", html_out)
+        self.assertIn("01 · 国际要闻", html_out)
+        self.assertIn("全球气候协作新进展", html_out)
         self.assertNotIn("反间谍", html_out)
-        self.assertNotIn("空袭", html_out)
+        self.assertNotIn("DW 德国之声中文", html_out)
+        self.assertNotIn("RFI 华语", html_out)
         self.assertNotIn("https://kotlinlang.org", html_out)
         self.assertIn("Android 与 Kotlin 生态演进", html_out)
         self.assertIn("AI 辅助整理", html_out)

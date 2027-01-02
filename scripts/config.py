@@ -26,7 +26,7 @@ FEED_HEALTH_FILE = DATA_DIR / "feed-health.json"
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "title": "老张的每日书签",
     "subtitle": "时政 · 财经 · 科技前沿",
-    "wechat_subtitle": "财经洞察 · 科技前沿",
+    "wechat_subtitle": "国际要闻 · 财经洞察 · 科技前沿",
     "url": "https://news.lzhang.tech",
     "timezone": "Asia/Shanghai",
     "retention_days": 30,
@@ -38,7 +38,7 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "wechat_max_per_category": 20,
     "wechat_max_total": 40,
     "issue_start_date": "2026-12-29",
-    "wechat_footer_cta": "「老张的每日书签」每日早 8:30 更新，持续为你整理全球财经与科技前沿动态。",
+    "wechat_footer_cta": "「老张的每日书签」每日早 8:30 更新，持续为你整理全球国际、财经与科技前沿动态。",
     "wechat_compliance_notice": (
         "声明：本文资讯标题翻译、摘要与要点梳理由 AI 辅助整理，内容整理自公开媒体与官方技术博客，"
         "版权归原作者及原发布机构所有。文中涉及的市场与财经信息仅供参考，不构成任何投资建议。"
@@ -50,12 +50,11 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
 
 DEFAULT_WECHAT_COMPLIANCE: dict[str, Any] = {
     "enabled": True,
-    "exclude_categories": ["时政要闻"],
+    "exclude_categories": [],
+    "category_renames": {"时政要闻": "国际要闻"},
     "exclude_sources": [
         "BBC 中文",
-        "BBC World",
         "纽约时报中文网",
-        "NPR World",
         "DW 德国之声中文",
         "RFI 华语",
     ],
@@ -161,6 +160,25 @@ def filter_wechat_compliant_items(items: list[dict[str, Any]], cfg: dict[str, An
     wc_cfg = cfg.get("wechat_compliance") or DEFAULT_WECHAT_COMPLIANCE
     kws = get_wechat_compliance_keywords(cfg)
     return [it for it in items if is_wechat_compliant_item(it, wc_cfg, kws)]
+
+
+def resolve_wechat_category(
+    category: str,
+    wechat_compliance_cfg: dict[str, Any] | None = None,
+) -> str:
+    """Rename sensitive category labels (e.g. 时政要闻 -> 国际要闻) for WeChat display."""
+    cleaned = str(category or "").strip()
+    if not cleaned:
+        return "未分类"
+    wc = wechat_compliance_cfg if wechat_compliance_cfg is not None else {}
+    if not wc.get("enabled", True):
+        return cleaned
+    renames = wc.get("category_renames") or {}
+    if isinstance(renames, dict):
+        mapped = renames.get(cleaned)
+        if mapped:
+            return str(mapped).strip()
+    return cleaned
 
 
 def _kw_matches(text: str, kw: str) -> bool:
@@ -307,6 +325,19 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
             _normalize_keywords(wc_raw.get("extra_exclude_keywords")) + wc_env_extra
         )
     )
+    raw_renames = (
+        wc_raw["category_renames"]
+        if "category_renames" in wc_raw
+        else DEFAULT_WECHAT_COMPLIANCE["category_renames"]
+    )
+    category_renames: dict[str, str] = {}
+    if isinstance(raw_renames, dict):
+        for k, v in raw_renames.items():
+            ks = str(k or "").strip()
+            vs = str(v or "").strip()
+            if ks and vs:
+                category_renames[ks] = vs
+
     wechat_compliance = {
         "enabled": bool(wc_raw.get("enabled", DEFAULT_WECHAT_COMPLIANCE["enabled"])),
         "exclude_categories": [
@@ -318,6 +349,7 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
             )
             if str(x or "").strip()
         ],
+        "category_renames": category_renames,
         "exclude_sources": [
             str(x or "").strip()
             for x in (
