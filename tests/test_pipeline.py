@@ -2318,6 +2318,44 @@ class TestWeChatComplianceSplit(unittest.TestCase):
         self.assertNotIn("DW 德国之声中文", html_out)
         self.assertNotIn("RFI 华语", html_out)
 
+    def test_trusted_sources_and_stream_read_safety(self) -> None:
+        cfg = config.load_config()
+        wc_cfg = cfg["wechat_compliance"]
+        kws = config.get_wechat_compliance_keywords(cfg)
+
+        # Trusted domestic/UN source survives false-positive AI wechat_safe=False if free of red-line keywords
+        ok_item = {
+            "id": "un1",
+            "category": "时政要闻",
+            "source": "UN News 中文",
+            "title_zh": "【世界进行时】联合国发布最新国际局势简报",
+            "summary_zh": "联合国通报多地停火谈判与人道援助最新进展。",
+            "wechat_safe": False,
+        }
+        self.assertTrue(config.is_wechat_compliant_item(ok_item, wc_cfg, kws))
+
+        # Trusted source STILL blocked if it hits any red-line keyword
+        red_item = {
+            "id": "cn_red",
+            "category": "时政要闻",
+            "source": "中新网国际",
+            "title_zh": "涉台海与反间谍敏感报道",
+            "summary_zh": "命中硬红线词库必须拦截。",
+            "wechat_safe": True,
+        }
+        self.assertFalse(config.is_wechat_compliant_item(red_item, wc_cfg, kws))
+
+        # _read_limited_bytes does not raise if iter_content yields empty and .content raises RuntimeError
+        class _ConsumedResp:
+            def iter_content(self, chunk_size: int = 32768):
+                return iter([])
+
+            @property
+            def content(self) -> bytes:
+                raise RuntimeError("The content for this response was already consumed")
+
+        self.assertEqual(fetch._read_limited_bytes(_ConsumedResp()), b"")
+
 
 if __name__ == "__main__":
     unittest.main()

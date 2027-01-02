@@ -59,6 +59,7 @@ DEFAULT_WECHAT_COMPLIANCE: dict[str, Any] = {
         "DW 德国之声中文",
         "RFI 华语",
     ],
+    "trusted_sources": [],
     "extra_exclude_keywords": [],
 }
 
@@ -132,18 +133,24 @@ def is_wechat_compliant_item(
     """Return True if an article item passes all WeChat Official Account compliance checks."""
     if not isinstance(item, dict):
         return False
-    if item.get("wechat_safe") is False:
-        return False
 
     wc = wechat_compliance_cfg if wechat_compliance_cfg is not None else {}
     enabled = bool(wc.get("enabled", True))
+    src = str(item.get("source") or "").strip().lower()
+    trusted_srcs = (
+        {str(s or "").strip().lower() for s in (wc.get("trusted_sources") or []) if str(s or "").strip()}
+        if enabled
+        else set()
+    )
+    if item.get("wechat_safe") is False and src not in trusted_srcs:
+        return False
+
     if enabled:
         cat = str(item.get("category") or "").strip().lower()
         exc_cats = {str(c or "").strip().lower() for c in (wc.get("exclude_categories") or []) if str(c or "").strip()}
         if cat and cat in exc_cats:
             return False
 
-        src = str(item.get("source") or "").strip().lower()
         exc_srcs = {str(s or "").strip().lower() for s in (wc.get("exclude_sources") or []) if str(s or "").strip()}
         if src and src in exc_srcs:
             return False
@@ -374,6 +381,15 @@ def load_config(path: Path = FEEDS_FILE) -> dict[str, Any]:
                 wc_raw["exclude_sources"]
                 if "exclude_sources" in wc_raw
                 else DEFAULT_WECHAT_COMPLIANCE["exclude_sources"]
+            )
+            if str(x or "").strip()
+        ],
+        "trusted_sources": [
+            str(x or "").strip()
+            for x in (
+                wc_raw["trusted_sources"]
+                if "trusted_sources" in wc_raw
+                else DEFAULT_WECHAT_COMPLIANCE["trusted_sources"]
             )
             if str(x or "").strip()
         ],

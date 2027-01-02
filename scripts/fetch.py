@@ -683,9 +683,11 @@ def _read_limited_bytes(resp: Any, max_bytes: int = MAX_FEED_BYTES) -> bytes:
     if callable(iter_fn):
         chunks: list[bytes] = []
         total = 0
+        consumed = False
         try:
             it = iter_fn(chunk_size=32768)
             for chunk in it:
+                consumed = True
                 if not isinstance(chunk, (bytes, bytearray)):
                     break
                 chunks.append(bytes(chunk))
@@ -694,9 +696,13 @@ def _read_limited_bytes(resp: Any, max_bytes: int = MAX_FEED_BYTES) -> bytes:
                     break
         except TypeError:
             chunks = []
-        if chunks:
+            consumed = False
+        if chunks or consumed:
             return b"".join(chunks)
-    raw = getattr(resp, "content", b"")
+    try:
+        raw = getattr(resp, "content", b"")
+    except RuntimeError:
+        return b""
     if isinstance(raw, (bytes, bytearray)):
         return bytes(raw[:max_bytes])
     return b""
